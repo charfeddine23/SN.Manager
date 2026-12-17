@@ -1,0 +1,115 @@
+name: Build & Release SNSI Manager EXE
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "v*"
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: "Release tag version (e.g. v1.0.0)"
+        required: false
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-exe:
+    if: github.event_name != 'release' || github.actor != 'github-actions[bot]'
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: version
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "release") {
+            $tag = "${{ github.event.release.tag_name }}"
+          } elseif ("${{ github.ref_type }}" -eq "tag") {
+            $tag = "${{ github.ref_name }}"
+          } elseif (-not [string]::IsNullOrWhiteSpace("${{ github.event.inputs.release_version }}")) {
+            $tag = "${{ github.event.inputs.release_version }}"
+          } else {
+            $cfg = Get-Content "snsi_app/config.py" -Raw -Encoding UTF8
+            if ($cfg -match 'APP_VERSION\s*=\s*"([^"]+)"') {
+              $tag = $Matches[1]
+            } else {
+              $tag = "v1.0.0"
+            }
+          }
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "tag=$tag" -Encoding utf8
+          Write-Host "Resolved release tag: $tag"
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Stamp release version into app config
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.version.outputs.tag }}"
+          $cfgPath = "snsi_app/config.py"
+          $content = Get-Content $cfgPath -Raw -Encoding UTF8
+          $updated = $content -replace 'APP_VERSION\s*=\s*"[^"]+"', "APP_VERSION = `"$tag`""
+          Set-Content $cfgPath $updated -Encoding utf8
+          Write-Host "Stamped APP_VERSION=$tag"
+
+      - name: Run core automated checks
+        run: python -m unittest discover -s tests -v
+
+      - name: Build standalone Windows executable
+        run: |
+          pyinstaller --noconsole --onefile --name="SNSI_Manager" --collect-all customtkinter --collect-all reportlab --collect-submodules snsi_app --hidden-import=openpyxl --hidden-import=arabic_reshaper --hidden-import=bidi --hidden-import=bidi.algorithm --hidden-import=PIL --hidden-import=PIL.ImageTk --hidden-import=PIL._tkinter_finder --hidden-import=darkdetect --clean main.py
+
+      - name: Verify executable output
+        shell: pwsh
+        run: |
+          if (-Not (Test-Path "dist/SNSI_Manager.exe")) {
+            Write-Error "Build failed: dist/SNSI_Manager.exe was not generated."
+            exit 1
+          }
+          Get-Item "dist/SNSI_Manager.exe" | Format-List Name, Length, FullName
+
+      - name: Upload executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SNSI_Manager-Windows-x64
+          path: dist/SNSI_Manager.exe
+
+      - name: Publish SNSI_Manager.exe to GitHub Releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ steps.version.outputs.tag }}"
+          $exe = "dist/SNSI_Manager.exe"
+          gh release view "$tag" *>$null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $tag exists — uploading/overwriting $exe..."
+            gh release upload "$tag" "$exe" --clobber
+          } else {
+            Write-Host "Creating release $tag with $exe..."
+            gh release create "$tag" "$exe" --title "SNSI Manager $tag" --generate-notes --target "${{ github.sha }}"
+          }
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Failed to publish $exe to GitHub Release $tag. Verify Settings -> Actions -> General -> Workflow permissions is set to Read and write permissions."
+            exit $LASTEXITCODE
+          }
