@@ -9,7 +9,7 @@ import customtkinter as ctk
 from ..breathing import BreathingCoordinator
 from ..config import font_spec, tr
 from ..database import DatabaseManager
-from .icons import get_vector_icon
+from .icons import get_icon_medallion, get_vector_icon
 from .widgets import (
     AVATAR_PRESETS,
     AvatarBadge,
@@ -62,6 +62,19 @@ class BeneficiariesView(ctk.CTkFrame):
 
         self._title_wrap = ctk.CTkFrame(header, fg_color="transparent")
         self._title_wrap.pack(side="right" if lang == "ar" else "left")
+
+        ben_med = get_icon_medallion(
+            "beneficiaries",
+            accent=t["accent_secondary"],
+            bg_surface=t["bg_root"],
+            size=38,
+            dark_mode=(t["mode"] == "dark"),
+        )
+        if ben_med is not None:
+            ctk.CTkLabel(self._title_wrap, text="", image=ben_med, width=38, height=38).pack(
+                side="right" if lang == "ar" else "left",
+                padx=(0, 10) if lang == "en" else (10, 0),
+            )
 
         ctk.CTkLabel(
             self._title_wrap,
@@ -154,7 +167,7 @@ class BeneficiariesView(ctk.CTkFrame):
         self._search_var = ctk.StringVar()
         self._search_var.trace_add("write", lambda *_: self._on_search())
 
-        ctk.CTkEntry(
+        ben_search = ctk.CTkEntry(
             search_inner,
             textvariable=self._search_var,
             placeholder_text="بحث باسم المستفيد أو القسم..." if lang == "ar" else "Search by beneficiary or department...",
@@ -164,7 +177,10 @@ class BeneficiariesView(ctk.CTkFrame):
             text_color=t["text_primary"],
             justify="right" if lang == "ar" else "left",
             font=font_spec(lang, 13),
-        ).pack(side="right" if lang == "ar" else "left", fill="x", expand=True)
+        )
+        ben_search.pack(side="right" if lang == "ar" else "left", fill="x", expand=True)
+        ben_search.bind("<FocusIn>", lambda _e: ben_search.configure(border_color=t["accent_primary"], border_width=2))
+        ben_search.bind("<FocusOut>", lambda _e: ben_search.configure(border_color=t["border_subtle"], border_width=1))
 
         # SaaS Beneficiaries List Card
         table_card = ctk.CTkFrame(

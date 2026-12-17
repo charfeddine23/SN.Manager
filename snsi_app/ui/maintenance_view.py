@@ -16,7 +16,7 @@ from ..config import (
     tr,
 )
 from ..database import DatabaseManager
-from .icons import device_type_to_icon_name, get_vector_icon
+from .icons import device_type_to_icon_name, get_icon_medallion, get_vector_icon
 from .widgets import (
     BreathingCard,
     OpenMaintenanceDialog,
@@ -69,6 +69,19 @@ class MaintenanceView(ctk.CTkFrame):
 
         self._title_wrap = ctk.CTkFrame(header, fg_color="transparent")
         self._title_wrap.pack(side="right" if lang == "ar" else "left")
+
+        maint_med = get_icon_medallion(
+            "maintenance",
+            accent=t["accent_amber"],
+            bg_surface=t["bg_root"],
+            size=38,
+            dark_mode=(t["mode"] == "dark"),
+        )
+        if maint_med is not None:
+            ctk.CTkLabel(self._title_wrap, text="", image=maint_med, width=38, height=38).pack(
+                side="right" if lang == "ar" else "left",
+                padx=(0, 10) if lang == "en" else (10, 0),
+            )
 
         ctk.CTkLabel(
             self._title_wrap,

@@ -9,7 +9,7 @@ import customtkinter as ctk
 from ..breathing import BreathingCoordinator
 from ..config import DEFAULT_DEVICE_TYPE, font_spec, tr
 from ..database import DatabaseManager
-from .icons import device_type_to_icon_name, get_vector_icon
+from .icons import device_type_to_icon_name, get_brand_crest, get_gradient_strip, get_icon_medallion, get_vector_icon
 from .widgets import (
     AssetHistoryDialog,
     AvatarBadge,
@@ -64,9 +64,29 @@ class DashboardView(ctk.CTkFrame):
         self._scroll = ctk.CTkScrollableFrame(self, fg_color="transparent")
         self._scroll.pack(fill="both", expand=True)
 
-        # Header row
-        header = ctk.CTkFrame(self._scroll, fg_color="transparent")
-        header.pack(fill="x", padx=24, pady=(18, 12))
+        # Executive Command Header Banner Card
+        header_card = ctk.CTkFrame(
+            self._scroll,
+            fg_color=t["bg_card"],
+            corner_radius=14,
+            border_width=1,
+            border_color=t["border_subtle"],
+        )
+        header_card.pack(fill="x", padx=24, pady=(18, 12))
+
+        top_ribbon = get_gradient_strip(900, 4, t["accent_primary"], t["accent_secondary"], radius=2)
+        if top_ribbon is not None:
+            ctk.CTkLabel(header_card, text="", image=top_ribbon, height=4).pack(fill="x", padx=18, pady=(0, 2))
+
+        header = ctk.CTkFrame(header_card, fg_color="transparent")
+        header.pack(fill="x", padx=20, pady=(14, 16))
+
+        crest = get_brand_crest(42, t["accent_primary"], t["accent_secondary"])
+        if crest is not None:
+            ctk.CTkLabel(header, text="", image=crest, width=42, height=42).pack(
+                side="right" if lang == "ar" else "left",
+                padx=(0, 14) if lang == "en" else (14, 0),
+            )
 
         title_box = ctk.CTkFrame(header, fg_color="transparent")
         title_box.pack(side="right" if lang == "ar" else "left", fill="x", expand=True)
@@ -106,7 +126,7 @@ class DashboardView(ctk.CTkFrame):
             command=self._on_quick_add,
         ).pack(side="left" if lang == "ar" else "right", padx=4)
 
-        # 4 Breathing KPI Cards with vector icon badges
+        # 4 Breathing KPI Cards with 4x luminous icon medallions & gradient accents
         self._kpi_grid = ctk.CTkFrame(self._scroll, fg_color="transparent")
         self._kpi_grid.pack(fill="x", padx=20, pady=(0, 14))
 
@@ -119,6 +139,7 @@ class DashboardView(ctk.CTkFrame):
         if lang == "ar":
             kpi_specs = list(reversed(kpi_specs))
 
+        dark_mode = t["mode"] == "dark"
         for col_idx, (key, title, accent, icon_name, offset) in enumerate(kpi_specs):
             card = BreathingCard(
                 self._kpi_grid,
@@ -128,23 +149,34 @@ class DashboardView(ctk.CTkFrame):
                 glow_color=accent,
                 phase_offset=offset,
                 interactive=True,
-                height=136,
+                height=140,
             )
             card.grid(row=0, column=col_idx, sticky="ew", padx=6, pady=4)
             card.grid_propagate(False)
             self._kpi_cards.append(card)
 
-            top_row = ctk.CTkFrame(card, fg_color="transparent")
-            top_row.pack(fill="x", padx=16, pady=(14, 6))
+            kpi_strip = get_gradient_strip(220, 3, accent, t["bg_card"], radius=2)
+            if kpi_strip is not None:
+                ctk.CTkLabel(card, text="", image=kpi_strip, height=3).pack(fill="x", padx=14, pady=(1, 0))
 
-            icon_pill = ctk.CTkFrame(top_row, width=34, height=34, corner_radius=9, fg_color=t["bg_input"])
-            icon_pill.pack_propagate(False)
-            icon_pill.pack(side="right" if lang == "ar" else "left", padx=(0, 9) if lang == "en" else (9, 0))
-            ctk.CTkLabel(
-                icon_pill,
-                text="",
-                image=get_vector_icon(icon_name, accent, 18),
-            ).place(relx=0.5, rely=0.5, anchor="center")
+            top_row = ctk.CTkFrame(card, fg_color="transparent")
+            top_row.pack(fill="x", padx=16, pady=(12, 6))
+
+            medallion = get_icon_medallion(icon_name, accent=accent, bg_surface=t["bg_card"], size=38, dark_mode=dark_mode)
+            if medallion is not None:
+                ctk.CTkLabel(top_row, text="", image=medallion, width=38, height=38).pack(
+                    side="right" if lang == "ar" else "left",
+                    padx=(0, 10) if lang == "en" else (10, 0),
+                )
+            else:
+                icon_pill = ctk.CTkFrame(top_row, width=36, height=36, corner_radius=9, fg_color=t["bg_input"])
+                icon_pill.pack_propagate(False)
+                icon_pill.pack(side="right" if lang == "ar" else "left", padx=(0, 9) if lang == "en" else (9, 0))
+                ctk.CTkLabel(
+                    icon_pill,
+                    text="",
+                    image=get_vector_icon(icon_name, accent, 18),
+                ).place(relx=0.5, rely=0.5, anchor="center")
 
             dot = BreathingStatusDot(
                 top_row,
@@ -240,6 +272,8 @@ class DashboardView(ctk.CTkFrame):
             expand=True,
             padx=(0, 12) if lang == "en" else (12, 0),
         )
+        self._search_entry.bind("<FocusIn>", lambda _e: self._search_entry.configure(border_color=t["accent_primary"], border_width=2))
+        self._search_entry.bind("<FocusOut>", lambda _e: self._search_entry.configure(border_color=t["border_subtle"], border_width=1))
 
         ctk.CTkButton(
             search_inner,

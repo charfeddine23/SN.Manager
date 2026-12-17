@@ -26,7 +26,7 @@ from ..importers_exporters import (
     import_assets_from_json,
     print_assets_a4_landscape,
 )
-from .icons import device_type_to_icon_name, get_vector_icon
+from .icons import device_type_to_icon_name, get_gradient_strip, get_icon_medallion, get_vector_icon
 from .widgets import (
     AssetFormDialog,
     AssetHistoryDialog,
@@ -121,8 +121,25 @@ class AssetsView(ctk.CTkFrame):
         )
         self._topbar_card.pack(fill="x", padx=24, pady=(18, 12))
 
+        top_ribbon = get_gradient_strip(900, 3, t["accent_primary"], t["accent_secondary"], radius=2)
+        if top_ribbon is not None:
+            ctk.CTkLabel(self._topbar_card, text="", image=top_ribbon, height=3).pack(fill="x", padx=18, pady=(0, 2))
+
         self._title_cluster = ctk.CTkFrame(self._topbar_card, fg_color="transparent")
         self._title_cluster.pack(side="right" if lang == "ar" else "left", padx=16, pady=12)
+
+        assets_med = get_icon_medallion(
+            "assets",
+            accent=t["accent_primary"],
+            bg_surface=t["bg_card"],
+            size=38,
+            dark_mode=(t["mode"] == "dark"),
+        )
+        if assets_med is not None:
+            ctk.CTkLabel(self._title_cluster, text="", image=assets_med, width=38, height=38).pack(
+                side="right" if lang == "ar" else "left",
+                padx=(0, 10) if lang == "en" else (10, 0),
+            )
 
         ctk.CTkLabel(
             self._title_cluster,

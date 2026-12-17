@@ -10,7 +10,7 @@ import customtkinter as ctk
 from ..breathing import BreathingCoordinator
 from ..config import APP_NAME, APP_SUBTITLE_AR, APP_SUBTITLE_EN, APP_VERSION, font_spec, tr
 from ..database import MAX_ACCOUNTS, DatabaseManager
-from .icons import get_vector_icon
+from .icons import get_brand_crest, get_hero_artwork, get_icon_medallion, get_vector_icon
 from .widgets import AvatarBadge, BreathingStatusDot, ConfirmDialog, LuxuryAnimatedBackdrop
 
 
@@ -185,29 +185,52 @@ class AccountSwitcherView(ctk.CTkFrame):
         split_wrap.pack(expand=True, fill="both", padx=32, pady=(4, 24))
         self._split_wrap = split_wrap
 
-        # Hero Showcase Panel (Executive Navy / Royal Gradient Identity)
+        # Hero Showcase Panel (Executive Architectural Gradient + Glow Artwork)
+        hero_bg = t.get("hero_start", "#0B1528")
         hero_panel = ctk.CTkFrame(
             split_wrap,
             corner_radius=16,
-            fg_color="#0F172A",
+            fg_color=hero_bg,
             border_width=1,
             border_color="#1E293B",
         )
         self._hero_panel = hero_panel
 
+        hero_art = get_hero_artwork(
+            width=480,
+            height=760,
+            start_hex=t.get("hero_start", "#0B1528"),
+            end_hex=t.get("hero_end", "#172E59"),
+            glow_hex=t.get("hero_glow", "#3B82F6"),
+            radius=16,
+        )
+        if hero_art is not None:
+            self._hero_art_lbl = ctk.CTkLabel(hero_panel, text="", image=hero_art)
+            self._hero_art_lbl.place(relx=0.5, rely=0.5, anchor="center", relwidth=1.0, relheight=1.0)
+
         hero_inner = ctk.CTkFrame(hero_panel, fg_color="transparent")
         hero_inner.pack(fill="both", expand=True, padx=28, pady=28)
 
-        badge = ctk.CTkFrame(hero_inner, fg_color="#172554", corner_radius=12, border_width=1, border_color="#2563EB")
-        badge.pack(anchor=anchor, pady=(4, 18))
+        crest_row = ctk.CTkFrame(hero_inner, fg_color="transparent")
+        crest_row.pack(fill="x", pady=(4, 18))
+
+        crest_img = get_brand_crest(52, t["accent_primary"], t.get("hero_glow", t["accent_secondary"]))
+        if crest_img is not None:
+            ctk.CTkLabel(crest_row, text="", image=crest_img, width=52, height=52).pack(
+                side="right" if lang == "ar" else "left",
+                padx=(0, 12) if lang == "en" else (12, 0),
+            )
+
+        badge = ctk.CTkFrame(crest_row, fg_color="#172554", corner_radius=10, border_width=1, border_color=t.get("hero_glow", "#2563EB"))
+        badge.pack(side="right" if lang == "ar" else "left", pady=6)
         ctk.CTkLabel(
             badge,
             text="  SNSI ENTERPRISE SUITE  ",
-            image=get_vector_icon("shield", "#60A5FA", 17),
+            image=get_vector_icon("shield", "#93C5FD", 16),
             compound="left",
-            font=font_spec("en", 12, "bold"),
-            text_color="#93C5FD",
-        ).pack(padx=12, pady=7)
+            font=font_spec("en", 11, "bold"),
+            text_color="#BFDBFE",
+        ).pack(padx=10, pady=6)
 
         ctk.CTkLabel(
             hero_inner,
@@ -221,7 +244,7 @@ class AccountSwitcherView(ctk.CTkFrame):
             hero_inner,
             text=APP_SUBTITLE_AR if lang == "ar" else APP_SUBTITLE_EN,
             font=font_spec(lang, 15),
-            text_color="#94A3B8",
+            text_color="#CBD5E1",
             anchor=anchor,
             wraplength=370,
             justify="right" if lang == "ar" else "left",
@@ -240,14 +263,21 @@ class AccountSwitcherView(ctk.CTkFrame):
                 ("history", "Per-Device History & Exports", "A4 Landscape Print, PDF, Excel, JSON & C-Drive Backup"),
             ]
         )
+        glow_col = t.get("hero_glow", "#60A5FA")
         for icon_key, h_title, h_sub in highlights:
-            card_item = ctk.CTkFrame(hero_inner, fg_color="#131F36", corner_radius=12, border_width=1, border_color="#1E3A8A")
+            card_item = ctk.CTkFrame(hero_inner, fg_color="#111C33", corner_radius=12, border_width=1, border_color="#1E3A8A")
             card_item.pack(fill="x", pady=7)
 
-            ic_box = ctk.CTkFrame(card_item, width=42, height=42, corner_radius=11, fg_color="#1E3A8A")
-            ic_box.pack_propagate(False)
-            ic_box.pack(side="right" if lang == "ar" else "left", padx=12, pady=12)
-            ctk.CTkLabel(ic_box, text="", image=get_vector_icon(icon_key, "#60A5FA", 21)).place(relx=0.5, rely=0.5, anchor="center")
+            med = get_icon_medallion(icon_key, accent=glow_col, bg_surface="#111C33", size=44, dark_mode=True)
+            if med is not None:
+                ctk.CTkLabel(card_item, text="", image=med, width=44, height=44).pack(
+                    side="right" if lang == "ar" else "left", padx=12, pady=12
+                )
+            else:
+                ic_box = ctk.CTkFrame(card_item, width=42, height=42, corner_radius=11, fg_color="#1E3A8A")
+                ic_box.pack_propagate(False)
+                ic_box.pack(side="right" if lang == "ar" else "left", padx=12, pady=12)
+                ctk.CTkLabel(ic_box, text="", image=get_vector_icon(icon_key, "#60A5FA", 21)).place(relx=0.5, rely=0.5, anchor="center")
 
             txt_col = ctk.CTkFrame(card_item, fg_color="transparent")
             txt_col.pack(side="right" if lang == "ar" else "left", fill="x", expand=True, padx=(0, 10) if lang == "ar" else (0, 12), pady=10)
@@ -387,6 +417,8 @@ class AccountSwitcherView(ctk.CTkFrame):
             )
             self._pw_entry.pack(side="right" if lang == "ar" else "left", fill="x", expand=True)
             self._pw_entry.bind("<Return>", lambda _e: self._submit_login())
+            self._pw_entry.bind("<FocusIn>", lambda _e: self._pw_entry.configure(border_color=t["accent_primary"], border_width=2))
+            self._pw_entry.bind("<FocusOut>", lambda _e: self._pw_entry.configure(border_color=t["border_subtle"], border_width=1))
             self.after(100, self._safe_focus_pw)
 
             ctk.CTkButton(

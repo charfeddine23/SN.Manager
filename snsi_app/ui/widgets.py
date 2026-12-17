@@ -30,7 +30,7 @@ from ..config import (
     tr,
 )
 from ..importers_exporters import DuplicatePolicy, ImportSummary
-from .icons import device_type_to_icon_name, get_vector_icon
+from .icons import device_type_to_icon_name, get_icon_medallion, get_segmented_health_bar, get_vector_icon
 
 
 def apply_treeview_theme(
@@ -382,6 +382,7 @@ class CircularProgressRing(ctk.CTkFrame):
 
                 img = Image.new("RGBA", (ds, ds), (0, 0, 0, 0))
                 d = ImageDraw.Draw(img)
+                # Subtle background track + soft arc halo + rounded arc end-caps
                 d.ellipse((pad, pad, ds - pad, ds - pad), outline=self._track_color, width=stroke)
                 if clamped > 0.0:
                     sweep = max(4.0, clamped * 360.0)
@@ -392,6 +393,15 @@ class CircularProgressRing(ctk.CTkFrame):
                         fill=self._arc_color,
                         width=stroke,
                     )
+                    # Crisp rounded end-caps at -90 deg and (-90 + sweep) deg
+                    r_mid = (ds - 2 * pad) / 2.0
+                    cx_c = cy_c = ds / 2.0
+                    cap_r = stroke / 2.0
+                    for deg in (-90.0, -90.0 + sweep):
+                        rad = math.radians(deg)
+                        ex = cx_c + r_mid * math.cos(rad)
+                        ey = cy_c + r_mid * math.sin(rad)
+                        d.ellipse((ex - cap_r, ey - cap_r, ex + cap_r, ey + cap_r), fill=self._arc_color)
                 hi_img = img.resize((hi_s, hi_s), Image.Resampling.LANCZOS)
                 self._ring_img = ctk.CTkImage(light_image=hi_img, dark_image=hi_img, size=(s, s))
                 self._ring_lbl.configure(image=self._ring_img, text=pct)
@@ -1719,7 +1729,11 @@ class AvatarBadge(ctk.CTkFrame):
         font_sz = max(10, int(round(s * 0.35)))
 
         try:
-            from PIL import Image, ImageDraw  # type: ignore
+            from PIL import Image, ImageDraw, ImageOps  # type: ignore
+
+            def _rgb(hx: str) -> Tuple[int, int, int]:
+                c = hx.strip().lstrip("#")
+                return (int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16)) if len(c) == 6 else (37, 99, 235)
 
             ss = 8
             hi_scale = 4
@@ -1728,13 +1742,25 @@ class AvatarBadge(ctk.CTkFrame):
             pad = max(4, int(round(ds * 0.03)))
             ring_w = max(5, int(round(ds * 0.055)))
 
-            img = Image.new("RGBA", (ds, ds), (0, 0, 0, 0))
-            d = ImageDraw.Draw(img)
-            d.ellipse((pad, pad, ds - pad, ds - pad), fill=bot_hex, outline=self._border_color, width=ring_w)
-            inset = pad + max(8, int(round(ds * 0.07)))
-            d.ellipse((inset, inset, ds - inset, ds - inset), fill=top_hex)
+            # True diagonal gradient avatar disc + glass sheen + crisp metallic rim
+            grad_l = Image.linear_gradient("L").resize((ds, ds), Image.Resampling.BILINEAR).rotate(-28, expand=False)
+            disc = ImageOps.colorize(grad_l, black=_rgb(top_hex), white=_rgb(bot_hex)).convert("RGBA")
 
-            hi_img = img.resize((hi_s, hi_s), Image.Resampling.LANCZOS)
+            mask = Image.new("L", (ds, ds), 0)
+            inset = pad + max(6, int(round(ds * 0.055)))
+            ImageDraw.Draw(mask).ellipse((inset, inset, ds - inset, ds - inset), fill=255)
+            disc.putalpha(mask)
+
+            overlay = Image.new("RGBA", (ds, ds), (0, 0, 0, 0))
+            od = ImageDraw.Draw(overlay)
+            # Outer metallic halo ring
+            od.ellipse((pad, pad, ds - pad, ds - pad), outline=self._border_color, width=ring_w)
+            # Soft upper glass crescent reflection inside disc
+            od.pieslice((inset, inset - ds * 0.14, ds - inset, ds * 0.56), start=0, end=180, fill=(255, 255, 255, 42))
+            od.ellipse((inset, inset, ds - inset, ds - inset), outline=(255, 255, 255, 95), width=max(2, int(round(ds * 0.025))))
+
+            combined = Image.alpha_composite(disc, overlay)
+            hi_img = combined.resize((hi_s, hi_s), Image.Resampling.LANCZOS)
             self._ctk_img = ctk.CTkImage(light_image=hi_img, dark_image=hi_img, size=(s, s))
             ctk.CTkLabel(
                 self,
@@ -2315,8 +2341,11 @@ class DeviceDistributionDonut(ctk.CTkFrame):
 
         for idx, (dtype, cnt) in enumerate(sorted_items[:6]):
             color = _DONUT_PALETTE[idx % len(_DONUT_PALETTE)]
-            row_f = ctk.CTkFrame(self._legend, fg_color="transparent")
-            row_f.pack(fill="x", pady=3)
+            row_wrap = ctk.CTkFrame(self._legend, fg_color="transparent")
+            row_wrap.pack(fill="x", pady=3)
+
+            row_f = ctk.CTkFrame(row_wrap, fg_color="transparent")
+            row_f.pack(fill="x")
 
             swatch = ctk.CTkFrame(row_f, width=10, height=10, corner_radius=5, fg_color=color)
             swatch.pack_propagate(False)
@@ -2329,13 +2358,22 @@ class DeviceDistributionDonut(ctk.CTkFrame):
                 text_color=t["text_primary"],
             ).pack(side="right" if lang == "ar" else "left")
 
-            pct = int(round((cnt / max(1, total)) * 100))
+            ratio = cnt / max(1, total)
+            pct = int(round(ratio * 100))
             ctk.CTkLabel(
                 row_f,
                 text=f"{cnt} ({pct}%)",
                 font=font_spec("en", 12, "bold"),
                 text_color=t["text_secondary"],
             ).pack(side="left" if lang == "ar" else "right")
+
+            # Subtle proportional visual progress bar per category
+            bar_bg = ctk.CTkFrame(row_wrap, height=4, corner_radius=2, fg_color=t["bg_input"])
+            bar_bg.pack(fill="x", padx=7, pady=(1, 2))
+            bar_bg.pack_propagate(False)
+            bar_fill = ctk.CTkFrame(bar_bg, height=4, corner_radius=2, fg_color=color)
+            fill_rel = max(0.06, min(1.0, ratio))
+            bar_fill.place(relx=(1.0 - fill_rel) if lang == "ar" else 0.0, rely=0.0, relwidth=fill_rel, relheight=1.0)
 
     def _render_donut_image(self, items: List[Tuple[str, int]], total: int) -> None:
         t = self._theme
@@ -2349,8 +2387,12 @@ class DeviceDistributionDonut(ctk.CTkFrame):
             hi_s = size * hi_scale
             img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
             d = ImageDraw.Draw(img)
-            pad = int(round(s * 0.045))
+            pad = int(round(s * 0.055))
             ring_w = int(round(s * 0.145))
+
+            # Subtle outer halo ring for graphic depth
+            halo_pad = int(round(s * 0.025))
+            d.ellipse((halo_pad, halo_pad, s - halo_pad, s - halo_pad), outline=t["border_subtle"], width=max(2, int(s * 0.006)))
 
             if total <= 0 or not items:
                 d.ellipse((pad, pad, s - pad, s - pad), outline=t["border_subtle"], width=ring_w)
@@ -2361,7 +2403,7 @@ class DeviceDistributionDonut(ctk.CTkFrame):
                     if sweep <= 0:
                         continue
                     col = _DONUT_PALETTE[idx % len(_DONUT_PALETTE)]
-                    gap = 2.0 if len(items) > 1 else 0.0
+                    gap = 2.6 if len(items) > 1 else 0.0
                     d.arc(
                         (pad, pad, s - pad, s - pad),
                         start=start,
@@ -2372,7 +2414,7 @@ class DeviceDistributionDonut(ctk.CTkFrame):
                     start += sweep
 
             inner_pad = pad + ring_w + int(round(s * 0.025))
-            d.ellipse((inner_pad, inner_pad, s - inner_pad, s - inner_pad), fill=t["bg_card"])
+            d.ellipse((inner_pad, inner_pad, s - inner_pad, s - inner_pad), fill=t["bg_card"], outline=t["border_subtle"], width=max(2, int(s * 0.008)))
 
             hi_img = img.resize((hi_s, hi_s), Image.Resampling.LANCZOS)
             self._chart_img = ctk.CTkImage(light_image=hi_img, dark_image=hi_img, size=(size, size))
@@ -2399,10 +2441,25 @@ class FleetHealthCard(ctk.CTkFrame):
         )
         self._theme = theme
         self._lang = lang
+        self._bar_img: Optional[ctk.CTkImage] = None
         anchor = "e" if lang == "ar" else "w"
 
         hdr = ctk.CTkFrame(self, fg_color="transparent")
         hdr.pack(fill="x", padx=20, pady=(16, 8))
+
+        medallion = get_icon_medallion(
+            "shield",
+            accent=theme["accent_success"],
+            bg_surface=theme["bg_card"],
+            size=30,
+            dark_mode=(theme["mode"] == "dark"),
+        )
+        if medallion is not None:
+            ctk.CTkLabel(hdr, text="", image=medallion, width=30).pack(
+                side="right" if lang == "ar" else "left",
+                padx=(0, 8) if lang == "en" else (8, 0),
+            )
+
         ctk.CTkLabel(
             hdr,
             text="مؤشر جاهزية الحظيرة والصيانة" if lang == "ar" else "Fleet Readiness & Maintenance Pulse",
@@ -2421,8 +2478,8 @@ class FleetHealthCard(ctk.CTkFrame):
 
         self._bar_wrap = ctk.CTkFrame(
             self,
-            height=16,
-            corner_radius=8,
+            height=18,
+            corner_radius=9,
             fg_color=theme["bg_input"],
         )
         self._bar_wrap.pack(fill="x", padx=20, pady=(6, 14))
@@ -2449,13 +2506,20 @@ class FleetHealthCard(ctk.CTkFrame):
                 border_color=theme["border_subtle"],
             )
             tile.grid(row=idx // 2, column=idx % 2, sticky="nsew", padx=5, pady=5)
+
+            top_t = ctk.CTkFrame(tile, fg_color="transparent")
+            top_t.pack(fill="x", padx=12, pady=(9, 2))
+            accent_dot = ctk.CTkFrame(top_t, width=8, height=8, corner_radius=4, fg_color=col_hex)
+            accent_dot.pack_propagate(False)
+            accent_dot.pack(side="right" if lang == "ar" else "left", padx=(0, 6) if lang == "en" else (6, 0), pady=4)
             ctk.CTkLabel(
-                tile,
+                top_t,
                 text=title_txt,
                 font=font_spec(lang, 12),
                 text_color=theme["text_secondary"],
                 anchor=anchor,
-            ).pack(fill="x", padx=12, pady=(9, 2))
+            ).pack(side="right" if lang == "ar" else "left", fill="x", expand=True)
+
             val = ctk.CTkLabel(
                 tile,
                 text="0",
@@ -2489,25 +2553,38 @@ class FleetHealthCard(ctk.CTkFrame):
             c.destroy()
         t = self._theme
         if total == 0:
+            self._bar_img = None
             return
-        segments = [
+        raw_segments = [
             (assigned, t["accent_primary"]),
             (in_stock, t["accent_success"]),
             (maint, t["accent_amber"]),
             (max(0, total - assigned - in_stock - maint), t["accent_danger"]),
         ]
-        offset = 0.0
-        for cnt, seg_col in segments:
+        norm_segments: List[Tuple[float, str]] = []
+        used = 0.0
+        for cnt, seg_col in raw_segments:
             if cnt <= 0:
                 continue
             ratio = max(0.02, cnt / total)
-            if offset + ratio > 1.0:
-                ratio = max(0.0, 1.0 - offset)
-            if ratio <= 0:
-                continue
-            seg = ctk.CTkFrame(self._bar_wrap, fg_color=seg_col, corner_radius=0, height=16)
-            rx = (1.0 - offset - ratio) if self._lang == "ar" else offset
-            seg.place(relx=max(0.0, rx), rely=0.0, relwidth=ratio, relheight=1.0)
+            if used + ratio > 1.0:
+                ratio = max(0.0, 1.0 - used)
+            if ratio > 0:
+                norm_segments.append((ratio, seg_col))
+                used += ratio
+        if self._lang == "ar":
+            norm_segments.reverse()
+
+        bar_img = get_segmented_health_bar(480, 18, tuple(norm_segments), t["bg_input"])
+        if bar_img is not None:
+            self._bar_img = bar_img
+            ctk.CTkLabel(self._bar_wrap, text="", image=bar_img).pack(fill="both", expand=True)
+            return
+
+        offset = 0.0
+        for ratio, seg_col in norm_segments:
+            seg = ctk.CTkFrame(self._bar_wrap, fg_color=seg_col, corner_radius=0, height=18)
+            seg.place(relx=offset, rely=0.0, relwidth=ratio, relheight=1.0)
             offset += ratio
 
 
