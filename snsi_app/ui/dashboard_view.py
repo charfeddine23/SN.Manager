@@ -74,7 +74,7 @@ class DashboardView(ctk.CTkFrame):
         ctk.CTkLabel(
             title_box,
             text=tr(lang, "nav_dashboard"),
-            font=font_spec(lang, 24, "bold"),
+            font=font_spec(lang, 26, "bold"),
             text_color=t["text_primary"],
             anchor=anchor,
         ).pack(fill="x")
@@ -87,28 +87,28 @@ class DashboardView(ctk.CTkFrame):
         ctk.CTkLabel(
             title_box,
             text=sub_txt,
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             text_color=t["text_secondary"],
             anchor=anchor,
-        ).pack(fill="x", pady=(2, 0))
+        ).pack(fill="x", pady=(3, 0))
 
         ctk.CTkButton(
             header,
             text=tr(lang, "btn_add_asset"),
-            image=get_vector_icon("plus", t["text_on_accent"], 15),
+            image=get_vector_icon("plus", t["text_on_accent"], 17),
             compound="right" if lang == "ar" else "left",
-            height=38,
+            height=42,
             corner_radius=10,
             fg_color=t["accent_primary"],
             hover_color=t["accent_primary_bright"],
             text_color=t["text_on_accent"],
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=self._on_quick_add,
         ).pack(side="left" if lang == "ar" else "right", padx=4)
 
         # 4 Breathing KPI Cards with vector icon badges
         self._kpi_grid = ctk.CTkFrame(self._scroll, fg_color="transparent")
-        self._kpi_grid.pack(fill="x", padx=20, pady=(0, 12))
+        self._kpi_grid.pack(fill="x", padx=20, pady=(0, 14))
 
         kpi_specs = [
             ("total", tr(lang, "kpi_total"), t["accent_primary"], "assets", 0.0),
@@ -128,22 +128,22 @@ class DashboardView(ctk.CTkFrame):
                 glow_color=accent,
                 phase_offset=offset,
                 interactive=True,
-                height=120,
+                height=136,
             )
             card.grid(row=0, column=col_idx, sticky="ew", padx=6, pady=4)
             card.grid_propagate(False)
             self._kpi_cards.append(card)
 
             top_row = ctk.CTkFrame(card, fg_color="transparent")
-            top_row.pack(fill="x", padx=14, pady=(12, 4))
+            top_row.pack(fill="x", padx=16, pady=(14, 6))
 
-            icon_pill = ctk.CTkFrame(top_row, width=28, height=28, corner_radius=8, fg_color=t["bg_input"])
+            icon_pill = ctk.CTkFrame(top_row, width=34, height=34, corner_radius=9, fg_color=t["bg_input"])
             icon_pill.pack_propagate(False)
-            icon_pill.pack(side="right" if lang == "ar" else "left", padx=(0, 8) if lang == "en" else (8, 0))
+            icon_pill.pack(side="right" if lang == "ar" else "left", padx=(0, 9) if lang == "en" else (9, 0))
             ctk.CTkLabel(
                 icon_pill,
                 text="",
-                image=get_vector_icon(icon_name, accent, 15),
+                image=get_vector_icon(icon_name, accent, 18),
             ).place(relx=0.5, rely=0.5, anchor="center")
 
             dot = BreathingStatusDot(
@@ -152,7 +152,7 @@ class DashboardView(ctk.CTkFrame):
                 breath_key=f"dash_dot_{key}",
                 color_dim=t["border_subtle"],
                 color_bright=accent,
-                size=8,
+                size=9,
                 phase_offset=offset,
             )
             dot.pack(side="left" if lang == "ar" else "right", padx=2)
@@ -160,13 +160,13 @@ class DashboardView(ctk.CTkFrame):
             ctk.CTkLabel(
                 top_row,
                 text=title,
-                font=font_spec(lang, 12, "bold"),
+                font=font_spec(lang, 13, "bold"),
                 text_color=t["text_secondary"],
                 anchor=anchor,
             ).pack(side="right" if lang == "ar" else "left", fill="x", expand=True)
 
             body_row = ctk.CTkFrame(card, fg_color="transparent")
-            body_row.pack(fill="x", padx=16, pady=(2, 10))
+            body_row.pack(fill="x", padx=16, pady=(2, 12))
 
             ring = CircularProgressRing(
                 body_row,
@@ -174,7 +174,7 @@ class DashboardView(ctk.CTkFrame):
                 track_color=t["border_subtle"],
                 arc_color=accent,
                 text_color=t["text_secondary"],
-                size=46,
+                size=54,
             )
             ring.pack(side="left" if lang == "ar" else "right")
             self._kpi_rings[key] = ring
@@ -182,7 +182,7 @@ class DashboardView(ctk.CTkFrame):
             val_lbl = ctk.CTkLabel(
                 body_row,
                 text="0",
-                font=font_spec("en", 28, "bold"),
+                font=font_spec("en", 32, "bold"),
                 text_color=t["text_primary"],
                 anchor=anchor,
             )
@@ -210,15 +210,15 @@ class DashboardView(ctk.CTkFrame):
         search_card.pack(fill="x", padx=24, pady=(0, 12))
 
         search_inner = ctk.CTkFrame(search_card, fg_color="transparent")
-        search_inner.pack(fill="x", padx=14, pady=11)
+        search_inner.pack(fill="x", padx=16, pady=13)
 
         s_icon_lbl = ctk.CTkLabel(
             search_inner,
             text="",
-            image=get_vector_icon("search", t["text_secondary"], 17),
-            width=26,
+            image=get_vector_icon("search", t["text_secondary"], 20),
+            width=28,
         )
-        s_icon_lbl.pack(side="right" if lang == "ar" else "left", padx=(0, 6) if lang == "en" else (6, 0))
+        s_icon_lbl.pack(side="right" if lang == "ar" else "left", padx=(0, 8) if lang == "en" else (8, 0))
 
         self._search_var = ctk.StringVar()
         self._search_var.trace_add("write", lambda *_: self._refresh_results())
@@ -227,34 +227,34 @@ class DashboardView(ctk.CTkFrame):
             search_inner,
             textvariable=self._search_var,
             placeholder_text=tr(lang, "search_dash_placeholder"),
-            height=38,
+            height=44,
             fg_color=t["bg_input"],
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
             justify=justify,
-            font=font_spec(lang, 13),
+            font=font_spec(lang, 14),
         )
         self._search_entry.pack(
             side="right" if lang == "ar" else "left",
             fill="x",
             expand=True,
-            padx=(0, 10) if lang == "en" else (10, 0),
+            padx=(0, 12) if lang == "en" else (12, 0),
         )
 
         ctk.CTkButton(
             search_inner,
             text=tr(lang, "nav_assets"),
-            image=get_vector_icon("assets", t["text_primary"], 15),
+            image=get_vector_icon("assets", t["text_primary"], 17),
             compound="right" if lang == "ar" else "left",
-            height=38,
-            width=156,
-            corner_radius=9,
+            height=44,
+            width=176,
+            corner_radius=10,
             fg_color=t["bg_input"],
             hover_color=t["bg_card_hover"],
             border_width=1,
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=lambda: self._on_navigate("assets"),
         ).pack(side="left" if lang == "ar" else "right")
 
@@ -269,12 +269,12 @@ class DashboardView(ctk.CTkFrame):
         table_card.pack(fill="both", expand=True, padx=24, pady=(0, 22))
 
         tbl_header = ctk.CTkFrame(table_card, fg_color="transparent")
-        tbl_header.pack(fill="x", padx=18, pady=(14, 10))
+        tbl_header.pack(fill="x", padx=18, pady=(16, 12))
 
         self._results_title = ctk.CTkLabel(
             tbl_header,
             text="أحدث السجلات" if lang == "ar" else "Recent Assets",
-            font=font_spec(lang, 15, "bold"),
+            font=font_spec(lang, 17, "bold"),
             text_color=t["text_primary"],
             anchor=anchor,
         )
@@ -283,17 +283,17 @@ class DashboardView(ctk.CTkFrame):
         self._count_badge = ctk.CTkLabel(
             tbl_header,
             text="0",
-            font=font_spec("en", 12, "bold"),
+            font=font_spec("en", 13, "bold"),
             text_color=t["accent_primary"],
             fg_color=t["accent_soft"],
-            corner_radius=8,
-            width=40,
-            height=24,
+            corner_radius=9,
+            width=46,
+            height=28,
         )
         self._count_badge.pack(side="left" if lang == "ar" else "right")
 
         # SaaS Column Header Strip
-        col_bar = ctk.CTkFrame(table_card, fg_color=t["bg_input"], corner_radius=8, height=34)
+        col_bar = ctk.CTkFrame(table_card, fg_color=t["bg_input"], corner_radius=9, height=38)
         col_bar.pack(fill="x", padx=14, pady=(0, 4))
         col_bar.pack_propagate(False)
 
@@ -322,10 +322,10 @@ class DashboardView(ctk.CTkFrame):
             ctk.CTkLabel(
                 col_bar,
                 text=h_txt,
-                font=font_spec(lang, 11, "bold"),
+                font=font_spec(lang, 12, "bold"),
                 text_color=t["text_secondary"],
                 anchor=h_anc,
-            ).grid(row=0, column=idx, sticky="ew", padx=10, pady=6)
+            ).grid(row=0, column=idx, sticky="ew", padx=10, pady=7)
 
         self._recent_rows_container = ctk.CTkFrame(table_card, fg_color="transparent")
         self._recent_rows_container.pack(fill="both", expand=True, padx=14, pady=(0, 14))
@@ -352,15 +352,15 @@ class DashboardView(ctk.CTkFrame):
                 for i in range(4):
                     self._kpi_grid.grid_columnconfigure(i, weight=1 if i < 2 else 0, uniform="kpi" if i < 2 else "")
                 for idx, card in enumerate(self._kpi_cards):
-                    card.configure(height=108)
+                    card.configure(height=118)
                     card.grid_configure(row=idx // 2, column=idx % 2, sticky="ew", padx=5, pady=4)
                 for lbl in self._kpi_value_labels.values():
-                    lbl.configure(font=font_spec("en", 24, "bold"))
+                    lbl.configure(font=font_spec("en", 26, "bold"))
             else:
                 for i in range(4):
                     self._kpi_grid.grid_columnconfigure(i, weight=1, uniform="kpi")
-                card_h = 112 if kpi_mode == "4col_md" else 122
-                font_sz = 26 if kpi_mode == "4col_md" else 30
+                card_h = 124 if kpi_mode == "4col_md" else 136
+                font_sz = 28 if kpi_mode == "4col_md" else 32
                 for idx, card in enumerate(self._kpi_cards):
                     card.configure(height=card_h)
                     card.grid_configure(row=0, column=idx, sticky="ew", padx=6, pady=4)
@@ -457,8 +457,8 @@ class DashboardView(ctk.CTkFrame):
         row_box = ctk.CTkFrame(
             self._recent_rows_container,
             fg_color="transparent",
-            corner_radius=10,
-            height=58,
+            corner_radius=11,
+            height=66,
         )
         row_box.pack(fill="x", pady=1)
         row_box.pack_propagate(False)
@@ -485,17 +485,17 @@ class DashboardView(ctk.CTkFrame):
                 ctk.CTkLabel(
                     cell,
                     text=f"#{aid}",
-                    font=font_spec("en", 11, "bold"),
+                    font=font_spec("en", 12, "bold"),
                     text_color=t["text_muted"],
                 ).pack(expand=True)
             elif key == "device":
-                icon_box = ctk.CTkFrame(cell, width=34, height=34, corner_radius=9, fg_color=t["accent_soft"])
+                icon_box = ctk.CTkFrame(cell, width=38, height=38, corner_radius=10, fg_color=t["accent_soft"])
                 icon_box.pack_propagate(False)
                 icon_box.pack(side="right" if lang == "ar" else "left", padx=(0, 8) if lang == "en" else (8, 0), pady=4)
                 ctk.CTkLabel(
                     icon_box,
                     text="",
-                    image=get_vector_icon(device_type_to_icon_name(dtype), t["accent_primary"], 18),
+                    image=get_vector_icon(device_type_to_icon_name(dtype), t["accent_primary"], 20),
                 ).place(relx=0.5, rely=0.5, anchor="center")
 
                 txt_col = ctk.CTkFrame(cell, fg_color="transparent")
@@ -504,14 +504,14 @@ class DashboardView(ctk.CTkFrame):
                 ctk.CTkLabel(
                     txt_col,
                     text=des,
-                    font=font_spec(lang, 12, "bold", text=des),
+                    font=font_spec(lang, 13, "bold", text=des),
                     text_color=t["text_primary"],
                     anchor=anchor,
                 ).pack(fill="x")
                 ctk.CTkLabel(
                     txt_col,
                     text=str(asset["serial_number"]),
-                    font=font_spec("en", 10),
+                    font=font_spec("en", 11),
                     text_color=t["text_secondary"],
                     anchor=anchor,
                 ).pack(fill="x")
@@ -519,12 +519,12 @@ class DashboardView(ctk.CTkFrame):
                 chip = ctk.CTkLabel(
                     cell,
                     text=dtype,
-                    font=font_spec(lang, 11, "bold", text=dtype),
+                    font=font_spec(lang, 12, "bold", text=dtype),
                     fg_color=t["bg_input"],
                     text_color=t["text_secondary"],
                     corner_radius=7,
-                    padx=8,
-                    pady=3,
+                    padx=9,
+                    pady=4,
                 )
                 chip.pack(expand=True)
             elif key == "beneficiary":
@@ -539,14 +539,14 @@ class DashboardView(ctk.CTkFrame):
                         last_name=ln,
                         username=ben,
                         avatar_data="preset:sapphire",
-                        size=26,
+                        size=30,
                         bg_color=t["bg_card"],
                         border_color=t["border_subtle"],
-                    ).pack(side="right" if lang == "ar" else "left", padx=(0, 6) if lang == "en" else (6, 0), pady=8)
+                    ).pack(side="right" if lang == "ar" else "left", padx=(0, 7) if lang == "en" else (7, 0), pady=8)
                 ctk.CTkLabel(
                     cell,
                     text=ben or "—",
-                    font=font_spec(lang, 12, text=ben or "—"),
+                    font=font_spec(lang, 13, text=ben or "—"),
                     text_color=t["text_primary"] if ben else t["text_muted"],
                     anchor=anchor,
                 ).pack(side="right" if lang == "ar" else "left", fill="x", expand=True)
@@ -555,7 +555,7 @@ class DashboardView(ctk.CTkFrame):
                 ctk.CTkLabel(
                     cell,
                     text=c12,
-                    font=font_spec("en", 11, "bold"),
+                    font=font_spec("en", 12, "bold"),
                     text_color=t["text_secondary"],
                 ).pack(expand=True)
             elif key == "status":

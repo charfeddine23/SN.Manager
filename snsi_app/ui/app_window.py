@@ -63,12 +63,21 @@ class SNSIManagerApp(ctk.CTk):
         self.title(f"{APP_NAME}  {APP_VERSION}")
         sw = max(1024, int(self.winfo_screenwidth() or 1440))
         sh = max(680, int(self.winfo_screenheight() or 900))
-        init_w = max(920, min(1560, int(sw * 0.88)))
-        init_h = max(600, min(960, int(sh * 0.88)))
+        try:
+            cur_scale = float(ctk.ScalingTracker.get_window_scaling(self))
+        except Exception:
+            cur_scale = 1.0
+        if sw >= 2500 and cur_scale <= 1.05:
+            try:
+                ctk.set_widget_scaling(1.25)
+            except Exception:
+                pass
+        init_w = max(1040, min(1920, int(sw * 0.90)))
+        init_h = max(680, min(1140, int(sh * 0.90)))
         pos_x = max(0, (sw - init_w) // 2)
         pos_y = max(0, (sh - init_h) // 2)
         self.geometry(f"{init_w}x{init_h}+{pos_x}+{pos_y}")
-        self.minsize(820, 560)
+        self.minsize(920, 620)
         self.configure(fg_color=self._theme["bg_root"])
 
         self._breathing = BreathingCoordinator(self, period_seconds=7.0, motion_mode=self._motion_mode)
@@ -344,7 +353,7 @@ class SNSIManagerApp(ctk.CTk):
         # Reference White Sidebar (#FFFFFF in light mode)
         sidebar = ctk.CTkFrame(
             shell,
-            width=248,
+            width=276,
             corner_radius=0,
             fg_color=t["bg_sidebar"],
             border_width=1,
@@ -356,31 +365,31 @@ class SNSIManagerApp(ctk.CTk):
 
         # Brand Header
         brand_box = ctk.CTkFrame(sidebar, fg_color="transparent")
-        brand_box.pack(fill="x", padx=16, pady=(18, 12))
+        brand_box.pack(fill="x", padx=18, pady=(20, 14))
 
         brand_row = ctk.CTkFrame(brand_box, fg_color="transparent")
         brand_row.pack(fill="x")
 
         logo_badge = ctk.CTkFrame(
             brand_row,
-            width=30,
-            height=30,
-            corner_radius=8,
+            width=36,
+            height=36,
+            corner_radius=9,
             fg_color=t["accent_primary"],
         )
         logo_badge.pack_propagate(False)
-        logo_badge.pack(side="right" if lang == "ar" else "left", padx=(0, 8) if lang == "en" else (8, 0))
+        logo_badge.pack(side="right" if lang == "ar" else "left", padx=(0, 10) if lang == "en" else (10, 0))
         ctk.CTkLabel(
             logo_badge,
             text="S",
-            font=font_spec("en", 15, "bold"),
+            font=font_spec("en", 17, "bold"),
             text_color="#FFFFFF",
         ).place(relx=0.5, rely=0.5, anchor="center")
 
         self._brand_title_lbl = ctk.CTkLabel(
             brand_row,
             text=APP_NAME,
-            font=font_spec("en", 18, "bold"),
+            font=font_spec("en", 20, "bold"),
             text_color=t["text_primary"],
         )
         self._brand_title_lbl.pack(side="right" if lang == "ar" else "left")
@@ -388,22 +397,22 @@ class SNSIManagerApp(ctk.CTk):
         self._brand_sub_lbl = ctk.CTkLabel(
             brand_box,
             text=f"IT Asset Suite  •  {APP_VERSION}",
-            font=font_spec("en", 11),
+            font=font_spec("en", 12),
             text_color=t["text_secondary"],
             anchor="e" if lang == "ar" else "w",
         )
-        self._brand_sub_lbl.pack(fill="x", pady=(4, 0))
+        self._brand_sub_lbl.pack(fill="x", pady=(5, 0))
 
         # Section caption ("Menu" / "القائمة")
         ctk.CTkLabel(
             sidebar,
             text="القائمة الرئيسية" if lang == "ar" else "Menu",
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             text_color=t["text_muted"],
             anchor="e" if lang == "ar" else "w",
-        ).pack(fill="x", padx=18, pady=(4, 4))
+        ).pack(fill="x", padx=18, pady=(6, 6))
 
-        # Navigation Buttons (Reference Royal Blue #2563EB active pill + crisp vector icons)
+        # Navigation Buttons (Reference Royal Blue #2563EB active pill + crisp 4x Retina vector icons)
         nav_items = [
             ("dashboard", tr(lang, "nav_dashboard")),
             ("assets", tr(lang, "nav_assets")),
@@ -413,23 +422,23 @@ class SNSIManagerApp(ctk.CTk):
         ]
         nav_compound = "right" if lang == "ar" else "left"
         for route, label in nav_items:
-            active_ico = get_vector_icon(route, t["text_on_accent"], 17)
-            inactive_ico = get_vector_icon(route, t["text_secondary"], 17)
+            active_ico = get_vector_icon(route, t["text_on_accent"], 20)
+            inactive_ico = get_vector_icon(route, t["text_secondary"], 20)
             btn = ctk.CTkButton(
                 sidebar,
                 text=f"  {label}",
                 image=inactive_ico,
                 compound=nav_compound,
-                height=42,
-                corner_radius=10,
+                height=48,
+                corner_radius=11,
                 anchor="e" if lang == "ar" else "w",
-                font=font_spec(lang, 13, "bold"),
+                font=font_spec(lang, 14, "bold"),
                 fg_color="transparent",
                 hover_color=t["bg_card_hover"],
                 text_color=t["text_secondary"],
                 command=lambda r=route: self._navigate(r),
             )
-            btn.pack(fill="x", padx=14, pady=3)
+            btn.pack(fill="x", padx=14, pady=4)
             self._nav_buttons[route] = btn
             self._nav_meta[route] = label
             self._nav_icons[route] = (active_ico, inactive_ico)
@@ -442,11 +451,11 @@ class SNSIManagerApp(ctk.CTk):
             border_width=1,
             border_color=t["border_subtle"],
         )
-        db_footer.pack(side="bottom", fill="x", padx=14, pady=14)
+        db_footer.pack(side="bottom", fill="x", padx=14, pady=16)
         self._db_footer = db_footer
 
         status_line = ctk.CTkFrame(db_footer, fg_color="transparent")
-        status_line.pack(fill="x", padx=12, pady=(10, 4))
+        status_line.pack(fill="x", padx=12, pady=(12, 4))
 
         BreathingStatusDot(
             status_line,
@@ -454,41 +463,41 @@ class SNSIManagerApp(ctk.CTk):
             breath_key="footer_db_dot",
             color_dim=t["border_subtle"],
             color_bright=t["accent_success"] if self._db.is_connected() else t["accent_danger"],
-            size=8,
+            size=9,
             phase_offset=2.0,
         ).pack(side="right" if lang == "ar" else "left", padx=4)
 
         ctk.CTkLabel(
             status_line,
             text=tr(lang, "db_connected"),
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             text_color=t["accent_success"],
         ).pack(side="right" if lang == "ar" else "left")
 
         ctk.CTkLabel(
             db_footer,
             text=str(self._db.db_path),
-            font=font_spec("en", 9),
+            font=font_spec("en", 10),
             text_color=t["text_muted"],
-            wraplength=200,
+            wraplength=228,
             justify="right" if lang == "ar" else "left",
-        ).pack(fill="x", padx=12, pady=(0, 8))
+        ).pack(fill="x", padx=12, pady=(0, 10))
 
         ctk.CTkButton(
             db_footer,
             text=tr(lang, "btn_lock_app"),
-            image=get_vector_icon("lock", t["text_primary"], 14),
+            image=get_vector_icon("lock", t["text_primary"], 16),
             compound="right" if lang == "ar" else "left",
-            height=32,
-            corner_radius=8,
+            height=38,
+            corner_radius=9,
             fg_color=t["bg_card"],
             hover_color=t["bg_card_hover"],
             border_width=1,
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             command=self._lock_session,
-        ).pack(fill="x", padx=10, pady=(0, 10))
+        ).pack(fill="x", padx=12, pady=(0, 12))
 
         # Right/Left Workspace Column (Top Reference Bar + View Content Host)
         right_col = ctk.CTkFrame(shell, fg_color="transparent")
@@ -497,7 +506,7 @@ class SNSIManagerApp(ctk.CTk):
         # Reference White Top Bar
         topbar = ctk.CTkFrame(
             right_col,
-            height=60,
+            height=68,
             corner_radius=0,
             fg_color=t["bg_sidebar"],
             border_width=1,
@@ -509,52 +518,52 @@ class SNSIManagerApp(ctk.CTk):
         # Quick Global Search Entry (Left in EN, Right in AR)
         search_wrap = ctk.CTkFrame(
             topbar,
-            height=36,
-            corner_radius=9,
+            height=42,
+            corner_radius=10,
             fg_color=t["bg_input"],
             border_width=1,
             border_color=t["border_subtle"],
         )
-        search_wrap.pack(side="right" if lang == "ar" else "left", padx=18, pady=12)
+        search_wrap.pack(side="right" if lang == "ar" else "left", padx=20, pady=13)
         search_wrap.pack_propagate(False)
-        search_wrap.configure(width=320)
+        search_wrap.configure(width=380)
 
         ctk.CTkLabel(
             search_wrap,
             text="",
-            image=get_vector_icon("search", t["text_secondary"], 15),
-            width=22,
-        ).pack(side="right" if lang == "ar" else "left", padx=(8, 4) if lang == "en" else (4, 8))
+            image=get_vector_icon("search", t["text_secondary"], 18),
+            width=26,
+        ).pack(side="right" if lang == "ar" else "left", padx=(10, 4) if lang == "en" else (4, 10))
 
         self._top_search_var = ctk.StringVar()
         top_search = ctk.CTkEntry(
             search_wrap,
             textvariable=self._top_search_var,
-            height=32,
+            height=38,
             border_width=0,
             fg_color="transparent",
             text_color=t["text_primary"],
             justify="right" if lang == "ar" else "left",
             placeholder_text=tr(lang, "search_dash_placeholder"),
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
         )
         top_search.pack(side="right" if lang == "ar" else "left", fill="both", expand=True, padx=4)
         top_search.bind("<Return>", lambda _e: self._run_global_search())
 
         # User Pill + Controls on opposite side
         top_actions = ctk.CTkFrame(topbar, fg_color="transparent")
-        top_actions.pack(side="left" if lang == "ar" else "right", padx=16, pady=10)
+        top_actions.pack(side="left" if lang == "ar" else "right", padx=18, pady=12)
 
         primary_user = self._db.get_primary_user()
         if primary_user:
             user_pill = ctk.CTkFrame(
                 top_actions,
                 fg_color=t["bg_input"],
-                corner_radius=18,
+                corner_radius=20,
                 border_width=1,
                 border_color=t["border_subtle"],
             )
-            user_pill.pack(side="right" if lang == "ar" else "left", padx=4)
+            user_pill.pack(side="right" if lang == "ar" else "left", padx=5)
 
             AvatarBadge(
                 user_pill,
@@ -562,52 +571,52 @@ class SNSIManagerApp(ctk.CTk):
                 last_name=str(primary_user["last_name"]),
                 username=str(primary_user["username"]),
                 avatar_data=str(primary_user.get("avatar_data", "preset:sapphire")),
-                size=30,
+                size=34,
                 bg_color=t["bg_input"],
                 border_color=t["accent_primary"],
-            ).pack(side="right" if lang == "ar" else "left", padx=(6, 6), pady=3)
+            ).pack(side="right" if lang == "ar" else "left", padx=(7, 7), pady=4)
 
             full_name = f"{primary_user['first_name']} {primary_user['last_name']}"
             ctk.CTkLabel(
                 user_pill,
                 text=full_name,
-                font=font_spec(lang, 12, "bold", text=full_name),
+                font=font_spec(lang, 13, "bold", text=full_name),
                 text_color=t["text_primary"],
-            ).pack(side="right" if lang == "ar" else "left", padx=(0, 10) if lang == "en" else (10, 0))
+            ).pack(side="right" if lang == "ar" else "left", padx=(0, 12) if lang == "en" else (12, 0))
 
         fs_txt = tr(lang, "btn_exit_fullscreen") if self._is_fullscreen else tr(lang, "btn_fullscreen")
         self._fs_top_btn = ctk.CTkButton(
             top_actions,
             text=fs_txt,
-            image=get_vector_icon("fullscreen", t["text_primary"], 14),
+            image=get_vector_icon("fullscreen", t["text_primary"], 16),
             compound="right" if lang == "ar" else "left",
-            height=34,
-            corner_radius=9,
+            height=40,
+            corner_radius=10,
             fg_color=t["bg_input"],
             hover_color=t["bg_card_hover"],
             border_width=1,
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             command=self._toggle_fullscreen,
         )
-        self._fs_top_btn.pack(side="right" if lang == "ar" else "left", padx=4)
+        self._fs_top_btn.pack(side="right" if lang == "ar" else "left", padx=5)
 
         next_lang = "en" if lang == "ar" else "ar"
         ctk.CTkButton(
             top_actions,
             text="EN" if lang == "ar" else "AR",
-            width=48,
-            height=34,
-            corner_radius=9,
+            width=54,
+            height=40,
+            corner_radius=10,
             fg_color=t["bg_input"],
             hover_color=t["bg_card_hover"],
             border_width=1,
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
-            font=font_spec("en", 11, "bold"),
+            font=font_spec("en", 12, "bold"),
             command=lambda l=next_lang: self._set_language(l),
-        ).pack(side="right" if lang == "ar" else "left", padx=4)
+        ).pack(side="right" if lang == "ar" else "left", padx=5)
 
         self._content_host = ctk.CTkFrame(right_col, fg_color=t["bg_root"], corner_radius=0)
         self._content_host.pack(fill="both", expand=True)
@@ -643,7 +652,7 @@ class SNSIManagerApp(ctk.CTk):
         lang = self._lang
 
         if mode == "compact":
-            self._sidebar.configure(width=76)
+            self._sidebar.configure(width=84)
             for lbl in (self._brand_title_lbl, self._brand_sub_lbl):
                 if lbl and lbl.winfo_exists():
                     lbl.pack_forget()
@@ -652,14 +661,14 @@ class SNSIManagerApp(ctk.CTk):
             for route, btn in self._nav_buttons.items():
                 btn.configure(text="", anchor="center")
         else:
-            side_w = 208 if mode == "medium" else 248
+            side_w = 226 if mode == "medium" else 276
             self._sidebar.configure(width=side_w)
             if self._brand_title_lbl and self._brand_title_lbl.winfo_exists() and not self._brand_title_lbl.winfo_ismapped():
                 self._brand_title_lbl.pack(side="right" if lang == "ar" else "left")
             if self._brand_sub_lbl and self._brand_sub_lbl.winfo_exists() and not self._brand_sub_lbl.winfo_ismapped():
-                self._brand_sub_lbl.pack(fill="x", pady=(4, 0))
+                self._brand_sub_lbl.pack(fill="x", pady=(5, 0))
             if self._db_footer and self._db_footer.winfo_exists() and not self._db_footer.winfo_ismapped():
-                self._db_footer.pack(side="bottom", fill="x", padx=14, pady=14)
+                self._db_footer.pack(side="bottom", fill="x", padx=14, pady=16)
             nav_compound = "right" if lang == "ar" else "left"
             for route, btn in self._nav_buttons.items():
                 label = self._nav_meta[route]
@@ -667,7 +676,7 @@ class SNSIManagerApp(ctk.CTk):
                     text=f"  {label}",
                     compound=nav_compound,
                     anchor="e" if lang == "ar" else "w",
-                    font=font_spec(lang, 12 if mode == "medium" else 13, "bold"),
+                    font=font_spec(lang, 13 if mode == "medium" else 14, "bold"),
                 )
 
     def _navigate(self, route: str) -> None:

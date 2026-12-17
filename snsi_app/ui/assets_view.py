@@ -127,7 +127,7 @@ class AssetsView(ctk.CTkFrame):
         ctk.CTkLabel(
             self._title_cluster,
             text=tr(lang, "nav_assets"),
-            font=font_spec(lang, 20, "bold"),
+            font=font_spec(lang, 23, "bold"),
             text_color=t["text_primary"],
             anchor=anchor,
         ).pack(side="right" if lang == "ar" else "left")
@@ -135,32 +135,32 @@ class AssetsView(ctk.CTkFrame):
         self._count_pill = ctk.CTkLabel(
             self._title_cluster,
             text="0",
-            font=font_spec("en", 12, "bold"),
+            font=font_spec("en", 13, "bold"),
             text_color=t["accent_primary"],
             fg_color=t["accent_soft"],
-            corner_radius=8,
-            width=44,
-            height=24,
+            corner_radius=9,
+            width=50,
+            height=28,
         )
         self._count_pill.pack(side="right" if lang == "ar" else "left", padx=10)
 
         self._groups_bar = ctk.CTkFrame(self._topbar_card, fg_color="transparent")
-        self._groups_bar.pack(side="left" if lang == "ar" else "right", padx=14, pady=10)
+        self._groups_bar.pack(side="left" if lang == "ar" else "right", padx=16, pady=12)
 
         # Group 1: Import & Restore
         self._btn_import_restore = ctk.CTkButton(
             self._groups_bar,
             text="Import & Restore  ▾",
-            image=get_vector_icon("upload", t["text_primary"], 14),
+            image=get_vector_icon("upload", t["text_primary"], 17),
             compound="left",
-            height=36,
-            corner_radius=9,
+            height=42,
+            corner_radius=10,
             fg_color=t["bg_input"],
             hover_color=t["bg_card_hover"],
             border_width=1,
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
-            font=font_spec("en", 11, "bold"),
+            font=font_spec("en", 13, "bold"),
             command=lambda: self._toggle_popover("import_restore"),
         )
 
@@ -168,15 +168,15 @@ class AssetsView(ctk.CTkFrame):
         self._btn_add = ctk.CTkButton(
             self._groups_bar,
             text="Add",
-            image=get_vector_icon("plus", t["text_on_accent"], 14),
+            image=get_vector_icon("plus", t["text_on_accent"], 17),
             compound="left",
-            height=36,
-            width=86,
-            corner_radius=9,
+            height=42,
+            width=100,
+            corner_radius=10,
             fg_color=t["accent_primary"],
             hover_color=t["accent_primary_bright"],
             text_color=t["text_on_accent"],
-            font=font_spec("en", 12, "bold"),
+            font=font_spec("en", 13, "bold"),
             command=self._handle_add_click,
         )
 
@@ -184,17 +184,17 @@ class AssetsView(ctk.CTkFrame):
         self._btn_edit = ctk.CTkButton(
             self._groups_bar,
             text="Edit  ▾",
-            image=get_vector_icon("edit", t["text_primary"], 14),
+            image=get_vector_icon("edit", t["text_primary"], 17),
             compound="left",
-            height=36,
-            width=92,
-            corner_radius=9,
+            height=42,
+            width=104,
+            corner_radius=10,
             fg_color=t["bg_input"],
             hover_color=t["bg_card_hover"],
             border_width=1,
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
-            font=font_spec("en", 11, "bold"),
+            font=font_spec("en", 13, "bold"),
             command=lambda: self._toggle_popover("edit"),
         )
 
@@ -202,17 +202,17 @@ class AssetsView(ctk.CTkFrame):
         self._btn_print = ctk.CTkButton(
             self._groups_bar,
             text="Print  ▾",
-            image=get_vector_icon("printer", t["text_primary"], 14),
+            image=get_vector_icon("printer", t["text_primary"], 17),
             compound="left",
-            height=36,
-            width=94,
-            corner_radius=9,
+            height=42,
+            width=108,
+            corner_radius=10,
             fg_color=t["bg_input"],
             hover_color=t["bg_card_hover"],
             border_width=1,
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
-            font=font_spec("en", 11, "bold"),
+            font=font_spec("en", 13, "bold"),
             command=lambda: self._toggle_popover("print"),
         )
 
@@ -220,17 +220,17 @@ class AssetsView(ctk.CTkFrame):
         self._btn_filter = ctk.CTkButton(
             self._groups_bar,
             text="Filter  ▾",
-            image=get_vector_icon("filter", t["text_primary"], 14),
+            image=get_vector_icon("filter", t["text_primary"], 17),
             compound="left",
-            height=36,
-            width=98,
-            corner_radius=9,
+            height=42,
+            width=112,
+            corner_radius=10,
             fg_color=t["bg_input"],
             hover_color=t["bg_card_hover"],
             border_width=1,
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
-            font=font_spec("en", 11, "bold"),
+            font=font_spec("en", 13, "bold"),
             command=lambda: self._toggle_popover("filter"),
         )
 
@@ -259,7 +259,7 @@ class AssetsView(ctk.CTkFrame):
         self._table_card.pack(side="right" if lang == "ar" else "left", fill="both", expand=True)
 
         # Column Header Strip (shown in List view)
-        self._col_bar = ctk.CTkFrame(self._table_card, fg_color=t["bg_input"], corner_radius=8, height=36)
+        self._col_bar = ctk.CTkFrame(self._table_card, fg_color=t["bg_input"], corner_radius=9, height=40)
         self._col_bar.pack(fill="x", padx=14, pady=(14, 4))
         self._col_bar.pack_propagate(False)
 
@@ -282,10 +282,10 @@ class AssetsView(ctk.CTkFrame):
             ctk.CTkLabel(
                 self._col_bar,
                 text=ctitle,
-                font=font_spec(lang, 11, "bold"),
+                font=font_spec(lang, 12, "bold"),
                 text_color=t["text_secondary"],
                 anchor=anchor if ckey in ("device", "beneficiary") else "center",
-            ).grid(row=0, column=idx, sticky="ew", padx=8, pady=7)
+            ).grid(row=0, column=idx, sticky="ew", padx=8, pady=8)
 
         self._scroll_area = ctk.CTkScrollableFrame(self._table_card, fg_color="transparent")
         self._scroll_area.pack(fill="both", expand=True, padx=12, pady=(0, 4))
@@ -373,7 +373,7 @@ class AssetsView(ctk.CTkFrame):
         self._active_popover_key = key
 
         t = self._theme
-        pop_w = 450 if key == "filter" else 264
+        pop_w = 520 if key == "filter" else 290
         self._popover_frame = ctk.CTkFrame(
             self,
             width=pop_w,
@@ -408,7 +408,7 @@ class AssetsView(ctk.CTkFrame):
         if anchor_btn is None:
             return
         self.update_idletasks()
-        pw = pop_w or int(self._popover_frame.cget("width") or 264)
+        pw = pop_w or int(self._popover_frame.cget("width") or 290)
         max_w = max(240, int(self.winfo_width() or 1100))
         bx = anchor_btn.winfo_rootx() - self.winfo_rootx()
         by = anchor_btn.winfo_rooty() - self.winfo_rooty() + anchor_btn.winfo_height() + 6
@@ -437,17 +437,17 @@ class AssetsView(ctk.CTkFrame):
         ctk.CTkButton(
             parent,
             text=label,
-            image=get_vector_icon(icon_name, fg, 15),
+            image=get_vector_icon(icon_name, fg, 17),
             compound="right" if lang == "ar" else "left",
-            height=36,
-            corner_radius=9,
+            height=42,
+            corner_radius=10,
             anchor="e" if lang == "ar" else "w",
             fg_color="transparent",
             hover_color=hover_bg or t["bg_card_hover"],
             text_color=fg,
-            font=font_spec(lang, 12, "bold", text=label),
+            font=font_spec(lang, 13, "bold", text=label),
             command=run,
-        ).pack(fill="x", padx=8, pady=2)
+        ).pack(fill="x", padx=8, pady=3)
 
     def _populate_import_restore_menu(self, box: ctk.CTkFrame) -> None:
         t = self._theme
@@ -455,7 +455,7 @@ class AssetsView(ctk.CTkFrame):
         ctk.CTkLabel(
             box,
             text="الاستيراد والنسخ الاحتياطي" if lang == "ar" else "Import & Database Backup",
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             text_color=t["text_muted"],
             anchor="e" if lang == "ar" else "w",
         ).pack(fill="x", padx=14, pady=(12, 6))
@@ -491,15 +491,15 @@ class AssetsView(ctk.CTkFrame):
             if sel_asset
             else ("لم يتم تحديد جهاز بعد" if lang == "ar" else "No asset row selected")
         )
-        pill = ctk.CTkFrame(box, fg_color=t["bg_input"], corner_radius=8)
+        pill = ctk.CTkFrame(box, fg_color=t["bg_input"], corner_radius=9)
         pill.pack(fill="x", padx=10, pady=(10, 6))
         ctk.CTkLabel(
             pill,
             text=badge_txt,
-            font=font_spec(lang, 11, "bold", text=badge_txt),
+            font=font_spec(lang, 12, "bold", text=badge_txt),
             text_color=t["accent_primary"] if sel_asset else t["text_muted"],
             anchor="e" if lang == "ar" else "w",
-        ).pack(fill="x", padx=10, pady=6)
+        ).pack(fill="x", padx=10, pady=7)
 
         self._add_menu_action(box, tr(lang, "btn_edit_asset"), "edit", self._open_edit_selected)
         self._add_menu_action(
@@ -532,7 +532,7 @@ class AssetsView(ctk.CTkFrame):
         ctk.CTkLabel(
             box,
             text="الطباعة والتصدير" if lang == "ar" else "Print & Export Options",
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             text_color=t["text_muted"],
             anchor="e" if lang == "ar" else "w",
         ).pack(fill="x", padx=14, pady=(12, 6))
@@ -556,20 +556,20 @@ class AssetsView(ctk.CTkFrame):
         ctk.CTkLabel(
             hdr,
             text="تصفية العتاد ونمط العرض" if lang == "ar" else "Filter Assets & View Mode",
-            font=font_spec(lang, 14, "bold"),
+            font=font_spec(lang, 16, "bold"),
             text_color=t["text_primary"],
         ).pack(side="right" if lang == "ar" else "left")
 
         ctk.CTkButton(
             hdr,
             text="✕",
-            width=26,
-            height=26,
-            corner_radius=7,
+            width=30,
+            height=30,
+            corner_radius=8,
             fg_color=t["bg_input"],
             hover_color=t["bg_card_hover"],
             text_color=t["text_secondary"],
-            font=font_spec("en", 11, "bold"),
+            font=font_spec("en", 12, "bold"),
             command=self._close_popover,
         ).pack(side="left" if lang == "ar" else "right")
 
@@ -582,22 +582,22 @@ class AssetsView(ctk.CTkFrame):
             ctk.CTkLabel(
                 grid,
                 text=txt,
-                font=font_spec(lang, 11, "bold"),
+                font=font_spec(lang, 12, "bold"),
                 text_color=t["text_secondary"],
                 anchor=anchor,
-            ).grid(row=r * 2, column=c, sticky="ew", padx=6, pady=(6, 2))
+            ).grid(row=r * 2, column=c, sticky="ew", padx=6, pady=(7, 2))
 
         field_label(0, 0, tr(lang, "col_serial"))
         ctk.CTkEntry(
             grid,
             textvariable=self._serial_var,
             placeholder_text=tr(lang, "search_serial_placeholder"),
-            height=33,
+            height=38,
             fg_color=t["bg_input"],
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
             justify=justify,
-            font=font_spec("en", 11),
+            font=font_spec("en", 12),
         ).grid(row=1, column=0, sticky="ew", padx=6)
 
         field_label(0, 1, tr(lang, "filter_c12"))
@@ -605,12 +605,12 @@ class AssetsView(ctk.CTkFrame):
             grid,
             textvariable=self._c12_var,
             placeholder_text=tr(lang, "filter_c12"),
-            height=33,
+            height=38,
             fg_color=t["bg_input"],
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
             justify=justify,
-            font=font_spec("en", 11),
+            font=font_spec("en", 12),
         ).grid(row=1, column=1, sticky="ew", padx=6)
 
         dtype_vals = [all_lbl, *dict.fromkeys([*DEVICE_TYPES, *self._filter_opts_cache.get("device_types", [])])]
@@ -619,11 +619,11 @@ class AssetsView(ctk.CTkFrame):
             grid,
             values=dtype_vals,
             variable=self._dtype_var,
-            height=33,
+            height=38,
             fg_color=t["bg_input"],
             button_color=t["accent_primary"],
             text_color=t["text_primary"],
-            font=font_spec(lang, 11),
+            font=font_spec(lang, 12),
             command=lambda _v: self._on_filter_changed(),
         ).grid(row=3, column=0, sticky="ew", padx=6)
 
@@ -633,11 +633,11 @@ class AssetsView(ctk.CTkFrame):
             grid,
             values=status_opts,
             variable=self._status_var,
-            height=33,
+            height=38,
             fg_color=t["bg_input"],
             button_color=t["accent_primary"],
             text_color=t["text_primary"],
-            font=font_spec(lang, 11),
+            font=font_spec(lang, 12),
             command=lambda _v: self._on_filter_changed(),
         ).grid(row=3, column=1, sticky="ew", padx=6)
 
@@ -646,11 +646,11 @@ class AssetsView(ctk.CTkFrame):
             grid,
             values=[all_lbl, *self._filter_opts_cache.get("beneficiaries", [])],
             variable=self._beneficiary_var,
-            height=33,
+            height=38,
             fg_color=t["bg_input"],
             button_color=t["accent_primary"],
             text_color=t["text_primary"],
-            font=font_spec(lang, 11),
+            font=font_spec(lang, 12),
             command=lambda _v: self._on_filter_changed(),
         ).grid(row=5, column=0, sticky="ew", padx=6)
 
@@ -659,11 +659,11 @@ class AssetsView(ctk.CTkFrame):
             grid,
             values=[all_lbl, *self._filter_opts_cache.get("designations", [])],
             variable=self._designation_var,
-            height=33,
+            height=38,
             fg_color=t["bg_input"],
             button_color=t["accent_primary"],
             text_color=t["text_primary"],
-            font=font_spec(lang, 11),
+            font=font_spec(lang, 12),
             command=lambda _v: self._on_filter_changed(),
         ).grid(row=5, column=1, sticky="ew", padx=6)
 
@@ -672,11 +672,11 @@ class AssetsView(ctk.CTkFrame):
             grid,
             values=[all_lbl, *self._filter_opts_cache.get("suppliers", [])],
             variable=self._supplier_var,
-            height=33,
+            height=38,
             fg_color=t["bg_input"],
             button_color=t["accent_primary"],
             text_color=t["text_primary"],
-            font=font_spec(lang, 11),
+            font=font_spec(lang, 12),
             command=lambda _v: self._on_filter_changed(),
         ).grid(row=7, column=0, sticky="ew", padx=6)
 
@@ -688,40 +688,40 @@ class AssetsView(ctk.CTkFrame):
             grid,
             values=[list_lbl, grid_lbl],
             variable=view_var,
-            height=33,
+            height=38,
             selected_color=t["accent_primary"],
             selected_hover_color=t["accent_primary_bright"],
             unselected_color=t["bg_input"],
             text_color=t["text_primary"],
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             command=lambda val: self._set_view_mode("list" if val == list_lbl else "grid"),
         ).grid(row=7, column=1, sticky="ew", padx=6)
 
         foot = ctk.CTkFrame(box, fg_color="transparent")
-        foot.pack(fill="x", padx=16, pady=(12, 14))
+        foot.pack(fill="x", padx=16, pady=(14, 16))
         ctk.CTkButton(
             foot,
             text=tr(lang, "btn_reset_filters"),
-            height=34,
-            corner_radius=8,
+            height=38,
+            corner_radius=9,
             fg_color=t["bg_input"],
             hover_color=t["bg_card_hover"],
             border_width=1,
             border_color=t["border_subtle"],
             text_color=t["text_secondary"],
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             command=self._reset_filters,
         ).pack(side="right" if lang == "ar" else "left", fill="x", expand=True, padx=4)
 
         ctk.CTkButton(
             foot,
             text="تطبيق وإغلاق" if lang == "ar" else "Done",
-            height=34,
-            corner_radius=8,
+            height=38,
+            corner_radius=9,
             fg_color=t["accent_primary"],
             hover_color=t["accent_primary_bright"],
             text_color=t["text_on_accent"],
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             command=self._close_popover,
         ).pack(side="left" if lang == "ar" else "right", fill="x", expand=True, padx=4)
 
@@ -754,7 +754,7 @@ class AssetsView(ctk.CTkFrame):
                 fg_color=t["accent_soft"],
                 border_color=t["accent_primary"],
                 text_color=t["accent_primary"],
-                image=get_vector_icon("filter", t["accent_primary"], 14),
+                image=get_vector_icon("filter", t["accent_primary"], 17),
             )
         else:
             self._btn_filter.configure(
@@ -762,7 +762,7 @@ class AssetsView(ctk.CTkFrame):
                 fg_color=t["bg_input"],
                 border_color=t["border_subtle"],
                 text_color=t["text_primary"],
-                image=get_vector_icon("filter", t["text_primary"], 14),
+                image=get_vector_icon("filter", t["text_primary"], 17),
             )
 
     def _set_view_mode(self, mode: str) -> None:
@@ -896,10 +896,10 @@ class AssetsView(ctk.CTkFrame):
         row_box = ctk.CTkFrame(
             self._scroll_area,
             fg_color=row_bg,
-            corner_radius=10,
+            corner_radius=11,
             border_width=1 if selected else 0,
             border_color=t["accent_primary"] if selected else t["border_subtle"],
-            height=60,
+            height=68,
         )
         row_box.pack(fill="x", pady=1)
         row_box.pack_propagate(False)
@@ -923,23 +923,23 @@ class AssetsView(ctk.CTkFrame):
         for c_i, (ckey, _ctitle, wt) in enumerate(self._list_col_specs):
             row_box.grid_columnconfigure(c_i, weight=wt)
             cell = ctk.CTkFrame(row_box, fg_color="transparent")
-            cell.grid(row=0, column=c_i, sticky="nsew", padx=6, pady=5)
+            cell.grid(row=0, column=c_i, sticky="nsew", padx=6, pady=6)
 
             if ckey == "id":
                 ctk.CTkLabel(
                     cell,
                     text=f"#{aid}",
-                    font=font_spec("en", 11, "bold"),
+                    font=font_spec("en", 12, "bold"),
                     text_color=t["accent_primary"] if selected else t["text_muted"],
                 ).pack(expand=True)
             elif ckey == "device":
-                badge = ctk.CTkFrame(cell, width=34, height=34, corner_radius=9, fg_color=t["accent_soft"])
+                badge = ctk.CTkFrame(cell, width=38, height=38, corner_radius=10, fg_color=t["accent_soft"])
                 badge.pack_propagate(False)
                 badge.pack(side="right" if lang == "ar" else "left", padx=(0, 8) if lang == "en" else (8, 0), pady=4)
                 ctk.CTkLabel(
                     badge,
                     text="",
-                    image=get_vector_icon(device_type_to_icon_name(dtype), t["accent_primary"], 18),
+                    image=get_vector_icon(device_type_to_icon_name(dtype), t["accent_primary"], 20),
                 ).place(relx=0.5, rely=0.5, anchor="center")
 
                 txt_col = ctk.CTkFrame(cell, fg_color="transparent")
@@ -948,14 +948,14 @@ class AssetsView(ctk.CTkFrame):
                 ctk.CTkLabel(
                     txt_col,
                     text=des,
-                    font=font_spec(lang, 12, "bold", text=des),
+                    font=font_spec(lang, 13, "bold", text=des),
                     text_color=t["text_primary"],
                     anchor=anchor,
                 ).pack(fill="x")
                 ctk.CTkLabel(
                     txt_col,
                     text=str(asset["serial_number"]),
-                    font=font_spec("en", 10),
+                    font=font_spec("en", 11),
                     text_color=t["text_secondary"],
                     anchor=anchor,
                 ).pack(fill="x")
@@ -963,12 +963,12 @@ class AssetsView(ctk.CTkFrame):
                 ctk.CTkLabel(
                     cell,
                     text=dtype,
-                    font=font_spec(lang, 10, "bold", text=dtype),
+                    font=font_spec(lang, 11, "bold", text=dtype),
                     fg_color=t["bg_input"],
                     text_color=t["text_secondary"],
-                    corner_radius=6,
-                    padx=8,
-                    pady=3,
+                    corner_radius=7,
+                    padx=9,
+                    pady=4,
                 ).pack(expand=True)
             elif ckey == "beneficiary":
                 ben = str(asset.get("beneficiary") or "").strip()
@@ -980,14 +980,14 @@ class AssetsView(ctk.CTkFrame):
                         last_name=parts[1] if len(parts) > 1 else "",
                         username=ben,
                         avatar_data="preset:sapphire",
-                        size=26,
+                        size=30,
                         bg_color=t["bg_card"],
                         border_color=t["border_subtle"],
-                    ).pack(side="right" if lang == "ar" else "left", padx=(0, 6) if lang == "en" else (6, 0), pady=8)
+                    ).pack(side="right" if lang == "ar" else "left", padx=(0, 7) if lang == "en" else (7, 0), pady=8)
                 ctk.CTkLabel(
                     cell,
                     text=ben or "—",
-                    font=font_spec(lang, 11, text=ben or "—"),
+                    font=font_spec(lang, 12, text=ben or "—"),
                     text_color=t["text_primary"] if ben else t["text_muted"],
                     anchor=anchor,
                 ).pack(side="right" if lang == "ar" else "left", fill="x", expand=True)
@@ -996,7 +996,7 @@ class AssetsView(ctk.CTkFrame):
                 ctk.CTkLabel(
                     cell,
                     text=sup,
-                    font=font_spec(lang, 11, text=sup),
+                    font=font_spec(lang, 12, text=sup),
                     text_color=t["text_secondary"],
                 ).pack(expand=True)
             elif ckey == "status":
@@ -1006,7 +1006,7 @@ class AssetsView(ctk.CTkFrame):
                 ctk.CTkLabel(
                     cell,
                     text=rd,
-                    font=font_spec("en", 11),
+                    font=font_spec("en", 12),
                     text_color=t["text_secondary"],
                 ).pack(expand=True)
             elif ckey == "c12":
@@ -1014,7 +1014,7 @@ class AssetsView(ctk.CTkFrame):
                 ctk.CTkLabel(
                     cell,
                     text=c12,
-                    font=font_spec("en", 11, "bold"),
+                    font=font_spec("en", 12, "bold"),
                     text_color=t["text_primary"] if c12 != "—" else t["text_muted"],
                 ).pack(expand=True)
 
@@ -1063,15 +1063,15 @@ class AssetsView(ctk.CTkFrame):
             card.grid(row=idx // cols, column=idx % cols, sticky="nsew", padx=6, pady=6)
 
             top = ctk.CTkFrame(card, fg_color="transparent")
-            top.pack(fill="x", padx=14, pady=(12, 6))
+            top.pack(fill="x", padx=14, pady=(14, 8))
 
-            badge = ctk.CTkFrame(top, width=38, height=38, corner_radius=10, fg_color=t["bg_card"])
+            badge = ctk.CTkFrame(top, width=44, height=44, corner_radius=11, fg_color=t["bg_card"])
             badge.pack_propagate(False)
             badge.pack(side="right" if lang == "ar" else "left")
             ctk.CTkLabel(
                 badge,
                 text="",
-                image=get_vector_icon(device_type_to_icon_name(dtype), t["accent_primary"], 20),
+                image=get_vector_icon(device_type_to_icon_name(dtype), t["accent_primary"], 22),
             ).place(relx=0.5, rely=0.5, anchor="center")
 
             StatusPillBadge(top, str(asset["status"]), t, lang).pack(side="left" if lang == "ar" else "right")
@@ -1079,18 +1079,18 @@ class AssetsView(ctk.CTkFrame):
             ctk.CTkLabel(
                 card,
                 text=str(asset["designation"]),
-                font=font_spec(lang, 14, "bold", text=str(asset["designation"])),
+                font=font_spec(lang, 15, "bold", text=str(asset["designation"])),
                 text_color=t["text_primary"],
                 anchor=anchor,
-                wraplength=260,
+                wraplength=280,
             ).pack(fill="x", padx=14)
             ctk.CTkLabel(
                 card,
                 text=f"#{aid}  •  {asset['serial_number']}  •  {dtype}",
-                font=font_spec(lang, 11, text=dtype),
+                font=font_spec(lang, 12, text=dtype),
                 text_color=t["text_secondary"],
                 anchor=anchor,
-            ).pack(fill="x", padx=14, pady=(1, 8))
+            ).pack(fill="x", padx=14, pady=(2, 8))
 
             ben = str(asset.get("beneficiary") or "").strip() or "—"
             c12 = str(asset.get("c12_voucher_no") or "").strip() or "—"
@@ -1098,11 +1098,11 @@ class AssetsView(ctk.CTkFrame):
             ctk.CTkLabel(
                 card,
                 text=meta,
-                font=font_spec(lang, 11, text=meta),
+                font=font_spec(lang, 12, text=meta),
                 text_color=t["text_secondary"],
                 anchor=anchor,
-                wraplength=260,
-            ).pack(fill="x", padx=14, pady=(0, 12))
+                wraplength=280,
+            ).pack(fill="x", padx=14, pady=(0, 14))
 
             card.bind("<Button-1>", lambda _e, a=asset: self._select_row(a))
             card.bind("<Double-1>", lambda _e, a=aid: self._edit_by_id(a))

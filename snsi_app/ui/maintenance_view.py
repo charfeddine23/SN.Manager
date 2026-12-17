@@ -73,7 +73,7 @@ class MaintenanceView(ctk.CTkFrame):
         ctk.CTkLabel(
             self._title_wrap,
             text=tr(lang, "nav_maintenance"),
-            font=font_spec(lang, 22, "bold"),
+            font=font_spec(lang, 24, "bold"),
             text_color=t["text_primary"],
             anchor=anchor,
         ).pack(side="right" if lang == "ar" else "left")
@@ -81,12 +81,12 @@ class MaintenanceView(ctk.CTkFrame):
         self._count_pill = ctk.CTkLabel(
             self._title_wrap,
             text="0",
-            font=font_spec("en", 12, "bold"),
+            font=font_spec("en", 13, "bold"),
             text_color=t["accent_amber"],
             fg_color=t["badge_maint_bg"],
-            corner_radius=8,
-            width=42,
-            height=24,
+            corner_radius=9,
+            width=48,
+            height=28,
         )
         self._count_pill.pack(side="right" if lang == "ar" else "left", padx=10)
 
@@ -96,28 +96,28 @@ class MaintenanceView(ctk.CTkFrame):
         ctk.CTkButton(
             self._btn_box,
             text=tr(lang, "btn_new_ticket"),
-            image=get_vector_icon("maintenance", "#FFFFFF", 14),
+            image=get_vector_icon("maintenance", "#FFFFFF", 16),
             compound="right" if lang == "ar" else "left",
-            height=36,
-            corner_radius=9,
+            height=40,
+            corner_radius=10,
             fg_color=t["accent_amber"],
             hover_color="#B45309",
             text_color="#FFFFFF",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=self._open_ticket_dialog,
         ).pack(side="left", padx=4)
 
         ctk.CTkButton(
             self._btn_box,
             text=tr(lang, "btn_resolve_ticket"),
-            image=get_vector_icon("shield", "#FFFFFF", 14),
+            image=get_vector_icon("shield", "#FFFFFF", 16),
             compound="right" if lang == "ar" else "left",
-            height=36,
-            corner_radius=9,
+            height=40,
+            corner_radius=10,
             fg_color=t["accent_success"],
             hover_color="#059669",
             text_color="#FFFFFF",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=self._resolve_selected,
         ).pack(side="left", padx=4)
 
@@ -134,7 +134,7 @@ class MaintenanceView(ctk.CTkFrame):
         flt_card.pack(fill="x", padx=24, pady=(0, 12))
 
         flt_inner = ctk.CTkFrame(flt_card, fg_color="transparent")
-        flt_inner.pack(fill="x", padx=14, pady=10)
+        flt_inner.pack(fill="x", padx=16, pady=12)
 
         self._filter_var = ctk.StringVar(value=tr(lang, "filter_all"))
         self._filter_map: Dict[str, str] = {
@@ -146,7 +146,7 @@ class MaintenanceView(ctk.CTkFrame):
         ctk.CTkLabel(
             flt_inner,
             text="تصفية التذاكر:" if lang == "ar" else "Filter Tickets:",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             text_color=t["text_secondary"],
         ).pack(side="right" if lang == "ar" else "left", padx=8)
 
@@ -154,11 +154,12 @@ class MaintenanceView(ctk.CTkFrame):
             flt_inner,
             values=list(self._filter_map.keys()),
             variable=self._filter_var,
+            height=36,
             selected_color=t["accent_primary"],
             selected_hover_color=t["accent_primary_bright"],
             unselected_color=t["bg_input"],
             text_color=t["text_primary"],
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             command=lambda _v: self._on_filter_change(),
         ).pack(side="right" if lang == "ar" else "left", padx=6)
 
@@ -172,8 +173,8 @@ class MaintenanceView(ctk.CTkFrame):
         )
         table_card.pack(fill="both", expand=True, padx=24, pady=(0, 20))
 
-        col_bar = ctk.CTkFrame(table_card, fg_color=t["bg_input"], corner_radius=8, height=34)
-        col_bar.pack(fill="x", padx=14, pady=(12, 4))
+        col_bar = ctk.CTkFrame(table_card, fg_color=t["bg_input"], corner_radius=9, height=38)
+        col_bar.pack(fill="x", padx=14, pady=(14, 4))
         col_bar.pack_propagate(False)
 
         des_ser_hdr = "التعيين / التسلسلي" if lang == "ar" else "Asset / Serial"
@@ -200,10 +201,10 @@ class MaintenanceView(ctk.CTkFrame):
             ctk.CTkLabel(
                 col_bar,
                 text=ctitle,
-                font=font_spec(lang, 11, "bold"),
+                font=font_spec(lang, 12, "bold"),
                 text_color=t["text_secondary"],
                 anchor=anchor if ckey in ("asset", "desc") else "center",
-            ).grid(row=0, column=idx, sticky="ew", padx=6, pady=6)
+            ).grid(row=0, column=idx, sticky="ew", padx=6, pady=7)
 
         self._scroll_area = ctk.CTkScrollableFrame(table_card, fg_color="transparent")
         self._scroll_area.pack(fill="both", expand=True, padx=12, pady=(0, 4))
@@ -298,10 +299,10 @@ class MaintenanceView(ctk.CTkFrame):
         row_box = ctk.CTkFrame(
             self._scroll_area,
             fg_color=t["accent_soft"] if selected else "transparent",
-            corner_radius=10,
+            corner_radius=11,
             border_width=1 if selected else 0,
             border_color=t["accent_primary"] if selected else t["border_subtle"],
-            height=60,
+            height=68,
         )
         row_box.pack(fill="x", pady=1)
         row_box.pack_propagate(False)
@@ -324,32 +325,32 @@ class MaintenanceView(ctk.CTkFrame):
         for c_i, (ckey, _ctitle, wt) in enumerate(self._col_specs):
             row_box.grid_columnconfigure(c_i, weight=wt)
             cell = ctk.CTkFrame(row_box, fg_color="transparent")
-            cell.grid(row=0, column=c_i, sticky="nsew", padx=5, pady=5)
+            cell.grid(row=0, column=c_i, sticky="nsew", padx=6, pady=6)
 
             if ckey == "id":
                 ctk.CTkLabel(
                     cell,
                     text=f"#{tid}",
-                    font=font_spec("en", 11, "bold"),
+                    font=font_spec("en", 12, "bold"),
                     text_color=t["accent_primary"] if selected else t["text_muted"],
                 ).pack(expand=True)
             elif ckey == "asset":
                 badge = ctk.CTkFrame(
                     cell,
-                    width=32,
-                    height=32,
-                    corner_radius=9,
+                    width=38,
+                    height=38,
+                    corner_radius=10,
                     fg_color=t["badge_maint_bg"] if is_open else t["badge_stock_bg"],
                 )
                 badge.pack_propagate(False)
-                badge.pack(side="right" if lang == "ar" else "left", padx=(0, 7) if lang == "en" else (7, 0), pady=4)
+                badge.pack(side="right" if lang == "ar" else "left", padx=(0, 8) if lang == "en" else (8, 0), pady=4)
                 ctk.CTkLabel(
                     badge,
                     text="",
                     image=get_vector_icon(
                         device_type_to_icon_name(dtype),
                         t["accent_amber"] if is_open else t["accent_success"],
-                        17,
+                        19,
                     ),
                 ).place(relx=0.5, rely=0.5, anchor="center")
 
@@ -359,7 +360,7 @@ class MaintenanceView(ctk.CTkFrame):
                 ctk.CTkLabel(
                     txt_col,
                     text=des,
-                    font=font_spec(lang, 12, "bold", text=des),
+                    font=font_spec(lang, 13, "bold", text=des),
                     text_color=t["text_primary"],
                     anchor=anchor,
                 ).pack(fill="x")
@@ -367,7 +368,7 @@ class MaintenanceView(ctk.CTkFrame):
                 ctk.CTkLabel(
                     txt_col,
                     text=sub,
-                    font=font_spec(lang, 10, text=sub),
+                    font=font_spec(lang, 11, text=sub),
                     text_color=t["text_secondary"],
                     anchor=anchor,
                 ).pack(fill="x")
@@ -375,7 +376,7 @@ class MaintenanceView(ctk.CTkFrame):
                 ctk.CTkLabel(
                     cell,
                     text=str(ticket["issue_date"]),
-                    font=font_spec("en", 11),
+                    font=font_spec("en", 12),
                     text_color=t["text_secondary"],
                 ).pack(expand=True)
             elif ckey == "desc":
@@ -384,14 +385,14 @@ class MaintenanceView(ctk.CTkFrame):
                 ctk.CTkLabel(
                     cell,
                     text=desc,
-                    font=font_spec(lang, 12, "bold", text=desc),
+                    font=font_spec(lang, 13, "bold", text=desc),
                     text_color=t["text_primary"],
                     anchor=anchor,
                 ).pack(fill="x")
                 ctk.CTkLabel(
                     cell,
                     text=act,
-                    font=font_spec(lang, 10, text=act),
+                    font=font_spec(lang, 11, text=act),
                     text_color=t["text_secondary"],
                     anchor=anchor,
                 ).pack(fill="x")
@@ -402,32 +403,32 @@ class MaintenanceView(ctk.CTkFrame):
                 ctk.CTkLabel(
                     cell,
                     text=f"{cost_val:,.0f}" if cost_val else "0",
-                    font=font_spec("en", 11, "bold"),
+                    font=font_spec("en", 12, "bold"),
                     fg_color=t["bg_input"],
                     text_color=t["text_primary"],
-                    corner_radius=6,
-                    padx=8,
-                    pady=2,
+                    corner_radius=7,
+                    padx=9,
+                    pady=3,
                 ).pack(expand=True)
             elif ckey == "actions":
                 if is_open:
                     ctk.CTkButton(
                         cell,
                         text="إنهاء" if lang == "ar" else "Resolve",
-                        height=26,
-                        width=70,
-                        corner_radius=7,
+                        height=32,
+                        width=82,
+                        corner_radius=8,
                         fg_color=t["accent_success"],
                         hover_color="#059669",
                         text_color="#FFFFFF",
-                        font=font_spec(lang, 10, "bold"),
+                        font=font_spec(lang, 11, "bold"),
                         command=lambda t_id=tid: self._resolve_by_id(t_id),
                     ).pack(expand=True)
                 else:
                     ctk.CTkLabel(
                         cell,
                         text="",
-                        image=get_vector_icon("shield", t["accent_success"], 15),
+                        image=get_vector_icon("shield", t["accent_success"], 18),
                     ).pack(expand=True)
 
             if ckey != "actions":

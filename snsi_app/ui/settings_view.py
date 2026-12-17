@@ -78,7 +78,7 @@ class SettingsView(ctk.CTkScrollableFrame):
         ctk.CTkLabel(
             self,
             text=tr(lang, "nav_settings"),
-            font=font_spec(lang, 22, "bold"),
+            font=font_spec(lang, 24, "bold"),
             text_color=t["text_primary"],
             anchor=anchor,
         ).pack(fill="x", padx=24, pady=(20, 14))
@@ -97,16 +97,16 @@ class SettingsView(ctk.CTkScrollableFrame):
             acct_card.pack(fill="x", padx=24, pady=(0, 14))
 
             hdr_row = ctk.CTkFrame(acct_card, fg_color="transparent")
-            hdr_row.pack(fill="x", padx=20, pady=(14, 6))
+            hdr_row.pack(fill="x", padx=20, pady=(16, 8))
             ctk.CTkLabel(
                 hdr_row,
                 text=f"{tr(lang, 'settings_account')}  ({len(all_accounts)} / {MAX_ACCOUNTS})",
-                font=font_spec(lang, 14, "bold"),
+                font=font_spec(lang, 16, "bold"),
                 text_color=t["accent_primary"],
             ).pack(side="right" if lang == "ar" else "left")
 
             profile_row = ctk.CTkFrame(acct_card, fg_color="transparent")
-            profile_row.pack(fill="x", padx=20, pady=(4, 10))
+            profile_row.pack(fill="x", padx=20, pady=(4, 12))
 
             AvatarBadge(
                 profile_row,
@@ -114,18 +114,18 @@ class SettingsView(ctk.CTkScrollableFrame):
                 last_name=str(primary_user["last_name"]),
                 username=str(primary_user["username"]),
                 avatar_data=str(primary_user.get("avatar_data", "preset:sapphire")),
-                size=64,
+                size=72,
                 bg_color=t["bg_card"],
                 border_color=t["accent_primary"],
             ).pack(side="right" if lang == "ar" else "left")
 
             info_col = ctk.CTkFrame(profile_row, fg_color="transparent")
-            info_col.pack(side="right" if lang == "ar" else "left", fill="x", expand=True, padx=14)
+            info_col.pack(side="right" if lang == "ar" else "left", fill="x", expand=True, padx=16)
             full_name = f"{primary_user['first_name']} {primary_user['last_name']}"
             ctk.CTkLabel(
                 info_col,
                 text=full_name,
-                font=font_spec(lang, 16, "bold", text=full_name),
+                font=font_spec(lang, 18, "bold", text=full_name),
                 text_color=t["text_primary"],
                 anchor=anchor,
             ).pack(fill="x")
@@ -135,57 +135,57 @@ class SettingsView(ctk.CTkScrollableFrame):
             ctk.CTkLabel(
                 info_col,
                 text=meta,
-                font=font_spec(lang, 12, text=meta),
+                font=font_spec(lang, 13, text=meta),
                 text_color=t["text_secondary"],
                 anchor=anchor,
             ).pack(fill="x")
 
             btn_bar = ctk.CTkFrame(acct_card, fg_color="transparent")
-            btn_bar.pack(fill="x", padx=20, pady=(4, 16))
+            btn_bar.pack(fill="x", padx=20, pady=(4, 18))
 
             ctk.CTkButton(
                 btn_bar,
                 text=tr(lang, "btn_edit_profile"),
-                image=get_vector_icon("edit", t["text_on_accent"], 14),
+                image=get_vector_icon("edit", t["text_on_accent"], 16),
                 compound="right" if lang == "ar" else "left",
-                height=34,
-                corner_radius=9,
+                height=40,
+                corner_radius=10,
                 fg_color=t["accent_primary"],
                 hover_color=t["accent_primary_bright"],
                 text_color=t["text_on_accent"],
-                font=font_spec(lang, 12, "bold"),
+                font=font_spec(lang, 13, "bold"),
                 command=lambda u=primary_user: self._open_edit_profile(u),
             ).pack(side="right" if lang == "ar" else "left", padx=4)
 
             ctk.CTkButton(
                 btn_bar,
                 text=tr(lang, "btn_change_password"),
-                image=get_vector_icon("lock", t["text_primary"], 14),
+                image=get_vector_icon("lock", t["text_primary"], 16),
                 compound="right" if lang == "ar" else "left",
-                height=34,
-                corner_radius=9,
+                height=40,
+                corner_radius=10,
                 fg_color=t["bg_input"],
                 hover_color=t["bg_card_hover"],
                 border_width=1,
                 border_color=t["border_subtle"],
                 text_color=t["text_primary"],
-                font=font_spec(lang, 12, "bold"),
+                font=font_spec(lang, 13, "bold"),
                 command=lambda u=primary_user: self._open_change_password(u),
             ).pack(side="right" if lang == "ar" else "left", padx=4)
 
             ctk.CTkButton(
                 btn_bar,
                 text=tr(lang, "btn_switch_account"),
-                image=get_vector_icon("shield", t["text_primary"], 14),
+                image=get_vector_icon("shield", t["text_primary"], 16),
                 compound="right" if lang == "ar" else "left",
-                height=34,
-                corner_radius=9,
+                height=40,
+                corner_radius=10,
                 fg_color=t["bg_input"],
                 hover_color=t["bg_card_hover"],
                 border_width=1,
                 border_color=t["border_subtle"],
                 text_color=t["text_primary"],
-                font=font_spec(lang, 12, "bold"),
+                font=font_spec(lang, 13, "bold"),
                 command=self._on_lock_session,
             ).pack(side="right" if lang == "ar" else "left", padx=4)
 
@@ -193,13 +193,13 @@ class SettingsView(ctk.CTkScrollableFrame):
                 ctk.CTkButton(
                     btn_bar,
                     text=tr(lang, "btn_new_account"),
-                    image=get_vector_icon("plus", "#FFFFFF", 14),
+                    image=get_vector_icon("plus", "#FFFFFF", 16),
                     compound="right" if lang == "ar" else "left",
-                    height=34,
-                    corner_radius=9,
+                    height=40,
+                    corner_radius=10,
                     fg_color=t["accent_secondary"],
                     text_color="#FFFFFF",
-                    font=font_spec(lang, 12, "bold"),
+                    font=font_spec(lang, 13, "bold"),
                     command=self._on_create_account,
                 ).pack(side="right" if lang == "ar" else "left", padx=4)
 
@@ -217,17 +217,17 @@ class SettingsView(ctk.CTkScrollableFrame):
         ctk.CTkLabel(
             app_card,
             text=tr(lang, "settings_appearance"),
-            font=font_spec(lang, 15, "bold"),
+            font=font_spec(lang, 16, "bold"),
             text_color=t["accent_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=20, pady=(16, 10))
+        ).pack(fill="x", padx=20, pady=(18, 12))
 
         theme_row = ctk.CTkFrame(app_card, fg_color="transparent")
-        theme_row.pack(fill="x", padx=20, pady=6)
+        theme_row.pack(fill="x", padx=20, pady=7)
         ctk.CTkLabel(
             theme_row,
             text=tr(lang, "settings_theme"),
-            font=font_spec(lang, 13),
+            font=font_spec(lang, 14),
             text_color=t["text_primary"],
         ).pack(side="right" if lang == "ar" else "left")
 
@@ -240,20 +240,21 @@ class SettingsView(ctk.CTkScrollableFrame):
             theme_row,
             values=[light_lbl, dark_lbl],
             variable=self._theme_var,
+            height=36,
             selected_color=t["accent_primary"],
             selected_hover_color=t["accent_primary_bright"],
             unselected_color=t["bg_input"],
             text_color=t["text_primary"],
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=lambda val: self._on_change_theme(self._theme_map[val]),
         ).pack(side="left" if lang == "ar" else "right")
 
         preset_row = ctk.CTkFrame(app_card, fg_color="transparent")
-        preset_row.pack(fill="x", padx=20, pady=6)
+        preset_row.pack(fill="x", padx=20, pady=7)
         ctk.CTkLabel(
             preset_row,
             text=tr(lang, "settings_preset"),
-            font=font_spec(lang, 13),
+            font=font_spec(lang, 14),
             text_color=t["text_primary"],
         ).pack(side="right" if lang == "ar" else "left")
 
@@ -268,20 +269,21 @@ class SettingsView(ctk.CTkScrollableFrame):
             preset_row,
             values=[roy_lbl, em_lbl, grp_lbl],
             variable=self._preset_var,
+            height=36,
             selected_color=t["accent_primary"],
             selected_hover_color=t["accent_primary_bright"],
             unselected_color=t["bg_input"],
             text_color=t["text_primary"],
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=lambda val: self._on_change_preset(self._preset_map[val]),
         ).pack(side="left" if lang == "ar" else "right")
 
         lang_row = ctk.CTkFrame(app_card, fg_color="transparent")
-        lang_row.pack(fill="x", padx=20, pady=6)
+        lang_row.pack(fill="x", padx=20, pady=7)
         ctk.CTkLabel(
             lang_row,
             text=tr(lang, "settings_language"),
-            font=font_spec(lang, 13),
+            font=font_spec(lang, 14),
             text_color=t["text_primary"],
         ).pack(side="right" if lang == "ar" else "left")
 
@@ -294,37 +296,38 @@ class SettingsView(ctk.CTkScrollableFrame):
             lang_row,
             values=[ar_lbl, en_lbl],
             variable=self._lang_var,
+            height=36,
             selected_color=t["accent_primary"],
             selected_hover_color=t["accent_primary_bright"],
             unselected_color=t["bg_input"],
             text_color=t["text_primary"],
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=lambda val: self._on_change_lang(self._lang_map[val]),
         ).pack(side="left" if lang == "ar" else "right")
 
         fs_row = ctk.CTkFrame(app_card, fg_color="transparent")
-        fs_row.pack(fill="x", padx=20, pady=(6, 16))
+        fs_row.pack(fill="x", padx=20, pady=(7, 18))
         ctk.CTkLabel(
             fs_row,
             text=tr(lang, "settings_fullscreen"),
-            font=font_spec(lang, 13),
+            font=font_spec(lang, 14),
             text_color=t["text_primary"],
         ).pack(side="right" if lang == "ar" else "left")
 
         ctk.CTkButton(
             fs_row,
             text=tr(lang, "btn_exit_fullscreen") if self._is_fullscreen else tr(lang, "btn_fullscreen"),
-            image=get_vector_icon("fullscreen", t["accent_primary"], 14),
+            image=get_vector_icon("fullscreen", t["accent_primary"], 16),
             compound="right" if lang == "ar" else "left",
-            height=34,
-            width=180,
-            corner_radius=9,
+            height=40,
+            width=200,
+            corner_radius=10,
             fg_color=t["accent_soft"],
             hover_color=t["bg_card_hover"],
             border_width=1,
             border_color=t["accent_primary"],
             text_color=t["accent_primary"],
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=self._on_toggle_fullscreen,
         ).pack(side="left" if lang == "ar" else "right")
 
@@ -342,18 +345,18 @@ class SettingsView(ctk.CTkScrollableFrame):
         ctk.CTkLabel(
             motion_card,
             text=tr(lang, "settings_motion"),
-            font=font_spec(lang, 15, "bold"),
+            font=font_spec(lang, 16, "bold"),
             text_color=t["accent_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=20, pady=(16, 10))
+        ).pack(fill="x", padx=20, pady=(18, 12))
 
         motion_row = ctk.CTkFrame(motion_card, fg_color="transparent")
-        motion_row.pack(fill="x", padx=20, pady=(4, 16))
+        motion_row.pack(fill="x", padx=20, pady=(4, 18))
 
         ctk.CTkLabel(
             motion_row,
             text=tr(lang, "settings_breathing_toggle"),
-            font=font_spec(lang, 13),
+            font=font_spec(lang, 14),
             text_color=t["text_primary"],
         ).pack(side="right" if lang == "ar" else "left")
 
@@ -368,11 +371,12 @@ class SettingsView(ctk.CTkScrollableFrame):
             motion_row,
             values=[m90, m60, moff],
             variable=self._motion_var,
+            height=36,
             selected_color=t["accent_primary"],
             selected_hover_color=t["accent_primary_bright"],
             unselected_color=t["bg_input"],
             text_color=t["text_primary"],
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=lambda val: self._on_change_motion_mode(self._motion_map[val]),
         ).pack(side="left" if lang == "ar" else "right")
 
@@ -390,10 +394,10 @@ class SettingsView(ctk.CTkScrollableFrame):
         ctk.CTkLabel(
             db_card,
             text=tr(lang, "settings_database"),
-            font=font_spec(lang, 15, "bold"),
+            font=font_spec(lang, 16, "bold"),
             text_color=t["accent_success"],
             anchor=anchor,
-        ).pack(fill="x", padx=20, pady=(16, 10))
+        ).pack(fill="x", padx=20, pady=(18, 12))
 
         status_row = ctk.CTkFrame(db_card, fg_color=t["bg_input"], corner_radius=10)
         status_row.pack(fill="x", padx=20, pady=(0, 10))
@@ -413,43 +417,43 @@ class SettingsView(ctk.CTkScrollableFrame):
         ctk.CTkLabel(
             status_row,
             text=f"SQLite3 — {status_text}  ({self._db.resolution_note})",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             text_color=t["text_primary"],
         ).pack(side="right" if lang == "ar" else "left", pady=10)
 
         ctk.CTkLabel(
             db_card,
             text=tr(lang, "db_path_label"),
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             text_color=t["text_secondary"],
             anchor=anchor,
         ).pack(fill="x", padx=20, pady=(4, 2))
 
         path_box = ctk.CTkEntry(
             db_card,
-            height=36,
+            height=40,
             fg_color=t["bg_input"],
             border_color=t["border_subtle"],
             text_color=t["accent_primary"],
-            font=font_spec("en", 11),
+            font=font_spec("en", 12),
         )
         path_box.insert(0, str(self._db.db_path))
         path_box.configure(state="readonly")
-        path_box.pack(fill="x", padx=20, pady=(0, 12))
+        path_box.pack(fill="x", padx=20, pady=(0, 14))
 
         ctk.CTkButton(
             db_card,
             text=tr(lang, "btn_backup_db"),
-            image=get_vector_icon("download", t["text_on_accent"], 15),
+            image=get_vector_icon("download", t["text_on_accent"], 16),
             compound="right" if lang == "ar" else "left",
-            height=38,
-            corner_radius=9,
+            height=42,
+            corner_radius=10,
             fg_color=t["accent_primary"],
             hover_color=t["accent_primary_bright"],
             text_color=t["text_on_accent"],
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=self._backup_db,
-        ).pack(anchor="e" if lang == "ar" else "w", padx=20, pady=(0, 16))
+        ).pack(anchor="e" if lang == "ar" else "w", padx=20, pady=(0, 18))
 
         # 4. App Info Card
         info_card = ctk.CTkFrame(
@@ -464,18 +468,18 @@ class SettingsView(ctk.CTkScrollableFrame):
         ctk.CTkLabel(
             info_card,
             text=f"{APP_NAME}  {APP_VERSION}",
-            font=font_spec("en", 15, "bold"),
+            font=font_spec("en", 17, "bold"),
             text_color=t["text_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=20, pady=(14, 2))
+        ).pack(fill="x", padx=20, pady=(16, 4))
 
         ctk.CTkLabel(
             info_card,
             text=APP_SUBTITLE_AR if lang == "ar" else APP_SUBTITLE_EN,
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             text_color=t["text_secondary"],
             anchor=anchor,
-        ).pack(fill="x", padx=20, pady=(0, 14))
+        ).pack(fill="x", padx=20, pady=(0, 16))
 
     def _open_edit_profile(self, user: Dict[str, Any]) -> None:
         def on_save(fn: str, ln: str, role: str, avatar_data: str) -> None:

@@ -53,8 +53,8 @@ def apply_treeview_theme(
         fieldbackground=theme["bg_card"],
         bordercolor=theme["border_subtle"],
         borderwidth=0,
-        rowheight=38,
-        font=(family, 11),
+        rowheight=46,
+        font=(family, 13),
     )
     style.map(
         widget_name,
@@ -67,8 +67,8 @@ def apply_treeview_theme(
         foreground=theme["text_secondary"],
         bordercolor=theme["border_subtle"],
         relief="flat",
-        padding=(10, 9),
-        font=(family, 11, "bold"),
+        padding=(12, 11),
+        font=(family, 13, "bold"),
     )
     style.map(
         f"{widget_name}.Heading",
@@ -113,7 +113,7 @@ class LuxuryAnimatedBackdrop(tk.Canvas):
             (0.74, 0.80, 0.32, 0.16, 0.21, 3.1, "orb_3"),
             (0.24, 0.78, 0.24, 0.21, 0.15, 4.5, "orb_1"),
         ]
-        # Each orb uses 3 concentric ovals for a smooth diffused luxury glow
+        # Each orb uses 4 concentric ovals for an ultra-smooth diffused 4K luxury glow
         self._orb_layers: List[List[int]] = []
         self._band_id: int = 0
         self._accent_line_id: int = 0
@@ -124,10 +124,11 @@ class LuxuryAnimatedBackdrop(tk.Canvas):
         self._breathing.register_frame(self._breath_key, self._on_frame)
 
     def _create_items(self) -> None:
-        self._band_id = self.create_rectangle(0, 0, self._width, 4, outline="", width=0)
-        self._accent_line_id = self.create_rectangle(0, 0, 260, 3, outline="", width=0)
+        self._band_id = self.create_rectangle(0, 0, self._width, 5, outline="", width=0)
+        self._accent_line_id = self.create_rectangle(0, 0, 320, 4, outline="", width=0)
         for _ in self._orb_specs:
             layers = [
+                self.create_oval(0, 0, 10, 10, outline="", width=0),
                 self.create_oval(0, 0, 10, 10, outline="", width=0),
                 self.create_oval(0, 0, 10, 10, outline="", width=0),
                 self.create_oval(0, 0, 10, 10, outline="", width=0),
@@ -153,13 +154,15 @@ class LuxuryAnimatedBackdrop(tk.Canvas):
         for idx, (_nx, _ny, _rr, _sx, _sy, _ph, ckey) in enumerate(self._orb_specs):
             target = t.get(ckey, t["orb_1"])
             strength = (0.30 + 0.16 * breath_phase) * self._intensity
-            c_outer = interpolate_hex(bg, target, min(0.85, strength * 0.42))
-            c_mid = interpolate_hex(bg, target, min(0.90, strength * 0.72))
-            c_core = interpolate_hex(bg, target, min(0.95, strength))
+            c_outer = interpolate_hex(bg, target, min(0.85, strength * 0.28))
+            c_mid1 = interpolate_hex(bg, target, min(0.88, strength * 0.52))
+            c_mid2 = interpolate_hex(bg, target, min(0.92, strength * 0.78))
+            c_core = interpolate_hex(bg, target, min(0.96, strength))
             layers = self._orb_layers[idx]
             self.itemconfig(layers[0], fill=c_outer)
-            self.itemconfig(layers[1], fill=c_mid)
-            self.itemconfig(layers[2], fill=c_core)
+            self.itemconfig(layers[1], fill=c_mid1)
+            self.itemconfig(layers[2], fill=c_mid2)
+            self.itemconfig(layers[3], fill=c_core)
 
     def _on_resize(self, event: Any) -> None:
         self._width = max(320, int(event.width or 1280))
@@ -179,23 +182,25 @@ class LuxuryAnimatedBackdrop(tk.Canvas):
 
         # Gentle breathing accent ribbon along top
         breath = compute_breath_phase(t_sec, 6.5)
-        self.coords(self._band_id, 0, 0, w, 4)
-        beam_w = max(180, int(w * (0.28 + 0.08 * breath)))
+        self.coords(self._band_id, 0, 0, w, 5)
+        beam_w = max(220, int(w * (0.28 + 0.08 * breath)))
         beam_x = (w - beam_w) * 0.5 + math.sin(t_sec * 0.35) * (w * 0.14)
-        self.coords(self._accent_line_id, beam_x, 0, beam_x + beam_w, 3)
+        self.coords(self._accent_line_id, beam_x, 0, beam_x + beam_w, 4)
 
         for idx, (nx, ny, rr, sx, sy, phase, _ckey) in enumerate(self._orb_specs):
             cx = (nx * w) + math.sin(t_sec * sx + phase) * (w * 0.065)
             cy = (ny * h) + math.cos(t_sec * sy + phase) * (h * 0.065)
             pulse = 1.0 + 0.09 * math.sin(t_sec * 0.85 + phase)
             r_outer = base_dim * rr * pulse
-            r_mid = r_outer * 0.66
-            r_core = r_outer * 0.36
+            r_mid1 = r_outer * 0.76
+            r_mid2 = r_outer * 0.52
+            r_core = r_outer * 0.28
 
             layers = self._orb_layers[idx]
             self.coords(layers[0], cx - r_outer, cy - r_outer, cx + r_outer, cy + r_outer)
-            self.coords(layers[1], cx - r_mid, cy - r_mid, cx + r_mid, cy + r_mid)
-            self.coords(layers[2], cx - r_core, cy - r_core, cx + r_core, cy + r_core)
+            self.coords(layers[1], cx - r_mid1, cy - r_mid1, cx + r_mid1, cy + r_mid1)
+            self.coords(layers[2], cx - r_mid2, cy - r_mid2, cx + r_mid2, cy + r_mid2)
+            self.coords(layers[3], cx - r_core, cy - r_core, cx + r_core, cy + r_core)
 
         self._update_colors(breath)
 
@@ -309,7 +314,7 @@ class BreathingStatusDot(ctk.CTkFrame):
 
 
 class CircularProgressRing(ctk.CTkFrame):
-    """Lightweight animated circular percentage ring drawn cleanly on Tk Canvas."""
+    """Razor-sharp 4x Retina HiDPI circular percentage ring with crisp ClearType text overlay."""
 
     def __init__(
         self,
@@ -318,58 +323,112 @@ class CircularProgressRing(ctk.CTkFrame):
         track_color: str,
         arc_color: str,
         text_color: str,
-        size: int = 48,
+        size: int = 56,
     ) -> None:
         super().__init__(master, width=size, height=size, fg_color="transparent")
         self.pack_propagate(False)
-        self._size = size
+        self._size = max(32, int(size))
+        self._bg_color = bg_color
         self._track_color = track_color
         self._arc_color = arc_color
         self._text_color = text_color
-        self._canvas = ctk.CTkCanvas(
-            self,
-            width=size,
-            height=size,
-            bg=bg_color,
-            highlightthickness=0,
-            bd=0,
-        )
-        self._canvas.pack(fill="both", expand=True)
+        self._ring_img: Optional[ctk.CTkImage] = None
+        self._ring_lbl: Optional[ctk.CTkLabel] = None
+        self._canvas: Optional[ctk.CTkCanvas] = None
+
+        try:
+            from PIL import Image, ImageDraw  # noqa: F401
+
+            self._has_pil = True
+            self._ring_lbl = ctk.CTkLabel(
+                self,
+                text="0%",
+                compound="center",
+                width=self._size,
+                height=self._size,
+                text_color=text_color,
+                font=font_spec("en", max(10, int(round(self._size * 0.21))), "bold"),
+            )
+            self._ring_lbl.pack(fill="both", expand=True)
+        except Exception:
+            self._has_pil = False
+            self._canvas = ctk.CTkCanvas(
+                self,
+                width=self._size,
+                height=self._size,
+                bg=bg_color,
+                highlightthickness=0,
+                bd=0,
+            )
+            self._canvas.pack(fill="both", expand=True)
+
         self.set_progress(0.0)
 
     def set_progress(self, ratio: float) -> None:
         clamped = max(0.0, min(1.0, float(ratio)))
-        s = self._size
-        pad = 5
-        self._canvas.delete("all")
-        self._canvas.create_oval(
-            pad, pad, s - pad, s - pad, outline=self._track_color, width=4
-        )
-        if clamped > 0.0:
-            extent = -359.9 * clamped
-            self._canvas.create_arc(
-                pad,
-                pad,
-                s - pad,
-                s - pad,
-                start=90,
-                extent=extent,
-                style="arc",
-                outline=self._arc_color,
-                width=4,
-            )
         pct = f"{int(round(clamped * 100))}%"
-        self._canvas.create_text(
-            s // 2,
-            s // 2,
-            text=pct,
-            fill=self._text_color,
-            font=font_spec("en", 9, "bold"),
-        )
+        s = self._size
+
+        if self._has_pil and self._ring_lbl is not None:
+            try:
+                from PIL import Image, ImageDraw  # type: ignore
+
+                ss = 8
+                hi_scale = 4
+                ds = s * ss
+                hi_s = s * hi_scale
+                pad = max(8, int(round(ds * 0.11)))
+                stroke = max(6, int(round(ds * 0.088)))
+
+                img = Image.new("RGBA", (ds, ds), (0, 0, 0, 0))
+                d = ImageDraw.Draw(img)
+                d.ellipse((pad, pad, ds - pad, ds - pad), outline=self._track_color, width=stroke)
+                if clamped > 0.0:
+                    sweep = max(4.0, clamped * 360.0)
+                    d.arc(
+                        (pad, pad, ds - pad, ds - pad),
+                        start=-90.0,
+                        end=-90.0 + sweep,
+                        fill=self._arc_color,
+                        width=stroke,
+                    )
+                hi_img = img.resize((hi_s, hi_s), Image.Resampling.LANCZOS)
+                self._ring_img = ctk.CTkImage(light_image=hi_img, dark_image=hi_img, size=(s, s))
+                self._ring_lbl.configure(image=self._ring_img, text=pct)
+                return
+            except Exception:
+                pass
+
+        if self._canvas is not None:
+            pad = 5
+            self._canvas.delete("all")
+            self._canvas.create_oval(
+                pad, pad, s - pad, s - pad, outline=self._track_color, width=4
+            )
+            if clamped > 0.0:
+                extent = -359.9 * clamped
+                self._canvas.create_arc(
+                    pad,
+                    pad,
+                    s - pad,
+                    s - pad,
+                    start=90,
+                    extent=extent,
+                    style="arc",
+                    outline=self._arc_color,
+                    width=4,
+                )
+            self._canvas.create_text(
+                s // 2,
+                s // 2,
+                text=pct,
+                fill=self._text_color,
+                font=font_spec("en", 10, "bold"),
+            )
 
 
 class ToastBanner(ctk.CTkFrame):
-    """Non-blocking toast notification banner."""
+    """Non-blocking toast notification banner sized cleanly for 4K readability."""
 
     def __init__(
         self,
@@ -388,20 +447,20 @@ class ToastBanner(ctk.CTkFrame):
         super().__init__(
             master,
             fg_color=theme["bg_card"],
-            border_width=1,
+            border_width=2,
             border_color=accent,
-            corner_radius=10,
+            corner_radius=12,
         )
-        dot = ctk.CTkFrame(self, width=8, height=8, corner_radius=4, fg_color=accent)
-        dot.pack(side="left", padx=(12, 8), pady=10)
+        dot = ctk.CTkFrame(self, width=10, height=10, corner_radius=5, fg_color=accent)
+        dot.pack(side="left", padx=(16, 10), pady=12)
 
         label = ctk.CTkLabel(
             self,
             text=message,
-            font=font_spec(size=12, weight="bold", text=message),
+            font=font_spec(size=13, weight="bold", text=message),
             text_color=theme["text_primary"],
         )
-        label.pack(side="left", padx=(0, 14), pady=8)
+        label.pack(side="left", padx=(0, 18), pady=10)
 
         breathing.schedule_once(3800, self._safe_destroy)
 
@@ -414,9 +473,9 @@ class ToastBanner(ctk.CTkFrame):
 
 
 class _BaseModal(ctk.CTkToplevel):
-    """Centered modal dialog helper with keyboard Escape support."""
+    """Centered modal dialog helper with screen-clamped 4K sizing and keyboard Escape support."""
 
-    def __init__(self, parent: Any, theme: Dict[str, str], title: str, width: int = 520, height: int = 540) -> None:
+    def __init__(self, parent: Any, theme: Dict[str, str], title: str, width: int = 580, height: int = 600) -> None:
         super().__init__(parent)
         self._theme = theme
         self.title(title)
@@ -426,9 +485,13 @@ class _BaseModal(ctk.CTkToplevel):
         self.grab_set()
 
         parent.update_idletasks()
-        px = parent.winfo_rootx() + max(0, (parent.winfo_width() - width) // 2)
-        py = parent.winfo_rooty() + max(0, (parent.winfo_height() - height) // 2)
-        self.geometry(f"{width}x{height}+{px}+{py}")
+        sw = max(960, int(parent.winfo_screenwidth() or 1920))
+        sh = max(640, int(parent.winfo_screenheight() or 1080))
+        w = min(int(width), max(420, int(sw * 0.90)))
+        h = min(int(height), max(360, int(sh * 0.88)))
+        px = parent.winfo_rootx() + max(0, (parent.winfo_width() - w) // 2)
+        py = parent.winfo_rooty() + max(0, (parent.winfo_height() - h) // 2)
+        self.geometry(f"{w}x{h}+{px}+{py}")
         self.bind("<Escape>", lambda _e: self.destroy())
 
 
@@ -451,7 +514,7 @@ class AssetFormDialog(_BaseModal):
             if lang == "ar"
             else ("Edit IT Asset" if is_edit else "Add New IT Asset")
         )
-        super().__init__(parent, theme, title, width=580, height=680)
+        super().__init__(parent, theme, title, width=660, height=760)
         self._on_submit = on_submit
         self._on_quick_add_beneficiary = on_quick_add_beneficiary
         self._lang = lang
@@ -459,11 +522,11 @@ class AssetFormDialog(_BaseModal):
         container = ctk.CTkFrame(
             self,
             fg_color=theme["bg_surface"],
-            corner_radius=14,
+            corner_radius=16,
             border_width=1,
             border_color=theme["border_subtle"],
         )
-        container.pack(fill="both", expand=True, padx=18, pady=18)
+        container.pack(fill="both", expand=True, padx=20, pady=20)
 
         anchor = "e" if lang == "ar" else "w"
         justify = "right" if lang == "ar" else "left"
@@ -471,31 +534,31 @@ class AssetFormDialog(_BaseModal):
         ctk.CTkLabel(
             container,
             text=title,
-            font=font_spec(lang, 17, "bold", text=title),
+            font=font_spec(lang, 19, "bold", text=title),
             text_color=theme["text_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=20, pady=(16, 10))
+        ).pack(fill="x", padx=22, pady=(18, 12))
 
         form_frame = ctk.CTkScrollableFrame(container, fg_color="transparent")
-        form_frame.pack(fill="both", expand=True, padx=14, pady=(0, 8))
+        form_frame.pack(fill="both", expand=True, padx=16, pady=(0, 10))
 
         def add_entry(label_key: str, default_val: str = "", required: bool = False, script: Optional[str] = None) -> ctk.CTkEntry:
             label_text = tr(lang, label_key) + (" *" if required else "")
             ctk.CTkLabel(
                 form_frame,
                 text=label_text,
-                font=font_spec(lang, 12, "bold", text=label_text),
+                font=font_spec(lang, 13, "bold", text=label_text),
                 text_color=theme["text_secondary"],
                 anchor=anchor,
-            ).pack(fill="x", padx=8, pady=(8, 3))
+            ).pack(fill="x", padx=8, pady=(10, 4))
             entry = ctk.CTkEntry(
                 form_frame,
-                height=36,
+                height=42,
                 fg_color=theme["bg_input"],
                 border_color=theme["border_subtle"],
                 text_color=theme["text_primary"],
                 justify=justify,
-                font=font_spec(lang, 12, force_script=script),
+                font=font_spec(lang, 13, force_script=script),
             )
             if default_val:
                 entry.insert(0, default_val)
@@ -509,10 +572,10 @@ class AssetFormDialog(_BaseModal):
         ctk.CTkLabel(
             form_frame,
             text=f"{tr(lang, 'col_device_type')} *",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             text_color=theme["text_secondary"],
             anchor=anchor,
-        ).pack(fill="x", padx=8, pady=(8, 3))
+        ).pack(fill="x", padx=8, pady=(10, 4))
 
         current_dtype = str(asset.get("device_type", DEFAULT_DEVICE_TYPE)) if asset else DEFAULT_DEVICE_TYPE
         dtype_values = list(DEVICE_TYPES)
@@ -523,12 +586,12 @@ class AssetFormDialog(_BaseModal):
             form_frame,
             values=dtype_values,
             variable=self._dtype_var,
-            height=36,
+            height=42,
             fg_color=theme["bg_input"],
             button_color=theme["accent_primary"],
             button_hover_color=theme["accent_primary_bright"],
             text_color=theme["text_primary"],
-            font=font_spec("ar", 12),
+            font=font_spec("ar", 13),
         )
         self._dtype_menu.pack(fill="x", padx=8)
 
@@ -536,10 +599,10 @@ class AssetFormDialog(_BaseModal):
         ctk.CTkLabel(
             form_frame,
             text=tr(lang, "col_beneficiary"),
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             text_color=theme["text_secondary"],
             anchor=anchor,
-        ).pack(fill="x", padx=8, pady=(8, 3))
+        ).pack(fill="x", padx=8, pady=(10, 4))
 
         ben_row = ctk.CTkFrame(form_frame, fg_color="transparent")
         ben_row.pack(fill="x", padx=8)
@@ -552,13 +615,13 @@ class AssetFormDialog(_BaseModal):
         self._beneficiary_combo = ctk.CTkComboBox(
             ben_row,
             values=self._beneficiary_options if self._beneficiary_options else [""],
-            height=36,
+            height=42,
             fg_color=theme["bg_input"],
             border_color=theme["border_subtle"],
             button_color=theme["accent_primary"],
             text_color=theme["text_primary"],
             justify=justify,
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
         )
         self._beneficiary_combo.set(current_ben)
         self._beneficiary_combo.pack(side="right" if lang == "ar" else "left", fill="x", expand=True)
@@ -566,14 +629,14 @@ class AssetFormDialog(_BaseModal):
         ctk.CTkButton(
             ben_row,
             text="+",
-            width=38,
-            height=36,
+            width=44,
+            height=42,
             fg_color=theme["accent_primary"],
             hover_color=theme["accent_primary_bright"],
             text_color=theme["text_on_accent"],
-            font=font_spec("en", 15, "bold"),
+            font=font_spec("en", 17, "bold"),
             command=self._quick_add_beneficiary_prompt,
-        ).pack(side="left" if lang == "ar" else "right", padx=(6, 0) if lang == "en" else (0, 6))
+        ).pack(side="left" if lang == "ar" else "right", padx=(8, 0) if lang == "en" else (0, 8))
 
         self._supplier_entry = add_entry("col_supplier", str(asset.get("supplier", "")) if asset else "")
 
@@ -581,10 +644,10 @@ class AssetFormDialog(_BaseModal):
         ctk.CTkLabel(
             form_frame,
             text=f"{tr(lang, 'col_status')} *",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             text_color=theme["text_secondary"],
             anchor=anchor,
-        ).pack(fill="x", padx=8, pady=(8, 3))
+        ).pack(fill="x", padx=8, pady=(10, 4))
 
         self._status_display_to_canon: Dict[str, str] = {}
         display_values: List[str] = []
@@ -604,12 +667,12 @@ class AssetFormDialog(_BaseModal):
             form_frame,
             values=display_values,
             variable=self._status_var,
-            height=36,
+            height=42,
             fg_color=theme["bg_input"],
             button_color=theme["accent_primary"],
             button_hover_color=theme["accent_primary_bright"],
             text_color=theme["text_primary"],
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
         )
         self._status_menu.pack(fill="x", padx=8)
 
@@ -620,37 +683,37 @@ class AssetFormDialog(_BaseModal):
         self._error_label = ctk.CTkLabel(
             container,
             text="",
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             text_color=theme["accent_danger"],
         )
-        self._error_label.pack(fill="x", padx=20, pady=(2, 4))
+        self._error_label.pack(fill="x", padx=22, pady=(2, 4))
 
         btn_row = ctk.CTkFrame(container, fg_color="transparent")
-        btn_row.pack(fill="x", padx=20, pady=(6, 16))
+        btn_row.pack(fill="x", padx=22, pady=(6, 18))
 
         ctk.CTkButton(
             btn_row,
             text=tr(lang, "btn_save"),
-            height=38,
+            height=44,
             fg_color=theme["accent_primary"],
             hover_color=theme["accent_primary_bright"],
             text_color=theme["text_on_accent"],
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=self._handle_save,
-        ).pack(side="right" if lang == "ar" else "left", expand=True, fill="x", padx=4)
+        ).pack(side="right" if lang == "ar" else "left", expand=True, fill="x", padx=5)
 
         ctk.CTkButton(
             btn_row,
             text=tr(lang, "btn_cancel"),
-            height=38,
+            height=44,
             fg_color=theme["bg_card"],
             hover_color=theme["bg_card_hover"],
             border_width=1,
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             command=self.destroy,
-        ).pack(side="left" if lang == "ar" else "right", expand=True, fill="x", padx=4)
+        ).pack(side="left" if lang == "ar" else "right", expand=True, fill="x", padx=5)
 
     def _handle_save(self) -> None:
         serial = self._serial_entry.get().strip()
@@ -709,17 +772,17 @@ class DuplicatePolicyDialog(_BaseModal):
         sample_serials: List[str],
     ) -> None:
         title = "تعارض في الأرقام التسلسلية" if lang == "ar" else "Duplicate Serial Numbers Detected"
-        super().__init__(parent, theme, title, width=500, height=320)
+        super().__init__(parent, theme, title, width=560, height=360)
         self.choice: Optional[DuplicatePolicy] = None
 
         box = ctk.CTkFrame(
             self,
             fg_color=theme["bg_surface"],
-            corner_radius=14,
+            corner_radius=16,
             border_width=1,
             border_color=theme["border_subtle"],
         )
-        box.pack(fill="both", expand=True, padx=18, pady=18)
+        box.pack(fill="both", expand=True, padx=20, pady=20)
 
         samples_text = ", ".join(sample_serials)
         if duplicate_count > len(sample_serials):
@@ -747,54 +810,54 @@ class DuplicatePolicyDialog(_BaseModal):
         ctk.CTkLabel(
             box,
             text=title,
-            font=font_spec(lang, 16, "bold"),
+            font=font_spec(lang, 18, "bold"),
             text_color=theme["accent_amber"],
-        ).pack(padx=18, pady=(18, 10))
+        ).pack(padx=20, pady=(20, 12))
 
         ctk.CTkLabel(
             box,
             text=body,
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             text_color=theme["text_primary"],
-            wraplength=420,
+            wraplength=470,
             justify="right" if lang == "ar" else "left",
-        ).pack(padx=18, pady=(0, 16))
+        ).pack(padx=20, pady=(0, 18))
 
         btn_row = ctk.CTkFrame(box, fg_color="transparent")
-        btn_row.pack(fill="x", padx=18, pady=(4, 16))
+        btn_row.pack(fill="x", padx=20, pady=(4, 18))
 
         ctk.CTkButton(
             btn_row,
             text=update_txt,
-            height=38,
+            height=42,
             fg_color=theme["accent_primary"],
             hover_color=theme["accent_primary_bright"],
             text_color=theme["text_on_accent"],
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=lambda: self._select("update"),
-        ).pack(side="left", expand=True, fill="x", padx=4)
+        ).pack(side="left", expand=True, fill="x", padx=5)
 
         ctk.CTkButton(
             btn_row,
             text=skip_txt,
-            height=38,
+            height=42,
             fg_color=theme["accent_secondary"],
             text_color="#FFFFFF",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=lambda: self._select("skip"),
-        ).pack(side="left", expand=True, fill="x", padx=4)
+        ).pack(side="left", expand=True, fill="x", padx=5)
 
         ctk.CTkButton(
             btn_row,
             text=cancel_txt,
-            height=38,
+            height=42,
             fg_color=theme["bg_card"],
             border_width=1,
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             command=self.destroy,
-        ).pack(side="left", expand=True, fill="x", padx=4)
+        ).pack(side="left", expand=True, fill="x", padx=5)
 
     def _select(self, policy: DuplicatePolicy) -> None:
         self.choice = policy
@@ -806,23 +869,23 @@ class ImportSummaryDialog(_BaseModal):
 
     def __init__(self, parent: Any, theme: Dict[str, str], lang: str, summary: ImportSummary) -> None:
         title = "ملخص استيراد JSON" if lang == "ar" else "JSON Import Summary"
-        super().__init__(parent, theme, title, width=440, height=330)
+        super().__init__(parent, theme, title, width=500, height=380)
 
         box = ctk.CTkFrame(
             self,
             fg_color=theme["bg_surface"],
-            corner_radius=14,
+            corner_radius=16,
             border_width=1,
             border_color=theme["border_subtle"],
         )
-        box.pack(fill="both", expand=True, padx=18, pady=18)
+        box.pack(fill="both", expand=True, padx=20, pady=20)
 
         ctk.CTkLabel(
             box,
             text=title,
-            font=font_spec(lang, 16, "bold"),
+            font=font_spec(lang, 18, "bold"),
             text_color=theme["accent_primary"],
-        ).pack(pady=(16, 12))
+        ).pack(pady=(18, 14))
 
         rows = (
             [
@@ -841,74 +904,74 @@ class ImportSummaryDialog(_BaseModal):
         )
 
         for label, val, color in rows:
-            line = ctk.CTkFrame(box, fg_color=theme["bg_input"], corner_radius=8)
-            line.pack(fill="x", padx=18, pady=4)
-            ctk.CTkLabel(line, text=label, font=font_spec(lang, 12), text_color=theme["text_primary"]).pack(
-                side="right" if lang == "ar" else "left", padx=12, pady=8
+            line = ctk.CTkFrame(box, fg_color=theme["bg_input"], corner_radius=9)
+            line.pack(fill="x", padx=20, pady=5)
+            ctk.CTkLabel(line, text=label, font=font_spec(lang, 13), text_color=theme["text_primary"]).pack(
+                side="right" if lang == "ar" else "left", padx=14, pady=9
             )
-            ctk.CTkLabel(line, text=str(val), font=font_spec("en", 13, "bold"), text_color=color).pack(
-                side="left" if lang == "ar" else "right", padx=12, pady=8
+            ctk.CTkLabel(line, text=str(val), font=font_spec("en", 14, "bold"), text_color=color).pack(
+                side="left" if lang == "ar" else "right", padx=14, pady=9
             )
 
         ctk.CTkButton(
             box,
             text="حسناً" if lang == "ar" else "OK",
-            height=36,
+            height=42,
             fg_color=theme["accent_primary"],
             text_color=theme["text_on_accent"],
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=self.destroy,
-        ).pack(pady=(14, 14), padx=18, fill="x")
+        ).pack(pady=(16, 16), padx=20, fill="x")
 
 
 class ConfirmDialog(_BaseModal):
     """Clean themed confirmation modal."""
 
     def __init__(self, parent: Any, theme: Dict[str, str], lang: str, title: str, message: str) -> None:
-        super().__init__(parent, theme, title, width=430, height=230)
+        super().__init__(parent, theme, title, width=480, height=260)
         self.confirmed = False
 
         box = ctk.CTkFrame(
             self,
             fg_color=theme["bg_surface"],
-            corner_radius=14,
+            corner_radius=16,
             border_width=1,
             border_color=theme["border_subtle"],
         )
-        box.pack(fill="both", expand=True, padx=16, pady=16)
+        box.pack(fill="both", expand=True, padx=18, pady=18)
 
         ctk.CTkLabel(
             box,
             text=message,
-            font=font_spec(lang, 13),
+            font=font_spec(lang, 14),
             text_color=theme["text_primary"],
-            wraplength=370,
-        ).pack(padx=18, pady=(24, 18))
+            wraplength=410,
+        ).pack(padx=20, pady=(28, 20))
 
         row = ctk.CTkFrame(box, fg_color="transparent")
-        row.pack(fill="x", padx=18, pady=(4, 14))
+        row.pack(fill="x", padx=20, pady=(4, 16))
 
         ctk.CTkButton(
             row,
             text="تأكيد الحذف" if lang == "ar" else "Confirm",
-            height=36,
+            height=42,
             fg_color=theme["accent_danger"],
             text_color="#FFFFFF",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=self._accept,
-        ).pack(side="left", expand=True, fill="x", padx=4)
+        ).pack(side="left", expand=True, fill="x", padx=5)
 
         ctk.CTkButton(
             row,
             text=tr(lang, "btn_cancel"),
-            height=36,
+            height=42,
             fg_color=theme["bg_card"],
             border_width=1,
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             command=self.destroy,
-        ).pack(side="left", expand=True, fill="x", padx=4)
+        ).pack(side="left", expand=True, fill="x", padx=5)
 
     def _accept(self) -> None:
         self.confirmed = True
@@ -928,18 +991,18 @@ class OpenMaintenanceDialog(_BaseModal):
         preselected_asset_id: Optional[int] = None,
     ) -> None:
         title = tr(lang, "btn_new_ticket")
-        super().__init__(parent, theme, title, width=540, height=510)
+        super().__init__(parent, theme, title, width=600, height=580)
         self._lang = lang
         self._on_submit = on_submit
 
         box = ctk.CTkFrame(
             self,
             fg_color=theme["bg_surface"],
-            corner_radius=14,
+            corner_radius=16,
             border_width=1,
             border_color=theme["border_subtle"],
         )
-        box.pack(fill="both", expand=True, padx=16, pady=16)
+        box.pack(fill="both", expand=True, padx=18, pady=18)
 
         anchor = "e" if lang == "ar" else "w"
         justify = "right" if lang == "ar" else "left"
@@ -947,10 +1010,10 @@ class OpenMaintenanceDialog(_BaseModal):
         ctk.CTkLabel(
             box,
             text=title,
-            font=font_spec(lang, 16, "bold"),
+            font=font_spec(lang, 18, "bold"),
             text_color=theme["text_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=18, pady=(16, 10))
+        ).pack(fill="x", padx=20, pady=(18, 12))
 
         self._label_to_id: Dict[str, int] = {}
         options: List[str] = []
@@ -970,126 +1033,126 @@ class OpenMaintenanceDialog(_BaseModal):
         ctk.CTkLabel(
             box,
             text="العتاد المستهدف" if lang == "ar" else "Target Asset",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             text_color=theme["text_secondary"],
             anchor=anchor,
-        ).pack(fill="x", padx=18, pady=(4, 2))
+        ).pack(fill="x", padx=20, pady=(4, 3))
 
         self._asset_var = ctk.StringVar(value=default_opt)
         ctk.CTkOptionMenu(
             box,
             values=options,
             variable=self._asset_var,
-            height=36,
+            height=40,
             fg_color=theme["bg_input"],
             button_color=theme["accent_primary"],
             text_color=theme["text_primary"],
-            font=font_spec(lang, 12),
-        ).pack(fill="x", padx=18)
+            font=font_spec(lang, 13),
+        ).pack(fill="x", padx=20)
 
         ctk.CTkLabel(
             box,
             text="تاريخ العطل" if lang == "ar" else "Issue Date",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             text_color=theme["text_secondary"],
             anchor=anchor,
-        ).pack(fill="x", padx=18, pady=(10, 2))
+        ).pack(fill="x", padx=20, pady=(12, 3))
 
         self._date_entry = ctk.CTkEntry(
             box,
-            height=34,
+            height=40,
             fg_color=theme["bg_input"],
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
             justify=justify,
-            font=font_spec("en", 12),
+            font=font_spec("en", 13),
         )
         self._date_entry.insert(0, datetime.now().strftime("%Y-%m-%d"))
-        self._date_entry.pack(fill="x", padx=18)
+        self._date_entry.pack(fill="x", padx=20)
 
         ctk.CTkLabel(
             box,
             text="وصف العطل *" if lang == "ar" else "Issue Description *",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             text_color=theme["text_secondary"],
             anchor=anchor,
-        ).pack(fill="x", padx=18, pady=(10, 2))
+        ).pack(fill="x", padx=20, pady=(12, 3))
 
         self._desc_entry = ctk.CTkEntry(
             box,
-            height=36,
+            height=40,
             fg_color=theme["bg_input"],
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
             justify=justify,
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
         )
-        self._desc_entry.pack(fill="x", padx=18)
+        self._desc_entry.pack(fill="x", padx=20)
 
         ctk.CTkLabel(
             box,
             text="الإجراء الأولي (اختياري)" if lang == "ar" else "Initial Action (Optional)",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             text_color=theme["text_secondary"],
             anchor=anchor,
-        ).pack(fill="x", padx=18, pady=(10, 2))
+        ).pack(fill="x", padx=20, pady=(12, 3))
 
         self._action_entry = ctk.CTkEntry(
             box,
-            height=34,
+            height=40,
             fg_color=theme["bg_input"],
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
             justify=justify,
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
         )
-        self._action_entry.pack(fill="x", padx=18)
+        self._action_entry.pack(fill="x", padx=20)
 
         ctk.CTkLabel(
             box,
             text="التكلفة التقديرية" if lang == "ar" else "Estimated Cost",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             text_color=theme["text_secondary"],
             anchor=anchor,
-        ).pack(fill="x", padx=18, pady=(10, 2))
+        ).pack(fill="x", padx=20, pady=(12, 3))
 
         self._cost_entry = ctk.CTkEntry(
             box,
-            height=34,
+            height=40,
             fg_color=theme["bg_input"],
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
             justify=justify,
-            font=font_spec("en", 12),
+            font=font_spec("en", 13),
         )
         self._cost_entry.insert(0, "0")
-        self._cost_entry.pack(fill="x", padx=18)
+        self._cost_entry.pack(fill="x", padx=20)
 
-        self._err = ctk.CTkLabel(box, text="", font=font_spec(lang, 11, "bold"), text_color=theme["accent_danger"])
-        self._err.pack(fill="x", padx=18, pady=4)
+        self._err = ctk.CTkLabel(box, text="", font=font_spec(lang, 12, "bold"), text_color=theme["accent_danger"])
+        self._err.pack(fill="x", padx=20, pady=4)
 
         row = ctk.CTkFrame(box, fg_color="transparent")
-        row.pack(fill="x", padx=18, pady=(6, 14))
+        row.pack(fill="x", padx=20, pady=(8, 16))
         ctk.CTkButton(
             row,
             text=tr(lang, "btn_save"),
-            height=36,
+            height=42,
             fg_color=theme["accent_amber"],
             text_color="#FFFFFF",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=self._submit,
-        ).pack(side="left", expand=True, fill="x", padx=4)
+        ).pack(side="left", expand=True, fill="x", padx=5)
         ctk.CTkButton(
             row,
             text=tr(lang, "btn_cancel"),
-            height=36,
+            height=42,
             fg_color=theme["bg_card"],
             border_width=1,
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             command=self.destroy,
-        ).pack(side="left", expand=True, fill="x", padx=4)
+        ).pack(side="left", expand=True, fill="x", padx=5)
 
     def _submit(self) -> None:
         asset_id = self._label_to_id.get(self._asset_var.get())
@@ -1122,7 +1185,7 @@ class ResolveMaintenanceDialog(_BaseModal):
         on_submit: Callable[[int, str, float], None],
     ) -> None:
         title = tr(lang, "btn_resolve_ticket")
-        super().__init__(parent, theme, title, width=480, height=370)
+        super().__init__(parent, theme, title, width=540, height=420)
         self._ticket = ticket
         self._on_submit = on_submit
         self._lang = lang
@@ -1130,11 +1193,11 @@ class ResolveMaintenanceDialog(_BaseModal):
         box = ctk.CTkFrame(
             self,
             fg_color=theme["bg_surface"],
-            corner_radius=14,
+            corner_radius=16,
             border_width=1,
             border_color=theme["border_subtle"],
         )
-        box.pack(fill="both", expand=True, padx=16, pady=16)
+        box.pack(fill="both", expand=True, padx=18, pady=18)
 
         anchor = "e" if lang == "ar" else "w"
         justify = "right" if lang == "ar" else "left"
@@ -1142,77 +1205,77 @@ class ResolveMaintenanceDialog(_BaseModal):
         ctk.CTkLabel(
             box,
             text=f"{ticket['serial_number']} — {ticket['designation']}",
-            font=font_spec(lang, 14, "bold", text=ticket["designation"]),
+            font=font_spec(lang, 16, "bold", text=ticket["designation"]),
             text_color=theme["accent_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=18, pady=(16, 8))
+        ).pack(fill="x", padx=20, pady=(18, 10))
 
         ctk.CTkLabel(
             box,
             text="الإجراء المتخذ / الإصلاح *" if lang == "ar" else "Action Taken / Resolution *",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             text_color=theme["text_secondary"],
             anchor=anchor,
-        ).pack(fill="x", padx=18, pady=(6, 2))
+        ).pack(fill="x", padx=20, pady=(8, 3))
 
         self._action_entry = ctk.CTkEntry(
             box,
-            height=36,
+            height=42,
             fg_color=theme["bg_input"],
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
             justify=justify,
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
         )
         if ticket.get("action_taken"):
             self._action_entry.insert(0, str(ticket["action_taken"]))
-        self._action_entry.pack(fill="x", padx=18)
+        self._action_entry.pack(fill="x", padx=20)
 
         ctk.CTkLabel(
             box,
             text="التكلفة النهائية" if lang == "ar" else "Final Cost",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             text_color=theme["text_secondary"],
             anchor=anchor,
-        ).pack(fill="x", padx=18, pady=(10, 2))
+        ).pack(fill="x", padx=20, pady=(12, 3))
 
         self._cost_entry = ctk.CTkEntry(
             box,
-            height=36,
+            height=42,
             fg_color=theme["bg_input"],
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
             justify=justify,
-            font=font_spec("en", 12),
+            font=font_spec("en", 13),
         )
         self._cost_entry.insert(0, str(ticket.get("cost", 0.0)))
-        self._cost_entry.pack(fill="x", padx=18)
+        self._cost_entry.pack(fill="x", padx=20)
 
-        self._err = ctk.CTkLabel(box, text="", font=font_spec(lang, 11, "bold"), text_color=theme["accent_danger"])
-        self._err.pack(fill="x", padx=18, pady=4)
+        self._err = ctk.CTkLabel(box, text="", font=font_spec(lang, 12, "bold"), text_color=theme["accent_danger"])
+        self._err.pack(fill="x", padx=20, pady=4)
 
         row = ctk.CTkFrame(box, fg_color="transparent")
-        row.pack(fill="x", padx=18, pady=(10, 14))
+        row.pack(fill="x", padx=20, pady=(12, 16))
         ctk.CTkButton(
             row,
             text="تأكيد الإنهاء واستعادة الحالة" if lang == "ar" else "Resolve & Restore Status",
-            height=38,
+            height=42,
             fg_color=theme["accent_success"],
             text_color="#FFFFFF",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=self._submit,
-        ).pack(side="left", expand=True, fill="x", padx=4)
+        ).pack(side="left", expand=True, fill="x", padx=5)
         ctk.CTkButton(
             row,
             text=tr(lang, "btn_cancel"),
-            height=38,
+            height=42,
             fg_color=theme["bg_card"],
             border_width=1,
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             command=self.destroy,
-        ).pack(side="left", expand=True, fill="x", padx=4)
+        ).pack(side="left", expand=True, fill="x", padx=5)
 
     def _submit(self) -> None:
         action = self._action_entry.get().strip()
@@ -1246,18 +1309,18 @@ class BeneficiaryFormDialog(_BaseModal):
             if lang == "ar"
             else ("Edit Beneficiary" if is_edit else "Add New Beneficiary")
         )
-        super().__init__(parent, theme, title, width=480, height=460)
+        super().__init__(parent, theme, title, width=540, height=520)
         self._lang = lang
         self._on_submit = on_submit
 
         box = ctk.CTkFrame(
             self,
             fg_color=theme["bg_surface"],
-            corner_radius=14,
+            corner_radius=16,
             border_width=1,
             border_color=theme["border_subtle"],
         )
-        box.pack(fill="both", expand=True, padx=16, pady=16)
+        box.pack(fill="both", expand=True, padx=18, pady=18)
 
         anchor = "e" if lang == "ar" else "w"
         justify = "right" if lang == "ar" else "left"
@@ -1265,31 +1328,31 @@ class BeneficiaryFormDialog(_BaseModal):
         ctk.CTkLabel(
             box,
             text=title,
-            font=font_spec(lang, 16, "bold"),
+            font=font_spec(lang, 18, "bold"),
             text_color=theme["text_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=18, pady=(16, 10))
+        ).pack(fill="x", padx=20, pady=(18, 12))
 
         def add_field(label_text: str, default_val: str = "") -> ctk.CTkEntry:
             ctk.CTkLabel(
                 box,
                 text=label_text,
-                font=font_spec(lang, 12, "bold"),
+                font=font_spec(lang, 13, "bold"),
                 text_color=theme["text_secondary"],
                 anchor=anchor,
-            ).pack(fill="x", padx=18, pady=(8, 2))
+            ).pack(fill="x", padx=20, pady=(9, 3))
             ent = ctk.CTkEntry(
                 box,
-                height=36,
+                height=42,
                 fg_color=theme["bg_input"],
                 border_color=theme["border_subtle"],
                 text_color=theme["text_primary"],
                 justify=justify,
-                font=font_spec(lang, 12),
+                font=font_spec(lang, 13),
             )
             if default_val:
                 ent.insert(0, default_val)
-            ent.pack(fill="x", padx=18)
+            ent.pack(fill="x", padx=20)
             return ent
 
         name_lbl = "اسم المستفيد *" if lang == "ar" else "Beneficiary Name *"
@@ -1298,32 +1361,32 @@ class BeneficiaryFormDialog(_BaseModal):
         self._phone_entry = add_field(tr(lang, "col_phone"), str(beneficiary.get("phone", "")) if beneficiary else "")
         self._notes_entry = add_field(tr(lang, "col_notes"), str(beneficiary.get("notes", "")) if beneficiary else "")
 
-        self._err = ctk.CTkLabel(box, text="", font=font_spec(lang, 11, "bold"), text_color=theme["accent_danger"])
-        self._err.pack(fill="x", padx=18, pady=(4, 2))
+        self._err = ctk.CTkLabel(box, text="", font=font_spec(lang, 12, "bold"), text_color=theme["accent_danger"])
+        self._err.pack(fill="x", padx=20, pady=(4, 2))
 
         row = ctk.CTkFrame(box, fg_color="transparent")
-        row.pack(fill="x", padx=18, pady=(8, 14))
+        row.pack(fill="x", padx=20, pady=(10, 16))
         ctk.CTkButton(
             row,
             text=tr(lang, "btn_save"),
-            height=38,
+            height=42,
             fg_color=theme["accent_primary"],
             hover_color=theme["accent_primary_bright"],
             text_color=theme["text_on_accent"],
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=self._submit,
-        ).pack(side="right" if lang == "ar" else "left", expand=True, fill="x", padx=4)
+        ).pack(side="right" if lang == "ar" else "left", expand=True, fill="x", padx=5)
         ctk.CTkButton(
             row,
             text=tr(lang, "btn_cancel"),
-            height=38,
+            height=42,
             fg_color=theme["bg_card"],
             border_width=1,
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             command=self.destroy,
-        ).pack(side="left" if lang == "ar" else "right", expand=True, fill="x", padx=4)
+        ).pack(side="left" if lang == "ar" else "right", expand=True, fill="x", padx=5)
 
     def _submit(self) -> None:
         name = self._name_entry.get().strip()
@@ -1362,35 +1425,35 @@ class AssetHistoryDialog(_BaseModal):
             if lang == "ar"
             else f"Device History — {asset['serial_number']}"
         )
-        super().__init__(parent, theme, title, width=720, height=620)
+        super().__init__(parent, theme, title, width=840, height=700)
 
         box = ctk.CTkFrame(
             self,
             fg_color=theme["bg_surface"],
-            corner_radius=14,
+            corner_radius=16,
             border_width=1,
             border_color=theme["border_subtle"],
         )
-        box.pack(fill="both", expand=True, padx=16, pady=16)
+        box.pack(fill="both", expand=True, padx=18, pady=18)
 
         anchor = "e" if lang == "ar" else "w"
 
         summary_card = ctk.CTkFrame(
             box,
             fg_color=theme["bg_card"],
-            corner_radius=10,
+            corner_radius=12,
             border_width=1,
             border_color=theme["border_subtle"],
         )
-        summary_card.pack(fill="x", padx=16, pady=(16, 10))
+        summary_card.pack(fill="x", padx=18, pady=(18, 12))
 
         ctk.CTkLabel(
             summary_card,
             text=f"{asset['designation']}  ({asset['serial_number']})",
-            font=font_spec(lang, 15, "bold", text=asset["designation"]),
+            font=font_spec(lang, 17, "bold", text=asset["designation"]),
             text_color=theme["accent_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=14, pady=(10, 2))
+        ).pack(fill="x", padx=16, pady=(12, 3))
 
         dtype = asset.get("device_type") or DEFAULT_DEVICE_TYPE
         meta_txt = (
@@ -1401,13 +1464,13 @@ class AssetHistoryDialog(_BaseModal):
         ctk.CTkLabel(
             summary_card,
             text=meta_txt,
-            font=font_spec(lang, 11, text=meta_txt),
+            font=font_spec(lang, 12, text=meta_txt),
             text_color=theme["text_secondary"],
             anchor=anchor,
-        ).pack(fill="x", padx=14, pady=(0, 10))
+        ).pack(fill="x", padx=16, pady=(0, 12))
 
         scroll = ctk.CTkScrollableFrame(box, fg_color="transparent")
-        scroll.pack(fill="both", expand=True, padx=14, pady=(0, 10))
+        scroll.pack(fill="both", expand=True, padx=16, pady=(0, 10))
 
         ben_title = (
             "سجل المستفيدين السابقين والحالي"
@@ -1417,17 +1480,17 @@ class AssetHistoryDialog(_BaseModal):
         ctk.CTkLabel(
             scroll,
             text=ben_title,
-            font=font_spec(lang, 13, "bold"),
+            font=font_spec(lang, 15, "bold"),
             text_color=theme["accent_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=4, pady=(6, 6))
+        ).pack(fill="x", padx=6, pady=(6, 8))
 
         ben_hist: List[Dict[str, Any]] = history.get("beneficiary_history", [])
         if not ben_hist:
             ctk.CTkLabel(
                 scroll,
                 text="لا يوجد سجل مستفيدين مسجل لهذا الجهاز بعد." if lang == "ar" else "No beneficiary history recorded yet.",
-                font=font_spec(lang, 11),
+                font=font_spec(lang, 12),
                 text_color=theme["text_muted"],
                 anchor=anchor,
             ).pack(fill="x", padx=8, pady=(0, 10))
@@ -1437,18 +1500,18 @@ class AssetHistoryDialog(_BaseModal):
                 card = ctk.CTkFrame(
                     scroll,
                     fg_color=theme["bg_card"],
-                    corner_radius=8,
+                    corner_radius=10,
                     border_width=1,
                     border_color=theme["border_subtle"],
                 )
-                card.pack(fill="x", padx=4, pady=3)
+                card.pack(fill="x", padx=6, pady=4)
                 ctk.CTkLabel(
                     card,
                     text=item["beneficiary_name"],
-                    font=font_spec(lang, 12, "bold", text=item["beneficiary_name"]),
+                    font=font_spec(lang, 13, "bold", text=item["beneficiary_name"]),
                     text_color=theme["text_primary"],
                     anchor=anchor,
-                ).pack(side="right" if lang == "ar" else "left", padx=12, pady=8)
+                ).pack(side="right" if lang == "ar" else "left", padx=14, pady=10)
                 period_lbl = (
                     f"من {item['assigned_at']}  ←  {end_str}"
                     if lang == "ar"
@@ -1457,9 +1520,9 @@ class AssetHistoryDialog(_BaseModal):
                 ctk.CTkLabel(
                     card,
                     text=period_lbl,
-                    font=font_spec(lang, 11, text=period_lbl),
+                    font=font_spec(lang, 12, text=period_lbl),
                     text_color=theme["accent_success"] if not item["unassigned_at"] else theme["text_secondary"],
-                ).pack(side="left" if lang == "ar" else "right", padx=12, pady=8)
+                ).pack(side="left" if lang == "ar" else "right", padx=14, pady=10)
 
         maint_title = (
             "فترات الصيانة المسجلة لهذا الجهاز"
@@ -1469,17 +1532,17 @@ class AssetHistoryDialog(_BaseModal):
         ctk.CTkLabel(
             scroll,
             text=maint_title,
-            font=font_spec(lang, 13, "bold"),
+            font=font_spec(lang, 15, "bold"),
             text_color=theme["accent_amber"],
             anchor=anchor,
-        ).pack(fill="x", padx=4, pady=(14, 6))
+        ).pack(fill="x", padx=6, pady=(16, 8))
 
         maint_list: List[Dict[str, Any]] = history.get("maintenance_logs", [])
         if not maint_list:
             ctk.CTkLabel(
                 scroll,
                 text="لا توجد فترات صيانة مسجلة لهذا الجهاز." if lang == "ar" else "No maintenance periods logged for this device.",
-                font=font_spec(lang, 11),
+                font=font_spec(lang, 12),
                 text_color=theme["text_muted"],
                 anchor=anchor,
             ).pack(fill="x", padx=8, pady=(0, 10))
@@ -1489,25 +1552,25 @@ class AssetHistoryDialog(_BaseModal):
                 card = ctk.CTkFrame(
                     scroll,
                     fg_color=theme["bg_card"],
-                    corner_radius=8,
+                    corner_radius=10,
                     border_width=1,
                     border_color=theme["border_subtle"],
                 )
-                card.pack(fill="x", padx=4, pady=4)
+                card.pack(fill="x", padx=6, pady=5)
 
                 top = ctk.CTkFrame(card, fg_color="transparent")
-                top.pack(fill="x", padx=12, pady=(8, 2))
+                top.pack(fill="x", padx=14, pady=(10, 3))
                 ctk.CTkLabel(
                     top,
                     text=f"{m['description']}",
-                    font=font_spec(lang, 12, "bold", text=m["description"]),
+                    font=font_spec(lang, 13, "bold", text=m["description"]),
                     text_color=theme["text_primary"],
                     anchor=anchor,
                 ).pack(side="right" if lang == "ar" else "left")
                 ctk.CTkLabel(
                     top,
                     text=f"{format_status_display(m['status'], lang)}  •  {float(m['cost']):.2f}",
-                    font=font_spec(lang, 11, "bold"),
+                    font=font_spec(lang, 12, "bold"),
                     text_color=theme["accent_amber"] if m["status"] == "مفتوح" else theme["accent_success"],
                 ).pack(side="left" if lang == "ar" else "right")
 
@@ -1519,22 +1582,22 @@ class AssetHistoryDialog(_BaseModal):
                 ctk.CTkLabel(
                     card,
                     text=period_txt,
-                    font=font_spec(lang, 11, text=period_txt),
+                    font=font_spec(lang, 12, text=period_txt),
                     text_color=theme["text_secondary"],
                     anchor=anchor,
-                ).pack(fill="x", padx=12, pady=(0, 8))
+                ).pack(fill="x", padx=14, pady=(0, 10))
 
         ctk.CTkButton(
             box,
             text="إغلاق" if lang == "ar" else "Close",
-            height=36,
+            height=42,
             fg_color=theme["bg_card"],
             border_width=1,
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=self.destroy,
-        ).pack(padx=16, pady=(0, 14), fill="x")
+        ).pack(padx=18, pady=(0, 16), fill="x")
 
 
 AVATAR_PRESETS: Dict[str, tuple[str, str]] = {
@@ -1559,8 +1622,8 @@ def compute_initials(first_name: str, last_name: str, username: str = "") -> str
     return "SN"
 
 
-def encode_avatar_file_to_data_url(file_path: str, size: int = 192) -> str:
-    """Read an image file, crop to centered square, resize cleanly, and return a base64 PNG data URL."""
+def encode_avatar_file_to_data_url(file_path: str, size: int = 384) -> str:
+    """Read an image file, crop to centered square, resize cleanly at 4K detail, and return base64 PNG."""
     try:
         from PIL import Image, ImageOps  # type: ignore
 
@@ -1593,18 +1656,20 @@ def _decode_avatar_ctk_image(avatar_data: str, size: int) -> Optional[ctk.CTkIma
         raw = base64.b64decode(encoded)
         from PIL import Image, ImageDraw  # type: ignore
 
-        img = Image.open(io.BytesIO(raw)).convert("RGBA").resize((size, size), Image.Resampling.LANCZOS)
-        mask = Image.new("L", (size, size), 0)
+        logical = max(16, int(size))
+        hi_s = logical * 4
+        img = Image.open(io.BytesIO(raw)).convert("RGBA").resize((hi_s, hi_s), Image.Resampling.LANCZOS)
+        mask = Image.new("L", (hi_s, hi_s), 0)
         draw = ImageDraw.Draw(mask)
-        draw.ellipse((0, 0, size - 1, size - 1), fill=255)
+        draw.ellipse((0, 0, hi_s - 1, hi_s - 1), fill=255)
         img.putalpha(mask)
-        return ctk.CTkImage(light_image=img, dark_image=img, size=(size, size))
+        return ctk.CTkImage(light_image=img, dark_image=img, size=(logical, logical))
     except Exception:
         return None
 
 
 class AvatarBadge(ctk.CTkFrame):
-    """Circular profile avatar displaying either an uploaded circular photo or gradient monogram."""
+    """4x Retina HiDPI circular profile avatar displaying an uploaded circular photo or smooth vector monogram."""
 
     def __init__(
         self,
@@ -1613,13 +1678,13 @@ class AvatarBadge(ctk.CTkFrame):
         last_name: str,
         username: str = "",
         avatar_data: str = "preset:sapphire",
-        size: int = 56,
+        size: int = 64,
         bg_color: str = "#FFFFFF",
         border_color: str = "#2563EB",
     ) -> None:
         super().__init__(master, width=size, height=size, fg_color="transparent")
         self.pack_propagate(False)
-        self._size = size
+        self._size = max(20, int(size))
         self._bg_color = bg_color
         self._border_color = border_color
         self._ctk_img: Optional[ctk.CTkImage] = None
@@ -1649,8 +1714,43 @@ class AvatarBadge(ctk.CTkFrame):
             ctk.CTkLabel(self, text="", image=ctk_img, width=s, height=s).pack(fill="both", expand=True)
             return
 
-        self._ctk_img = None
         top_hex, bot_hex = AVATAR_PRESETS.get(avatar_data, AVATAR_PRESETS["preset:sapphire"])
+        initials = compute_initials(first_name, last_name, username)
+        font_sz = max(10, int(round(s * 0.35)))
+
+        try:
+            from PIL import Image, ImageDraw  # type: ignore
+
+            ss = 8
+            hi_scale = 4
+            ds = s * ss
+            hi_s = s * hi_scale
+            pad = max(4, int(round(ds * 0.03)))
+            ring_w = max(5, int(round(ds * 0.055)))
+
+            img = Image.new("RGBA", (ds, ds), (0, 0, 0, 0))
+            d = ImageDraw.Draw(img)
+            d.ellipse((pad, pad, ds - pad, ds - pad), fill=bot_hex, outline=self._border_color, width=ring_w)
+            inset = pad + max(8, int(round(ds * 0.07)))
+            d.ellipse((inset, inset, ds - inset, ds - inset), fill=top_hex)
+
+            hi_img = img.resize((hi_s, hi_s), Image.Resampling.LANCZOS)
+            self._ctk_img = ctk.CTkImage(light_image=hi_img, dark_image=hi_img, size=(s, s))
+            ctk.CTkLabel(
+                self,
+                text=initials,
+                image=self._ctk_img,
+                compound="center",
+                width=s,
+                height=s,
+                text_color="#FFFFFF",
+                font=font_spec("en", font_sz, "bold", text=initials),
+            ).pack(fill="both", expand=True)
+            return
+        except Exception:
+            pass
+
+        self._ctk_img = None
         canvas = ctk.CTkCanvas(
             self,
             width=s,
@@ -1667,8 +1767,6 @@ class AvatarBadge(ctk.CTkFrame):
         canvas.create_oval(
             pad + 3, pad + 3, s - pad - 3, s - pad - 3, fill=top_hex, outline=""
         )
-        initials = compute_initials(first_name, last_name, username)
-        font_sz = max(10, int(s * 0.34))
         canvas.create_text(
             s // 2,
             s // 2,
@@ -1691,7 +1789,7 @@ class PasswordUnlockDialog(_BaseModal):
         on_unlocked: Callable[[], None],
     ) -> None:
         title = tr(lang, "unlock_title")
-        super().__init__(parent, theme, title, width=440, height=350)
+        super().__init__(parent, theme, title, width=500, height=400)
         self._lang = lang
         self._account = account
         self._verify_fn = verify_fn
@@ -1700,11 +1798,11 @@ class PasswordUnlockDialog(_BaseModal):
         box = ctk.CTkFrame(
             self,
             fg_color=theme["bg_surface"],
-            corner_radius=14,
+            corner_radius=16,
             border_width=1,
             border_color=theme["border_subtle"],
         )
-        box.pack(fill="both", expand=True, padx=16, pady=16)
+        box.pack(fill="both", expand=True, padx=18, pady=18)
 
         AvatarBadge(
             box,
@@ -1712,65 +1810,65 @@ class PasswordUnlockDialog(_BaseModal):
             last_name=str(account["last_name"]),
             username=str(account["username"]),
             avatar_data=str(account.get("avatar_data", "preset:sapphire")),
-            size=64,
+            size=76,
             bg_color=theme["bg_surface"],
             border_color=theme["accent_primary"],
-        ).pack(pady=(18, 8))
+        ).pack(pady=(22, 10))
 
         full_name = f"{account['first_name']} {account['last_name']}"
         ctk.CTkLabel(
             box,
             text=full_name,
-            font=font_spec(lang, 15, "bold", text=full_name),
+            font=font_spec(lang, 17, "bold", text=full_name),
             text_color=theme["text_primary"],
         ).pack()
         ctk.CTkLabel(
             box,
             text=f"@{account['username']}  •  {tr(lang, 'unlock_prompt')}",
-            font=font_spec(lang, 11),
+            font=font_spec(lang, 12),
             text_color=theme["text_secondary"],
-        ).pack(pady=(2, 12))
+        ).pack(pady=(2, 14))
 
         self._pw_entry = ctk.CTkEntry(
             box,
-            height=38,
+            height=44,
             fg_color=theme["bg_input"],
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
             show="*",
             placeholder_text=tr(lang, "onb_password"),
-            font=font_spec("en", 12),
+            font=font_spec("en", 13),
         )
-        self._pw_entry.pack(fill="x", padx=24)
+        self._pw_entry.pack(fill="x", padx=26)
         self._pw_entry.bind("<Return>", lambda _e: self._submit())
         self.after(80, self._pw_entry.focus_set)
 
-        self._err = ctk.CTkLabel(box, text="", font=font_spec(lang, 11, "bold"), text_color=theme["accent_danger"])
-        self._err.pack(fill="x", padx=24, pady=(6, 4))
+        self._err = ctk.CTkLabel(box, text="", font=font_spec(lang, 12, "bold"), text_color=theme["accent_danger"])
+        self._err.pack(fill="x", padx=26, pady=(6, 4))
 
         row = ctk.CTkFrame(box, fg_color="transparent")
-        row.pack(fill="x", padx=24, pady=(6, 16))
+        row.pack(fill="x", padx=26, pady=(6, 18))
         ctk.CTkButton(
             row,
             text="دخول" if lang == "ar" else "Unlock",
-            height=38,
+            height=42,
             fg_color=theme["accent_primary"],
             hover_color=theme["accent_primary_bright"],
             text_color=theme["text_on_accent"],
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=self._submit,
-        ).pack(side="right" if lang == "ar" else "left", expand=True, fill="x", padx=4)
+        ).pack(side="right" if lang == "ar" else "left", expand=True, fill="x", padx=5)
         ctk.CTkButton(
             row,
             text=tr(lang, "btn_cancel"),
-            height=38,
+            height=42,
             fg_color=theme["bg_card"],
             border_width=1,
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             command=self.destroy,
-        ).pack(side="left" if lang == "ar" else "right", expand=True, fill="x", padx=4)
+        ).pack(side="left" if lang == "ar" else "right", expand=True, fill="x", padx=5)
 
     def _submit(self) -> None:
         pw = self._pw_entry.get()
@@ -1795,78 +1893,78 @@ class ChangePasswordDialog(_BaseModal):
         on_submit: Callable[[str, str], None],
     ) -> None:
         title = tr(lang, "btn_change_password")
-        super().__init__(parent, theme, title, width=460, height=400)
+        super().__init__(parent, theme, title, width=520, height=440)
         self._lang = lang
         self._on_submit = on_submit
 
         box = ctk.CTkFrame(
             self,
             fg_color=theme["bg_surface"],
-            corner_radius=14,
+            corner_radius=16,
             border_width=1,
             border_color=theme["border_subtle"],
         )
-        box.pack(fill="both", expand=True, padx=16, pady=16)
+        box.pack(fill="both", expand=True, padx=18, pady=18)
 
         anchor = "e" if lang == "ar" else "w"
         ctk.CTkLabel(
             box,
             text=f"{title} — @{account['username']}",
-            font=font_spec(lang, 16, "bold"),
+            font=font_spec(lang, 18, "bold"),
             text_color=theme["text_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=20, pady=(18, 12))
+        ).pack(fill="x", padx=22, pady=(20, 14))
 
         def add_pw_field(lbl_txt: str) -> ctk.CTkEntry:
             ctk.CTkLabel(
                 box,
                 text=lbl_txt,
-                font=font_spec(lang, 12, "bold"),
+                font=font_spec(lang, 13, "bold"),
                 text_color=theme["text_secondary"],
                 anchor=anchor,
-            ).pack(fill="x", padx=20, pady=(6, 2))
+            ).pack(fill="x", padx=22, pady=(8, 3))
             ent = ctk.CTkEntry(
                 box,
-                height=36,
+                height=42,
                 fg_color=theme["bg_input"],
                 border_color=theme["border_subtle"],
                 text_color=theme["text_primary"],
                 show="*",
-                font=font_spec("en", 12),
+                font=font_spec("en", 13),
             )
-            ent.pack(fill="x", padx=20)
+            ent.pack(fill="x", padx=22)
             return ent
 
         self._cur_pw = add_pw_field("كلمة السر الحالية *" if lang == "ar" else "Current Password *")
         self._new_pw = add_pw_field("كلمة السر الجديدة (4+ أحرف) *" if lang == "ar" else "New Password (min 4 chars) *")
         self._conf_pw = add_pw_field("تأكيد كلمة السر الجديدة *" if lang == "ar" else "Confirm New Password *")
 
-        self._err = ctk.CTkLabel(box, text="", font=font_spec(lang, 11, "bold"), text_color=theme["accent_danger"])
-        self._err.pack(fill="x", padx=20, pady=(8, 4))
+        self._err = ctk.CTkLabel(box, text="", font=font_spec(lang, 12, "bold"), text_color=theme["accent_danger"])
+        self._err.pack(fill="x", padx=22, pady=(8, 4))
 
         row = ctk.CTkFrame(box, fg_color="transparent")
-        row.pack(fill="x", padx=20, pady=(8, 16))
+        row.pack(fill="x", padx=22, pady=(8, 18))
         ctk.CTkButton(
             row,
             text=tr(lang, "btn_save"),
-            height=38,
+            height=42,
             fg_color=theme["accent_primary"],
             hover_color=theme["accent_primary_bright"],
             text_color=theme["text_on_accent"],
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=self._submit,
-        ).pack(side="right" if lang == "ar" else "left", expand=True, fill="x", padx=4)
+        ).pack(side="right" if lang == "ar" else "left", expand=True, fill="x", padx=5)
         ctk.CTkButton(
             row,
             text=tr(lang, "btn_cancel"),
-            height=38,
+            height=42,
             fg_color=theme["bg_card"],
             border_width=1,
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             command=self.destroy,
-        ).pack(side="left" if lang == "ar" else "right", expand=True, fill="x", padx=4)
+        ).pack(side="left" if lang == "ar" else "right", expand=True, fill="x", padx=5)
 
     def _submit(self) -> None:
         cur = self._cur_pw.get()
@@ -1905,7 +2003,7 @@ class EditProfileDialog(_BaseModal):
         on_submit: Callable[[str, str, str, str], None],
     ) -> None:
         title = tr(lang, "btn_edit_profile")
-        super().__init__(parent, theme, title, width=500, height=550)
+        super().__init__(parent, theme, title, width=560, height=600)
         self._lang = lang
         self._theme = theme
         self._on_submit = on_submit
@@ -1914,11 +2012,11 @@ class EditProfileDialog(_BaseModal):
         box = ctk.CTkFrame(
             self,
             fg_color=theme["bg_surface"],
-            corner_radius=14,
+            corner_radius=16,
             border_width=1,
             border_color=theme["border_subtle"],
         )
-        box.pack(fill="both", expand=True, padx=16, pady=16)
+        box.pack(fill="both", expand=True, padx=18, pady=18)
 
         anchor = "e" if lang == "ar" else "w"
         justify = "right" if lang == "ar" else "left"
@@ -1926,10 +2024,10 @@ class EditProfileDialog(_BaseModal):
         ctk.CTkLabel(
             box,
             text=title,
-            font=font_spec(lang, 16, "bold"),
+            font=font_spec(lang, 18, "bold"),
             text_color=theme["text_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=20, pady=(16, 10))
+        ).pack(fill="x", padx=22, pady=(18, 12))
 
         av_row = ctk.CTkFrame(
             box,
@@ -1938,7 +2036,7 @@ class EditProfileDialog(_BaseModal):
             border_width=1,
             border_color=theme["border_subtle"],
         )
-        av_row.pack(fill="x", padx=20, pady=(0, 12))
+        av_row.pack(fill="x", padx=22, pady=(0, 14))
 
         self._preview = AvatarBadge(
             av_row,
@@ -1946,36 +2044,36 @@ class EditProfileDialog(_BaseModal):
             last_name=str(account["last_name"]),
             username=str(account["username"]),
             avatar_data=self._avatar_data,
-            size=68,
+            size=76,
             bg_color=theme["bg_card"],
             border_color=theme["accent_primary"],
         )
-        self._preview.pack(side="right" if lang == "ar" else "left", padx=14, pady=12)
+        self._preview.pack(side="right" if lang == "ar" else "left", padx=16, pady=14)
 
         controls = ctk.CTkFrame(av_row, fg_color="transparent")
-        controls.pack(side="left" if lang == "ar" else "right", fill="both", expand=True, padx=10, pady=10)
+        controls.pack(side="left" if lang == "ar" else "right", fill="both", expand=True, padx=10, pady=12)
 
         btn_line = ctk.CTkFrame(controls, fg_color="transparent")
-        btn_line.pack(fill="x", pady=(0, 8))
+        btn_line.pack(fill="x", pady=(0, 10))
         ctk.CTkButton(
             btn_line,
             text=tr(lang, "btn_upload_photo"),
-            height=30,
+            height=34,
             fg_color=theme["accent_primary"],
             text_color=theme["text_on_accent"],
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             command=self._pick_photo,
-        ).pack(side="right" if lang == "ar" else "left", padx=3)
+        ).pack(side="right" if lang == "ar" else "left", padx=4)
 
         ctk.CTkButton(
             btn_line,
             text=tr(lang, "btn_clear_photo"),
-            height=30,
+            height=34,
             fg_color=theme["bg_input"],
             text_color=theme["text_secondary"],
-            font=font_spec(lang, 11),
+            font=font_spec(lang, 12),
             command=lambda: self._set_avatar("preset:sapphire"),
-        ).pack(side="right" if lang == "ar" else "left", padx=3)
+        ).pack(side="right" if lang == "ar" else "left", padx=4)
 
         swatches = ctk.CTkFrame(controls, fg_color="transparent")
         swatches.pack(fill="x")
@@ -1983,66 +2081,66 @@ class EditProfileDialog(_BaseModal):
             ctk.CTkButton(
                 swatches,
                 text="",
-                width=24,
-                height=24,
-                corner_radius=12,
+                width=26,
+                height=26,
+                corner_radius=13,
                 fg_color=top_hex,
                 hover_color=top_hex,
                 command=lambda k=key: self._set_avatar(k),
-            ).pack(side="right" if lang == "ar" else "left", padx=3)
+            ).pack(side="right" if lang == "ar" else "left", padx=4)
 
         def add_input(label_key: str, default_val: str) -> ctk.CTkEntry:
             ctk.CTkLabel(
                 box,
                 text=tr(lang, label_key),
-                font=font_spec(lang, 12, "bold"),
+                font=font_spec(lang, 13, "bold"),
                 text_color=theme["text_secondary"],
                 anchor=anchor,
-            ).pack(fill="x", padx=20, pady=(6, 2))
+            ).pack(fill="x", padx=22, pady=(8, 3))
             ent = ctk.CTkEntry(
                 box,
-                height=36,
+                height=42,
                 fg_color=theme["bg_input"],
                 border_color=theme["border_subtle"],
                 text_color=theme["text_primary"],
                 justify=justify,
-                font=font_spec(lang, 12, text=default_val),
+                font=font_spec(lang, 13, text=default_val),
             )
             if default_val:
                 ent.insert(0, default_val)
-            ent.pack(fill="x", padx=20)
+            ent.pack(fill="x", padx=22)
             return ent
 
         self._fn_entry = add_input("onb_first_name", str(account["first_name"]))
         self._ln_entry = add_input("onb_last_name", str(account["last_name"]))
         self._role_entry = add_input("onb_role", str(account.get("role", "")))
 
-        self._err = ctk.CTkLabel(box, text="", font=font_spec(lang, 11, "bold"), text_color=theme["accent_danger"])
-        self._err.pack(fill="x", padx=20, pady=(6, 2))
+        self._err = ctk.CTkLabel(box, text="", font=font_spec(lang, 12, "bold"), text_color=theme["accent_danger"])
+        self._err.pack(fill="x", padx=22, pady=(6, 2))
 
         row = ctk.CTkFrame(box, fg_color="transparent")
-        row.pack(fill="x", padx=20, pady=(8, 16))
+        row.pack(fill="x", padx=22, pady=(10, 18))
         ctk.CTkButton(
             row,
             text=tr(lang, "btn_save"),
-            height=38,
+            height=42,
             fg_color=theme["accent_primary"],
             hover_color=theme["accent_primary_bright"],
             text_color=theme["text_on_accent"],
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=self._submit,
-        ).pack(side="right" if lang == "ar" else "left", expand=True, fill="x", padx=4)
+        ).pack(side="right" if lang == "ar" else "left", expand=True, fill="x", padx=5)
         ctk.CTkButton(
             row,
             text=tr(lang, "btn_cancel"),
-            height=38,
+            height=42,
             fg_color=theme["bg_card"],
             border_width=1,
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             command=self.destroy,
-        ).pack(side="left" if lang == "ar" else "right", expand=True, fill="x", padx=4)
+        ).pack(side="left" if lang == "ar" else "right", expand=True, fill="x", padx=5)
 
     def _set_avatar(self, avatar_data: str) -> None:
         self._avatar_data = avatar_data
@@ -2092,7 +2190,7 @@ def resolve_status_colors(status: str, theme: Dict[str, str]) -> Tuple[str, str,
 
 
 class StatusPillBadge(ctk.CTkFrame):
-    """Crisp Reference SaaS status pill with glowing 6px colored dot and localized text."""
+    """Crisp Reference SaaS status pill with glowing 7px colored dot and localized text."""
 
     def __init__(
         self,
@@ -2106,21 +2204,21 @@ class StatusPillBadge(ctk.CTkFrame):
         super().__init__(
             master,
             fg_color=bg,
-            corner_radius=12,
-            height=24 if compact else 28,
+            corner_radius=14,
+            height=28 if compact else 32,
         )
-        dot = ctk.CTkFrame(self, width=6, height=6, corner_radius=3, fg_color=dot_hex)
+        dot = ctk.CTkFrame(self, width=7, height=7, corner_radius=4, fg_color=dot_hex)
         dot.pack_propagate(False)
-        dot.pack(side="right" if lang == "ar" else "left", padx=(6, 8) if lang == "ar" else (8, 5), pady=4)
+        dot.pack(side="right" if lang == "ar" else "left", padx=(7, 10) if lang == "ar" else (10, 6), pady=5)
 
         lbl_map = STATUS_LABELS.get(status)
         label_txt = lbl_map[lang] if lbl_map else status
         ctk.CTkLabel(
             self,
             text=label_txt,
-            font=font_spec(lang, 11, "bold", text=label_txt),
+            font=font_spec(lang, 12, "bold", text=label_txt),
             text_color=fg,
-        ).pack(side="right" if lang == "ar" else "left", padx=(8, 0) if lang == "ar" else (0, 9), pady=2)
+        ).pack(side="right" if lang == "ar" else "left", padx=(10, 0) if lang == "ar" else (0, 11), pady=3)
 
 
 _DONUT_PALETTE: List[str] = [
@@ -2137,7 +2235,7 @@ _DONUT_PALETTE: List[str] = [
 
 
 class DeviceDistributionDonut(ctk.CTkFrame):
-    """Executive 3x-supersampled Donut Chart displaying IT asset breakdown by device_type."""
+    """Executive 4x Retina HiDPI Donut Chart displaying IT asset breakdown by device_type."""
 
     def __init__(
         self,
@@ -2158,11 +2256,11 @@ class DeviceDistributionDonut(ctk.CTkFrame):
         anchor = "e" if lang == "ar" else "w"
 
         hdr = ctk.CTkFrame(self, fg_color="transparent")
-        hdr.pack(fill="x", padx=18, pady=(14, 6))
+        hdr.pack(fill="x", padx=20, pady=(16, 8))
         ctk.CTkLabel(
             hdr,
             text="توزيع العتاد حسب الصنف" if lang == "ar" else "Fleet Breakdown by Device Type",
-            font=font_spec(lang, 14, "bold"),
+            font=font_spec(lang, 16, "bold"),
             text_color=theme["text_primary"],
             anchor=anchor,
         ).pack(side="right" if lang == "ar" else "left")
@@ -2170,20 +2268,20 @@ class DeviceDistributionDonut(ctk.CTkFrame):
         self._total_lbl = ctk.CTkLabel(
             hdr,
             text="0",
-            font=font_spec("en", 12, "bold"),
+            font=font_spec("en", 13, "bold"),
             text_color=theme["accent_primary"],
             fg_color=theme["accent_soft"],
-            corner_radius=8,
-            width=42,
-            height=22,
+            corner_radius=9,
+            width=48,
+            height=26,
         )
         self._total_lbl.pack(side="left" if lang == "ar" else "right")
 
         body = ctk.CTkFrame(self, fg_color="transparent")
-        body.pack(fill="both", expand=True, padx=16, pady=(4, 14))
+        body.pack(fill="both", expand=True, padx=18, pady=(4, 16))
 
-        self._img_holder = ctk.CTkLabel(body, text="", width=148, height=148)
-        self._img_holder.pack(side="right" if lang == "ar" else "left", padx=(10, 6) if lang == "ar" else (6, 12))
+        self._img_holder = ctk.CTkLabel(body, text="", width=184, height=184, compound="center")
+        self._img_holder.pack(side="right" if lang == "ar" else "left", padx=(12, 8) if lang == "ar" else (8, 14))
 
         self._legend = ctk.CTkFrame(body, fg_color="transparent")
         self._legend.pack(side="left" if lang == "ar" else "right", fill="both", expand=True)
@@ -2209,25 +2307,25 @@ class DeviceDistributionDonut(ctk.CTkFrame):
             ctk.CTkLabel(
                 self._legend,
                 text="لا توجد أجهزة مسجلة بعد" if lang == "ar" else "No devices registered yet",
-                font=font_spec(lang, 11),
+                font=font_spec(lang, 12),
                 text_color=t["text_muted"],
                 anchor="e" if lang == "ar" else "w",
-            ).pack(fill="x", pady=16)
+            ).pack(fill="x", pady=18)
             return
 
         for idx, (dtype, cnt) in enumerate(sorted_items[:6]):
             color = _DONUT_PALETTE[idx % len(_DONUT_PALETTE)]
             row_f = ctk.CTkFrame(self._legend, fg_color="transparent")
-            row_f.pack(fill="x", pady=2)
+            row_f.pack(fill="x", pady=3)
 
-            swatch = ctk.CTkFrame(row_f, width=9, height=9, corner_radius=4, fg_color=color)
+            swatch = ctk.CTkFrame(row_f, width=10, height=10, corner_radius=5, fg_color=color)
             swatch.pack_propagate(False)
-            swatch.pack(side="right" if lang == "ar" else "left", padx=6, pady=4)
+            swatch.pack(side="right" if lang == "ar" else "left", padx=7, pady=5)
 
             ctk.CTkLabel(
                 row_f,
                 text=dtype,
-                font=font_spec(lang, 11, "bold", text=dtype),
+                font=font_spec(lang, 12, "bold", text=dtype),
                 text_color=t["text_primary"],
             ).pack(side="right" if lang == "ar" else "left")
 
@@ -2235,22 +2333,24 @@ class DeviceDistributionDonut(ctk.CTkFrame):
             ctk.CTkLabel(
                 row_f,
                 text=f"{cnt} ({pct}%)",
-                font=font_spec("en", 11, "bold"),
+                font=font_spec("en", 12, "bold"),
                 text_color=t["text_secondary"],
             ).pack(side="left" if lang == "ar" else "right")
 
     def _render_donut_image(self, items: List[Tuple[str, int]], total: int) -> None:
         t = self._theme
-        size = 148
+        size = 184
         try:
             from PIL import Image, ImageDraw  # type: ignore
 
-            scale = 3
-            s = size * scale
+            supersample = 8
+            hi_scale = 4
+            s = size * supersample
+            hi_s = size * hi_scale
             img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
             d = ImageDraw.Draw(img)
-            pad = 14
-            ring_w = 42
+            pad = int(round(s * 0.045))
+            ring_w = int(round(s * 0.145))
 
             if total <= 0 or not items:
                 d.ellipse((pad, pad, s - pad, s - pad), outline=t["border_subtle"], width=ring_w)
@@ -2271,15 +2371,19 @@ class DeviceDistributionDonut(ctk.CTkFrame):
                     )
                     start += sweep
 
-            # Inner subtle circle
-            inner_pad = pad + ring_w + 10
+            inner_pad = pad + ring_w + int(round(s * 0.025))
             d.ellipse((inner_pad, inner_pad, s - inner_pad, s - inner_pad), fill=t["bg_card"])
 
-            final = img.resize((size, size), Image.Resampling.LANCZOS)
-            self._chart_img = ctk.CTkImage(light_image=final, dark_image=final, size=(size, size))
-            self._img_holder.configure(image=self._chart_img, text=f"{total}" if total else "0", font=font_spec("en", 20, "bold"), text_color=t["text_primary"])
+            hi_img = img.resize((hi_s, hi_s), Image.Resampling.LANCZOS)
+            self._chart_img = ctk.CTkImage(light_image=hi_img, dark_image=hi_img, size=(size, size))
+            self._img_holder.configure(
+                image=self._chart_img,
+                text=f"{total}" if total else "0",
+                font=font_spec("en", 24, "bold"),
+                text_color=t["text_primary"],
+            )
         except Exception:
-            self._img_holder.configure(image=None, text=f"{total}", font=font_spec("en", 22, "bold"), text_color=t["text_primary"])
+            self._img_holder.configure(image=None, text=f"{total}", font=font_spec("en", 24, "bold"), text_color=t["text_primary"])
 
 
 class FleetHealthCard(ctk.CTkFrame):
@@ -2298,11 +2402,11 @@ class FleetHealthCard(ctk.CTkFrame):
         anchor = "e" if lang == "ar" else "w"
 
         hdr = ctk.CTkFrame(self, fg_color="transparent")
-        hdr.pack(fill="x", padx=18, pady=(14, 6))
+        hdr.pack(fill="x", padx=20, pady=(16, 8))
         ctk.CTkLabel(
             hdr,
             text="مؤشر جاهزية الحظيرة والصيانة" if lang == "ar" else "Fleet Readiness & Maintenance Pulse",
-            font=font_spec(lang, 14, "bold"),
+            font=font_spec(lang, 16, "bold"),
             text_color=theme["text_primary"],
             anchor=anchor,
         ).pack(side="right" if lang == "ar" else "left")
@@ -2310,22 +2414,22 @@ class FleetHealthCard(ctk.CTkFrame):
         self._readiness_lbl = ctk.CTkLabel(
             hdr,
             text="100%",
-            font=font_spec("en", 14, "bold"),
+            font=font_spec("en", 16, "bold"),
             text_color=theme["accent_success"],
         )
         self._readiness_lbl.pack(side="left" if lang == "ar" else "right")
 
         self._bar_wrap = ctk.CTkFrame(
             self,
-            height=14,
-            corner_radius=7,
+            height=16,
+            corner_radius=8,
             fg_color=theme["bg_input"],
         )
-        self._bar_wrap.pack(fill="x", padx=18, pady=(6, 12))
+        self._bar_wrap.pack(fill="x", padx=20, pady=(6, 14))
         self._bar_wrap.pack_propagate(False)
 
         self._stats_grid = ctk.CTkFrame(self, fg_color="transparent")
-        self._stats_grid.pack(fill="both", expand=True, padx=14, pady=(0, 14))
+        self._stats_grid.pack(fill="both", expand=True, padx=16, pady=(0, 16))
         self._stats_grid.grid_columnconfigure(0, weight=1)
         self._stats_grid.grid_columnconfigure(1, weight=1)
 
@@ -2340,26 +2444,26 @@ class FleetHealthCard(ctk.CTkFrame):
             tile = ctk.CTkFrame(
                 self._stats_grid,
                 fg_color=theme["bg_input"],
-                corner_radius=10,
+                corner_radius=12,
                 border_width=1,
                 border_color=theme["border_subtle"],
             )
-            tile.grid(row=idx // 2, column=idx % 2, sticky="nsew", padx=4, pady=4)
+            tile.grid(row=idx // 2, column=idx % 2, sticky="nsew", padx=5, pady=5)
             ctk.CTkLabel(
                 tile,
                 text=title_txt,
-                font=font_spec(lang, 11),
+                font=font_spec(lang, 12),
                 text_color=theme["text_secondary"],
                 anchor=anchor,
-            ).pack(fill="x", padx=10, pady=(7, 1))
+            ).pack(fill="x", padx=12, pady=(9, 2))
             val = ctk.CTkLabel(
                 tile,
                 text="0",
-                font=font_spec("en", 15, "bold"),
+                font=font_spec("en", 17, "bold"),
                 text_color=col_hex,
                 anchor=anchor,
             )
-            val.pack(fill="x", padx=10, pady=(0, 7))
+            val.pack(fill="x", padx=12, pady=(0, 9))
             self._tiles[k] = val
 
     def update_data(self, kpis: Dict[str, int], maint_logs: List[Dict[str, Any]]) -> None:
@@ -2401,7 +2505,7 @@ class FleetHealthCard(ctk.CTkFrame):
                 ratio = max(0.0, 1.0 - offset)
             if ratio <= 0:
                 continue
-            seg = ctk.CTkFrame(self._bar_wrap, fg_color=seg_col, corner_radius=0, height=14)
+            seg = ctk.CTkFrame(self._bar_wrap, fg_color=seg_col, corner_radius=0, height=16)
             rx = (1.0 - offset - ratio) if self._lang == "ar" else offset
             seg.place(relx=max(0.0, rx), rely=0.0, relwidth=ratio, relheight=1.0)
             offset += ratio
@@ -2417,7 +2521,7 @@ class PaginationBar(ctk.CTkFrame):
         lang: str,
         on_page_change: Callable[[int], None],
     ) -> None:
-        super().__init__(master, fg_color="transparent", height=46)
+        super().__init__(master, fg_color="transparent", height=52)
         self._theme = theme
         self._lang = lang
         self._on_page_change = on_page_change
@@ -2442,12 +2546,12 @@ class PaginationBar(ctk.CTkFrame):
         ctk.CTkLabel(
             self,
             text=summary_txt,
-            font=font_spec(lang, 11),
+            font=font_spec(lang, 12),
             text_color=t["text_secondary"],
-        ).pack(side="right" if lang == "ar" else "left", padx=8)
+        ).pack(side="right" if lang == "ar" else "left", padx=10)
 
         nav = ctk.CTkFrame(self, fg_color="transparent")
-        nav.pack(side="left" if lang == "ar" else "right", padx=6)
+        nav.pack(side="left" if lang == "ar" else "right", padx=8)
 
         prev_txt = "السابق" if lang == "ar" else "← Previous"
         next_txt = "التالي" if lang == "ar" else "Next →"
@@ -2455,16 +2559,16 @@ class PaginationBar(ctk.CTkFrame):
         prev_btn = ctk.CTkButton(
             nav,
             text=prev_txt,
-            width=84,
-            height=30,
-            corner_radius=8,
+            width=96,
+            height=34,
+            corner_radius=9,
             fg_color=t["bg_input"],
             hover_color=t["bg_card_hover"],
             border_width=1,
             border_color=t["border_subtle"],
             text_color=t["text_primary"] if page > 1 else t["text_muted"],
             state="normal" if page > 1 else "disabled",
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             command=lambda p=page - 1: self._on_page_change(p),
         )
         prev_btn.pack(side="left", padx=(0, 6))
@@ -2487,38 +2591,38 @@ class PaginationBar(ctk.CTkFrame):
                 ctk.CTkLabel(
                     nav,
                     text="...",
-                    font=font_spec("en", 11, "bold"),
+                    font=font_spec("en", 12, "bold"),
                     text_color=t["text_muted"],
-                    width=22,
+                    width=26,
                 ).pack(side="left", padx=2)
                 continue
             active = tok == page
             ctk.CTkButton(
                 nav,
                 text=str(tok),
-                width=30,
-                height=30,
-                corner_radius=8,
+                width=34,
+                height=34,
+                corner_radius=9,
                 fg_color=t["accent_primary"] if active else "transparent",
                 hover_color=t["accent_primary_bright"] if active else t["bg_card_hover"],
                 text_color=t["text_on_accent"] if active else t["text_secondary"],
-                font=font_spec("en", 11, "bold"),
+                font=font_spec("en", 12, "bold"),
                 command=lambda p=tok: self._on_page_change(p),
             ).pack(side="left", padx=2)
 
         next_btn = ctk.CTkButton(
             nav,
             text=next_txt,
-            width=84,
-            height=30,
-            corner_radius=8,
+            width=96,
+            height=34,
+            corner_radius=9,
             fg_color=t["bg_input"],
             hover_color=t["bg_card_hover"],
             border_width=1,
             border_color=t["border_subtle"],
             text_color=t["text_primary"] if page < total_pages else t["text_muted"],
             state="normal" if page < total_pages else "disabled",
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             command=lambda p=page + 1: self._on_page_change(p),
         )
         next_btn.pack(side="left", padx=(6, 0))
@@ -2539,7 +2643,7 @@ class DeviceQuickInspector(ctk.CTkFrame):
     ) -> None:
         super().__init__(
             master,
-            width=310,
+            width=350,
             fg_color=theme["bg_card"],
             corner_radius=14,
             border_width=1,
@@ -2565,55 +2669,55 @@ class DeviceQuickInspector(ctk.CTkFrame):
         dtype = str(asset.get("device_type") or DEFAULT_DEVICE_TYPE)
 
         top = ctk.CTkFrame(self, fg_color="transparent")
-        top.pack(fill="x", padx=16, pady=(14, 8))
+        top.pack(fill="x", padx=18, pady=(16, 10))
 
         ctk.CTkLabel(
             top,
             text="معاينة الجهاز" if lang == "ar" else "Device Inspector",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 14, "bold"),
             text_color=t["text_secondary"],
         ).pack(side="right" if lang == "ar" else "left")
 
         ctk.CTkButton(
             top,
             text="✕",
-            width=26,
-            height=26,
-            corner_radius=8,
+            width=30,
+            height=30,
+            corner_radius=9,
             fg_color=t["bg_input"],
             hover_color=t["bg_card_hover"],
             text_color=t["text_secondary"],
-            font=font_spec("en", 11, "bold"),
+            font=font_spec("en", 12, "bold"),
             command=self._on_close,
         ).pack(side="left" if lang == "ar" else "right")
 
         hero = ctk.CTkFrame(self, fg_color=t["bg_input"], corner_radius=12, border_width=1, border_color=t["border_subtle"])
-        hero.pack(fill="x", padx=14, pady=(2, 10))
+        hero.pack(fill="x", padx=16, pady=(2, 12))
 
-        icon_img = get_vector_icon(device_type_to_icon_name(dtype), t["accent_primary"], 28)
-        icon_badge = ctk.CTkFrame(hero, width=48, height=48, corner_radius=12, fg_color=t["accent_soft"])
+        icon_img = get_vector_icon(device_type_to_icon_name(dtype), t["accent_primary"], 30)
+        icon_badge = ctk.CTkFrame(hero, width=56, height=56, corner_radius=14, fg_color=t["accent_soft"])
         icon_badge.pack_propagate(False)
-        icon_badge.pack(pady=(12, 6))
+        icon_badge.pack(pady=(14, 8))
         ctk.CTkLabel(icon_badge, text="" if icon_img else "⚙", image=icon_img).place(relx=0.5, rely=0.5, anchor="center")
 
         ctk.CTkLabel(
             hero,
             text=str(asset["designation"]),
-            font=font_spec(lang, 14, "bold", text=str(asset["designation"])),
+            font=font_spec(lang, 16, "bold", text=str(asset["designation"])),
             text_color=t["text_primary"],
-            wraplength=250,
-        ).pack(padx=10)
+            wraplength=280,
+        ).pack(padx=12)
         ctk.CTkLabel(
             hero,
             text=str(asset["serial_number"]),
-            font=font_spec("en", 11, "bold"),
+            font=font_spec("en", 12, "bold"),
             text_color=t["accent_primary"],
-        ).pack(pady=(1, 6))
+        ).pack(pady=(2, 8))
 
-        StatusPillBadge(hero, str(asset["status"]), t, lang).pack(pady=(0, 12))
+        StatusPillBadge(hero, str(asset["status"]), t, lang).pack(pady=(0, 14))
 
         scroll = ctk.CTkScrollableFrame(self, fg_color="transparent")
-        scroll.pack(fill="both", expand=True, padx=12, pady=(0, 8))
+        scroll.pack(fill="both", expand=True, padx=14, pady=(0, 8))
 
         fields = [
             (tr(lang, "col_id"), f"#{asset['id']}", "en"),
@@ -2625,69 +2729,69 @@ class DeviceQuickInspector(ctk.CTkFrame):
         ]
         for lbl_txt, val_txt, script in fields:
             line = ctk.CTkFrame(scroll, fg_color="transparent")
-            line.pack(fill="x", pady=4)
+            line.pack(fill="x", pady=5)
             ctk.CTkLabel(
                 line,
                 text=lbl_txt,
-                font=font_spec(lang, 11),
+                font=font_spec(lang, 12),
                 text_color=t["text_muted"],
                 anchor=anchor,
             ).pack(fill="x")
             ctk.CTkLabel(
                 line,
                 text=str(val_txt),
-                font=font_spec(lang, 12, "bold", text=str(val_txt), force_script=script),
+                font=font_spec(lang, 13, "bold", text=str(val_txt), force_script=script),
                 text_color=t["text_primary"],
                 anchor=anchor,
-                wraplength=245,
+                wraplength=275,
             ).pack(fill="x")
-            ctk.CTkFrame(scroll, height=1, fg_color=t["border_subtle"]).pack(fill="x", pady=(2, 0))
+            ctk.CTkFrame(scroll, height=1, fg_color=t["border_subtle"]).pack(fill="x", pady=(3, 0))
 
         btns = ctk.CTkFrame(self, fg_color="transparent")
-        btns.pack(fill="x", padx=14, pady=(4, 14))
+        btns.pack(fill="x", padx=16, pady=(6, 16))
 
         ctk.CTkButton(
             btns,
             text="سجل الجهاز الكامل" if lang == "ar" else "Full Device History",
-            image=get_vector_icon("history", "#FFFFFF", 15),
+            image=get_vector_icon("history", "#FFFFFF", 16),
             compound="right" if lang == "ar" else "left",
-            height=34,
-            corner_radius=9,
+            height=40,
+            corner_radius=10,
             fg_color=t["accent_primary"],
             hover_color=t["accent_primary_bright"],
             text_color="#FFFFFF",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=lambda aid=self._asset_id: self._on_history(aid),
-        ).pack(fill="x", pady=(0, 6))
+        ).pack(fill="x", pady=(0, 8))
 
         sub_row = ctk.CTkFrame(btns, fg_color="transparent")
         sub_row.pack(fill="x")
         ctk.CTkButton(
             sub_row,
             text=tr(lang, "btn_edit_asset"),
-            image=get_vector_icon("edit", t["text_primary"], 14),
+            image=get_vector_icon("edit", t["text_primary"], 15),
             compound="right" if lang == "ar" else "left",
-            height=32,
-            corner_radius=8,
+            height=36,
+            corner_radius=9,
             fg_color=t["bg_input"],
             hover_color=t["bg_card_hover"],
             border_width=1,
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             command=lambda aid=self._asset_id: self._on_edit(aid),
-        ).pack(side="right" if lang == "ar" else "left", fill="x", expand=True, padx=2)
+        ).pack(side="right" if lang == "ar" else "left", fill="x", expand=True, padx=3)
 
         ctk.CTkButton(
             sub_row,
             text=tr(lang, "btn_delete_asset"),
-            image=get_vector_icon("trash", "#FFFFFF", 14),
+            image=get_vector_icon("trash", "#FFFFFF", 15),
             compound="right" if lang == "ar" else "left",
-            height=32,
-            corner_radius=8,
+            height=36,
+            corner_radius=9,
             fg_color=t["accent_danger"],
             text_color="#FFFFFF",
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             command=lambda aid=self._asset_id: self._on_delete(aid),
-        ).pack(side="left" if lang == "ar" else "right", fill="x", expand=True, padx=2)
+        ).pack(side="left" if lang == "ar" else "right", fill="x", expand=True, padx=3)
 

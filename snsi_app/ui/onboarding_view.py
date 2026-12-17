@@ -86,19 +86,19 @@ class OnboardingWizardView(ctk.CTkFrame):
         ctk.CTkLabel(
             center,
             text=f"{APP_NAME}  {APP_VERSION}",
-            font=font_spec("en", 24, "bold"),
+            font=font_spec("en", 26, "bold"),
             text_color=t["text_primary"],
-        ).pack(pady=(0, 2))
+        ).pack(pady=(0, 3))
         ctk.CTkLabel(
             center,
             text=APP_SUBTITLE_AR if lang == "ar" else APP_SUBTITLE_EN,
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             text_color=t["text_secondary"],
-        ).pack(pady=(0, 14))
+        ).pack(pady=(0, 16))
 
         card = ctk.CTkFrame(
             center,
-            width=580,
+            width=640,
             corner_radius=18,
             fg_color=t["bg_card"],
             border_width=1,
@@ -107,30 +107,30 @@ class OnboardingWizardView(ctk.CTkFrame):
         card.pack(padx=16, pady=4)
 
         prog_row = ctk.CTkFrame(card, fg_color="transparent")
-        prog_row.pack(fill="x", padx=26, pady=(18, 6))
+        prog_row.pack(fill="x", padx=28, pady=(20, 6))
         step_txt = f"الخطوة {self._step} من 4" if lang == "ar" else f"Step {self._step} of 4"
         ctk.CTkLabel(
             prog_row,
             text=step_txt,
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             text_color=t["text_secondary"],
         ).pack(side="right" if lang == "ar" else "left")
         ctk.CTkLabel(
             prog_row,
             text=f"{self._step * 25}%",
-            font=font_spec("en", 12, "bold"),
+            font=font_spec("en", 13, "bold"),
             text_color=t["accent_primary"],
         ).pack(side="left" if lang == "ar" else "right")
 
         step_bar = ctk.CTkProgressBar(
             card,
-            height=7,
+            height=8,
             corner_radius=4,
             fg_color=t["bg_input"],
             progress_color=t["accent_primary"],
         )
         step_bar.set(self._step / 4.0)
-        step_bar.pack(fill="x", padx=26, pady=(0, 14))
+        step_bar.pack(fill="x", padx=28, pady=(0, 16))
 
         if self._step == 1:
             self._build_step1_account(card, t, lang, anchor, justify)
@@ -152,17 +152,17 @@ class OnboardingWizardView(ctk.CTkFrame):
         ctk.CTkLabel(
             card,
             text=tr(lang, "onb_step1_title"),
-            font=font_spec(lang, 18, "bold"),
+            font=font_spec(lang, 20, "bold"),
             text_color=t["text_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=26)
+        ).pack(fill="x", padx=28)
         ctk.CTkLabel(
             card,
             text=tr(lang, "onb_step1_sub"),
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             text_color=t["text_secondary"],
             anchor=anchor,
-        ).pack(fill="x", padx=26, pady=(2, 10))
+        ).pack(fill="x", padx=28, pady=(3, 12))
 
         av_box = ctk.CTkFrame(
             card,
@@ -179,37 +179,37 @@ class OnboardingWizardView(ctk.CTkFrame):
             last_name=self._last_name or "N",
             username=self._username,
             avatar_data=self._avatar_data,
-            size=56,
+            size=64,
             bg_color=t["bg_input"],
             border_color=t["accent_primary"],
         )
-        self._avatar_preview.pack(side="right" if lang == "ar" else "left", padx=12, pady=10)
+        self._avatar_preview.pack(side="right" if lang == "ar" else "left", padx=14, pady=12)
 
         av_ctrl = ctk.CTkFrame(av_box, fg_color="transparent")
-        av_ctrl.pack(side="left" if lang == "ar" else "right", fill="both", expand=True, padx=10, pady=8)
+        av_ctrl.pack(side="left" if lang == "ar" else "right", fill="both", expand=True, padx=10, pady=10)
 
         btn_row = ctk.CTkFrame(av_ctrl, fg_color="transparent")
-        btn_row.pack(fill="x", pady=(0, 6))
+        btn_row.pack(fill="x", pady=(0, 8))
         ctk.CTkButton(
             btn_row,
             text=tr(lang, "btn_upload_photo"),
-            height=28,
+            height=34,
             fg_color=t["accent_primary"],
             hover_color=t["accent_primary_bright"],
             text_color=t["text_on_accent"],
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             command=self._pick_photo,
-        ).pack(side="right" if lang == "ar" else "left", padx=3)
+        ).pack(side="right" if lang == "ar" else "left", padx=4)
 
         ctk.CTkButton(
             btn_row,
             text=tr(lang, "btn_clear_photo"),
-            height=28,
+            height=34,
             fg_color=t["bg_card"],
             text_color=t["text_secondary"],
-            font=font_spec(lang, 11),
+            font=font_spec(lang, 12),
             command=lambda: self._select_avatar("preset:sapphire"),
-        ).pack(side="right" if lang == "ar" else "left", padx=3)
+        ).pack(side="right" if lang == "ar" else "left", padx=4)
 
         swatches = ctk.CTkFrame(av_ctrl, fg_color="transparent")
         swatches.pack(fill="x")
@@ -217,16 +217,16 @@ class OnboardingWizardView(ctk.CTkFrame):
             ctk.CTkButton(
                 swatches,
                 text="",
-                width=22,
-                height=22,
-                corner_radius=11,
+                width=26,
+                height=26,
+                corner_radius=13,
                 fg_color=top_hex,
                 hover_color=top_hex,
                 command=lambda k=key: self._select_avatar(k),
-            ).pack(side="right" if lang == "ar" else "left", padx=3)
+            ).pack(side="right" if lang == "ar" else "left", padx=4)
 
         names_row = ctk.CTkFrame(card, fg_color="transparent")
-        names_row.pack(fill="x", padx=26, pady=(2, 2))
+        names_row.pack(fill="x", padx=28, pady=(4, 4))
         names_row.grid_columnconfigure(0, weight=1)
         names_row.grid_columnconfigure(1, weight=1)
 
@@ -238,19 +238,19 @@ class OnboardingWizardView(ctk.CTkFrame):
         ctk.CTkLabel(
             fn_wrap,
             text=f"{tr(lang, 'onb_first_name')} *",
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             text_color=t["text_secondary"],
             anchor=anchor,
-        ).pack(fill="x", pady=(2, 2))
+        ).pack(fill="x", pady=(2, 3))
         self._fn_entry = ctk.CTkEntry(
             fn_wrap,
-            height=34,
-            corner_radius=9,
+            height=40,
+            corner_radius=10,
             fg_color=t["bg_input"],
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
             justify=justify,
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
         )
         if self._first_name:
             self._fn_entry.insert(0, self._first_name)
@@ -261,19 +261,19 @@ class OnboardingWizardView(ctk.CTkFrame):
         ctk.CTkLabel(
             ln_wrap,
             text=f"{tr(lang, 'onb_last_name')} *",
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             text_color=t["text_secondary"],
             anchor=anchor,
-        ).pack(fill="x", pady=(2, 2))
+        ).pack(fill="x", pady=(2, 3))
         self._ln_entry = ctk.CTkEntry(
             ln_wrap,
-            height=34,
-            corner_radius=9,
+            height=40,
+            corner_radius=10,
             fg_color=t["bg_input"],
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
             justify=justify,
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
         )
         if self._last_name:
             self._ln_entry.insert(0, self._last_name)
@@ -283,24 +283,24 @@ class OnboardingWizardView(ctk.CTkFrame):
             ctk.CTkLabel(
                 card,
                 text=label_text,
-                font=font_spec(lang, 11, "bold"),
+                font=font_spec(lang, 12, "bold"),
                 text_color=t["text_secondary"],
                 anchor=anchor,
-            ).pack(fill="x", padx=26, pady=(6, 2))
+            ).pack(fill="x", padx=28, pady=(8, 3))
             entry = ctk.CTkEntry(
                 card,
-                height=34,
-                corner_radius=9,
+                height=40,
+                corner_radius=10,
                 fg_color=t["bg_input"],
                 border_color=t["border_subtle"],
                 text_color=t["text_primary"],
                 justify=justify if not is_pw else "left",
                 show="*" if (is_pw and not self._show_pw) else "",
-                font=font_spec(lang, 12, force_script=script),
+                font=font_spec(lang, 13, force_script=script),
             )
             if initial:
                 entry.insert(0, initial)
-            entry.pack(fill="x", padx=26, pady=(0, 2))
+            entry.pack(fill="x", padx=28, pady=(0, 3))
             return entry
 
         self._un_entry = add_field(f"{tr(lang, 'onb_username')} *", self._username, script="en")
@@ -312,47 +312,47 @@ class OnboardingWizardView(ctk.CTkFrame):
             card,
             text="إظهار كلمة السر" if lang == "ar" else "Show password",
             variable=self._show_pw_var,
-            font=font_spec(lang, 11),
+            font=font_spec(lang, 12),
             text_color=t["text_secondary"],
             fg_color=t["accent_primary"],
             command=self._toggle_pw_visibility,
-        ).pack(anchor=anchor, padx=26, pady=(4, 2))
+        ).pack(anchor=anchor, padx=28, pady=(6, 3))
 
         self._err_label = ctk.CTkLabel(
             card,
             text="",
-            font=font_spec(lang, 11, "bold"),
+            font=font_spec(lang, 12, "bold"),
             text_color=t["accent_danger"],
             anchor=anchor,
         )
-        self._err_label.pack(fill="x", padx=26, pady=(2, 4))
+        self._err_label.pack(fill="x", padx=28, pady=(3, 5))
 
         actions = ctk.CTkFrame(card, fg_color="transparent")
-        actions.pack(fill="x", padx=26, pady=(4, 20))
+        actions.pack(fill="x", padx=28, pady=(6, 22))
         if self._can_cancel and self._on_cancel:
             ctk.CTkButton(
                 actions,
                 text=tr(lang, "btn_cancel"),
-                width=120,
-                height=40,
+                width=130,
+                height=44,
                 corner_radius=10,
                 fg_color="transparent",
                 border_width=1,
                 border_color=t["border_subtle"],
                 text_color=t["text_secondary"],
-                font=font_spec(lang, 12),
+                font=font_spec(lang, 13),
                 command=self._on_cancel,
             ).pack(side="right" if lang == "ar" else "left", padx=(6 if lang == "en" else 0, 6 if lang == "ar" else 0))
 
         ctk.CTkButton(
             actions,
             text=tr(lang, "onb_next"),
-            height=40,
+            height=44,
             corner_radius=10,
             fg_color=t["accent_primary"],
             hover_color=t["accent_primary_bright"],
             text_color=t["text_on_accent"],
-            font=font_spec(lang, 13, "bold"),
+            font=font_spec(lang, 14, "bold"),
             command=self._submit_step1,
         ).pack(side="left" if lang == "ar" else "right", fill="x", expand=True)
 
@@ -431,17 +431,17 @@ class OnboardingWizardView(ctk.CTkFrame):
         ctk.CTkLabel(
             card,
             text=tr(lang, "onb_step2_title"),
-            font=font_spec(lang, 18, "bold"),
+            font=font_spec(lang, 20, "bold"),
             text_color=t["text_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=26)
+        ).pack(fill="x", padx=28)
         ctk.CTkLabel(
             card,
             text=tr(lang, "onb_step2_sub"),
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             text_color=t["text_secondary"],
             anchor=anchor,
-        ).pack(fill="x", padx=26, pady=(2, 18))
+        ).pack(fill="x", padx=28, pady=(3, 18))
 
         def pick_lang(code: str) -> None:
             self._lang = code
@@ -455,8 +455,8 @@ class OnboardingWizardView(ctk.CTkFrame):
             btn = ctk.CTkButton(
                 card,
                 text=f"{title_txt}\n{sub_txt}",
-                width=460,
-                height=72,
+                width=500,
+                height=80,
                 corner_radius=12,
                 anchor=anchor,
                 fg_color=t["accent_soft"] if selected else t["bg_input"],
@@ -464,36 +464,36 @@ class OnboardingWizardView(ctk.CTkFrame):
                 border_width=2 if selected else 1,
                 border_color=t["accent_primary"] if selected else t["border_subtle"],
                 text_color=t["text_primary"],
-                font=font_spec(code, 13, "bold" if selected else "normal"),
+                font=font_spec(code, 14, "bold" if selected else "normal"),
                 command=lambda c=code: pick_lang(c),
             )
-            btn.pack(fill="x", padx=26, pady=6)
+            btn.pack(fill="x", padx=28, pady=7)
 
         nav_row = ctk.CTkFrame(card, fg_color="transparent")
-        nav_row.pack(fill="x", padx=26, pady=(18, 24))
+        nav_row.pack(fill="x", padx=28, pady=(18, 24))
         ctk.CTkButton(
             nav_row,
             text=tr(lang, "onb_back"),
-            width=120,
-            height=40,
+            width=130,
+            height=44,
             corner_radius=10,
             fg_color="transparent",
             border_width=1,
             border_color=t["border_subtle"],
             text_color=t["text_secondary"],
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             command=lambda: self._go_step(1),
         ).pack(side="left" if lang == "en" else "right")
         ctk.CTkButton(
             nav_row,
             text=tr(lang, "onb_next"),
-            width=220,
-            height=40,
+            width=240,
+            height=44,
             corner_radius=10,
             fg_color=t["accent_primary"],
             hover_color=t["accent_primary_bright"],
             text_color=t["text_on_accent"],
-            font=font_spec(lang, 13, "bold"),
+            font=font_spec(lang, 14, "bold"),
             command=lambda: self._go_step(3),
         ).pack(side="right" if lang == "en" else "left")
 
@@ -501,17 +501,17 @@ class OnboardingWizardView(ctk.CTkFrame):
         ctk.CTkLabel(
             card,
             text=tr(lang, "onb_step3_title"),
-            font=font_spec(lang, 18, "bold"),
+            font=font_spec(lang, 20, "bold"),
             text_color=t["text_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=26)
+        ).pack(fill="x", padx=28)
         ctk.CTkLabel(
             card,
             text=tr(lang, "onb_step3_sub"),
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             text_color=t["text_secondary"],
             anchor=anchor,
-        ).pack(fill="x", padx=26, pady=(2, 18))
+        ).pack(fill="x", padx=28, pady=(3, 18))
 
         def pick_theme(mode: str) -> None:
             self._theme_name = mode
@@ -527,8 +527,8 @@ class OnboardingWizardView(ctk.CTkFrame):
             ctk.CTkButton(
                 card,
                 text=f"{title_txt}\n{sub_txt}",
-                width=460,
-                height=72,
+                width=500,
+                height=80,
                 corner_radius=12,
                 anchor=anchor,
                 fg_color=t["accent_soft"] if selected else t["bg_input"],
@@ -536,35 +536,35 @@ class OnboardingWizardView(ctk.CTkFrame):
                 border_width=2 if selected else 1,
                 border_color=t["accent_primary"] if selected else t["border_subtle"],
                 text_color=t["text_primary"],
-                font=font_spec(lang, 13, "bold" if selected else "normal"),
+                font=font_spec(lang, 14, "bold" if selected else "normal"),
                 command=lambda m=mode: pick_theme(m),
-            ).pack(fill="x", padx=26, pady=6)
+            ).pack(fill="x", padx=28, pady=7)
 
         nav_row = ctk.CTkFrame(card, fg_color="transparent")
-        nav_row.pack(fill="x", padx=26, pady=(18, 24))
+        nav_row.pack(fill="x", padx=28, pady=(18, 24))
         ctk.CTkButton(
             nav_row,
             text=tr(lang, "onb_back"),
-            width=120,
-            height=40,
+            width=130,
+            height=44,
             corner_radius=10,
             fg_color="transparent",
             border_width=1,
             border_color=t["border_subtle"],
             text_color=t["text_secondary"],
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             command=lambda: self._go_step(2),
         ).pack(side="left" if lang == "en" else "right")
         ctk.CTkButton(
             nav_row,
             text=tr(lang, "onb_finish"),
-            width=240,
-            height=40,
+            width=260,
+            height=44,
             corner_radius=10,
             fg_color=t["accent_primary"],
             hover_color=t["accent_primary_bright"],
             text_color=t["text_on_accent"],
-            font=font_spec(lang, 13, "bold"),
+            font=font_spec(lang, 14, "bold"),
             command=lambda: self._go_step(4),
         ).pack(side="right" if lang == "en" else "left")
 
@@ -575,42 +575,42 @@ class OnboardingWizardView(ctk.CTkFrame):
             last_name=self._last_name,
             username=self._username,
             avatar_data=self._avatar_data,
-            size=68,
+            size=76,
             bg_color=t["bg_card"],
             border_color=t["accent_primary"],
-        ).pack(pady=(6, 8))
+        ).pack(pady=(8, 10))
 
         ctk.CTkLabel(
             card,
             text=tr(lang, "onb_step4_title"),
-            font=font_spec(lang, 18, "bold"),
+            font=font_spec(lang, 20, "bold"),
             text_color=t["text_primary"],
-        ).pack(padx=26, pady=(4, 4))
+        ).pack(padx=28, pady=(4, 4))
         ctk.CTkLabel(
             card,
             text=f"{self._first_name} {self._last_name}  •  @{self._username}",
-            font=font_spec(lang, 12, "bold", text=self._first_name),
+            font=font_spec(lang, 13, "bold", text=self._first_name),
             text_color=t["accent_primary"],
-        ).pack(padx=26, pady=(0, 16))
+        ).pack(padx=28, pady=(0, 18))
 
         self._loading_bar = ctk.CTkProgressBar(
             card,
-            width=420,
-            height=10,
+            width=460,
+            height=11,
             corner_radius=5,
             fg_color=t["bg_input"],
             progress_color=t["accent_primary"],
         )
         self._loading_bar.set(0.15)
-        self._loading_bar.pack(fill="x", padx=26, pady=(4, 10))
+        self._loading_bar.pack(fill="x", padx=28, pady=(4, 12))
 
         self._stage_lbl = ctk.CTkLabel(
             card,
             text=tr(lang, "onb_step4_sub"),
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
             text_color=t["text_secondary"],
         )
-        self._stage_lbl.pack(padx=26, pady=(0, 26))
+        self._stage_lbl.pack(padx=28, pady=(0, 28))
 
         self._breathing.schedule_once(380, lambda: self._advance_loading(0.45, "حفظ الصورة والملف الشخصي..." if lang == "ar" else "Saving profile & avatar..."))
         self._breathing.schedule_once(820, lambda: self._advance_loading(0.80, "إنشاء مساحة بيانات مستقلة للحساب..." if lang == "ar" else "Provisioning isolated workspace..."))

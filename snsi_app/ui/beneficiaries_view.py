@@ -66,7 +66,7 @@ class BeneficiariesView(ctk.CTkFrame):
         ctk.CTkLabel(
             self._title_wrap,
             text=tr(lang, "nav_beneficiaries"),
-            font=font_spec(lang, 22, "bold"),
+            font=font_spec(lang, 24, "bold"),
             text_color=t["text_primary"],
             anchor=anchor,
         ).pack(side="right" if lang == "ar" else "left")
@@ -74,12 +74,12 @@ class BeneficiariesView(ctk.CTkFrame):
         self._count_pill = ctk.CTkLabel(
             self._title_wrap,
             text="0",
-            font=font_spec("en", 12, "bold"),
+            font=font_spec("en", 13, "bold"),
             text_color=t["accent_primary"],
             fg_color=t["accent_soft"],
-            corner_radius=8,
-            width=42,
-            height=24,
+            corner_radius=9,
+            width=48,
+            height=28,
         )
         self._count_pill.pack(side="right" if lang == "ar" else "left", padx=10)
 
@@ -89,43 +89,43 @@ class BeneficiariesView(ctk.CTkFrame):
         ctk.CTkButton(
             self._btn_box,
             text=tr(lang, "btn_add_beneficiary"),
-            image=get_vector_icon("plus", t["text_on_accent"], 14),
+            image=get_vector_icon("plus", t["text_on_accent"], 16),
             compound="right" if lang == "ar" else "left",
-            height=36,
-            corner_radius=9,
+            height=40,
+            corner_radius=10,
             fg_color=t["accent_primary"],
             hover_color=t["accent_primary_bright"],
             text_color=t["text_on_accent"],
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=self._add_beneficiary,
         ).pack(side="left", padx=4)
 
         ctk.CTkButton(
             self._btn_box,
             text=tr(lang, "btn_edit_asset"),
-            image=get_vector_icon("edit", t["text_primary"], 14),
+            image=get_vector_icon("edit", t["text_primary"], 16),
             compound="right" if lang == "ar" else "left",
-            height=36,
-            corner_radius=9,
+            height=40,
+            corner_radius=10,
             fg_color=t["bg_card"],
             hover_color=t["bg_card_hover"],
             border_width=1,
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=self._edit_selected,
         ).pack(side="left", padx=4)
 
         ctk.CTkButton(
             self._btn_box,
             text=tr(lang, "btn_delete_asset"),
-            image=get_vector_icon("trash", "#FFFFFF", 14),
+            image=get_vector_icon("trash", "#FFFFFF", 16),
             compound="right" if lang == "ar" else "left",
-            height=36,
-            corner_radius=9,
+            height=40,
+            corner_radius=10,
             fg_color=t["accent_danger"],
             text_color="#FFFFFF",
-            font=font_spec(lang, 12, "bold"),
+            font=font_spec(lang, 13, "bold"),
             command=self._delete_selected,
         ).pack(side="left", padx=4)
 
@@ -142,14 +142,14 @@ class BeneficiariesView(ctk.CTkFrame):
         search_card.pack(fill="x", padx=24, pady=(0, 12))
 
         search_inner = ctk.CTkFrame(search_card, fg_color="transparent")
-        search_inner.pack(fill="x", padx=14, pady=10)
+        search_inner.pack(fill="x", padx=16, pady=12)
 
         ctk.CTkLabel(
             search_inner,
             text="",
-            image=get_vector_icon("search", t["text_secondary"], 16),
-            width=24,
-        ).pack(side="right" if lang == "ar" else "left", padx=(0, 6) if lang == "en" else (6, 0))
+            image=get_vector_icon("search", t["text_secondary"], 18),
+            width=26,
+        ).pack(side="right" if lang == "ar" else "left", padx=(0, 8) if lang == "en" else (8, 0))
 
         self._search_var = ctk.StringVar()
         self._search_var.trace_add("write", lambda *_: self._on_search())
@@ -158,12 +158,12 @@ class BeneficiariesView(ctk.CTkFrame):
             search_inner,
             textvariable=self._search_var,
             placeholder_text="بحث باسم المستفيد أو القسم..." if lang == "ar" else "Search by beneficiary or department...",
-            height=36,
+            height=42,
             fg_color=t["bg_input"],
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
             justify="right" if lang == "ar" else "left",
-            font=font_spec(lang, 12),
+            font=font_spec(lang, 13),
         ).pack(side="right" if lang == "ar" else "left", fill="x", expand=True)
 
         # SaaS Beneficiaries List Card
@@ -176,8 +176,8 @@ class BeneficiariesView(ctk.CTkFrame):
         )
         table_card.pack(fill="both", expand=True, padx=24, pady=(0, 20))
 
-        col_bar = ctk.CTkFrame(table_card, fg_color=t["bg_input"], corner_radius=8, height=34)
-        col_bar.pack(fill="x", padx=14, pady=(12, 4))
+        col_bar = ctk.CTkFrame(table_card, fg_color=t["bg_input"], corner_radius=9, height=38)
+        col_bar.pack(fill="x", padx=14, pady=(14, 4))
         col_bar.pack_propagate(False)
 
         col_specs = [
@@ -197,10 +197,10 @@ class BeneficiariesView(ctk.CTkFrame):
             ctk.CTkLabel(
                 col_bar,
                 text=ctitle,
-                font=font_spec(lang, 11, "bold"),
+                font=font_spec(lang, 12, "bold"),
                 text_color=t["text_secondary"],
                 anchor=anchor if ckey in ("name", "notes") else "center",
-            ).grid(row=0, column=idx, sticky="ew", padx=8, pady=6)
+            ).grid(row=0, column=idx, sticky="ew", padx=8, pady=7)
 
         self._scroll_area = ctk.CTkScrollableFrame(table_card, fg_color="transparent")
         self._scroll_area.pack(fill="both", expand=True, padx=12, pady=(0, 4))
@@ -302,10 +302,10 @@ class BeneficiariesView(ctk.CTkFrame):
         row_box = ctk.CTkFrame(
             self._scroll_area,
             fg_color=t["accent_soft"] if selected else "transparent",
-            corner_radius=10,
+            corner_radius=11,
             border_width=1 if selected else 0,
             border_color=t["accent_primary"] if selected else t["border_subtle"],
-            height=58,
+            height=66,
         )
         row_box.pack(fill="x", pady=1)
         row_box.pack_propagate(False)
@@ -328,13 +328,13 @@ class BeneficiariesView(ctk.CTkFrame):
         for c_i, (ckey, _ctitle, wt) in enumerate(self._col_specs):
             row_box.grid_columnconfigure(c_i, weight=wt)
             cell = ctk.CTkFrame(row_box, fg_color="transparent")
-            cell.grid(row=0, column=c_i, sticky="nsew", padx=6, pady=5)
+            cell.grid(row=0, column=c_i, sticky="nsew", padx=6, pady=6)
 
             if ckey == "id":
                 ctk.CTkLabel(
                     cell,
                     text=f"#{bid}",
-                    font=font_spec("en", 11, "bold"),
+                    font=font_spec("en", 12, "bold"),
                     text_color=t["accent_primary"] if selected else t["text_muted"],
                 ).pack(expand=True)
             elif ckey == "name":
@@ -347,24 +347,24 @@ class BeneficiariesView(ctk.CTkFrame):
                     last_name=parts[1] if len(parts) > 1 else "",
                     username=name_str,
                     avatar_data=preset,
-                    size=34,
+                    size=38,
                     bg_color=t["bg_card"],
                     border_color=t["accent_primary"] if selected else t["border_subtle"],
-                ).pack(side="right" if lang == "ar" else "left", padx=(0, 8) if lang == "en" else (8, 0), pady=4)
+                ).pack(side="right" if lang == "ar" else "left", padx=(0, 9) if lang == "en" else (9, 0), pady=4)
 
                 txt_col = ctk.CTkFrame(cell, fg_color="transparent")
                 txt_col.pack(side="right" if lang == "ar" else "left", fill="x", expand=True)
                 ctk.CTkLabel(
                     txt_col,
                     text=name_str,
-                    font=font_spec(lang, 12, "bold", text=name_str),
+                    font=font_spec(lang, 13, "bold", text=name_str),
                     text_color=t["text_primary"],
                     anchor=anchor,
                 ).pack(fill="x")
                 ctk.CTkLabel(
                     txt_col,
                     text=dept_str,
-                    font=font_spec(lang, 10, text=dept_str),
+                    font=font_spec(lang, 11, text=dept_str),
                     text_color=t["text_secondary"],
                     anchor=anchor,
                 ).pack(fill="x")
@@ -373,7 +373,7 @@ class BeneficiariesView(ctk.CTkFrame):
                 ctk.CTkLabel(
                     cell,
                     text=ph,
-                    font=font_spec("en", 11),
+                    font=font_spec("en", 12),
                     text_color=t["text_primary"] if ph != "—" else t["text_muted"],
                 ).pack(expand=True)
             elif ckey == "notes":
@@ -381,7 +381,7 @@ class BeneficiariesView(ctk.CTkFrame):
                 ctk.CTkLabel(
                     cell,
                     text=notes,
-                    font=font_spec(lang, 11, text=notes),
+                    font=font_spec(lang, 12, text=notes),
                     text_color=t["text_secondary"] if notes != "—" else t["text_muted"],
                     anchor=anchor,
                 ).pack(fill="x", expand=True)
@@ -390,12 +390,12 @@ class BeneficiariesView(ctk.CTkFrame):
                 ctk.CTkLabel(
                     cell,
                     text=str(cnt),
-                    font=font_spec("en", 11, "bold"),
+                    font=font_spec("en", 12, "bold"),
                     fg_color=t["accent_soft"] if cnt > 0 else t["bg_input"],
                     text_color=t["accent_primary"] if cnt > 0 else t["text_muted"],
-                    corner_radius=10,
-                    width=36,
-                    height=24,
+                    corner_radius=11,
+                    width=42,
+                    height=28,
                 ).pack(expand=True)
             elif ckey == "actions":
                 act = ctk.CTkFrame(cell, fg_color="transparent")
@@ -403,25 +403,25 @@ class BeneficiariesView(ctk.CTkFrame):
                 ctk.CTkButton(
                     act,
                     text="",
-                    image=get_vector_icon("edit", t["text_primary"], 13),
-                    width=26,
-                    height=26,
-                    corner_radius=7,
+                    image=get_vector_icon("edit", t["text_primary"], 15),
+                    width=32,
+                    height=32,
+                    corner_radius=8,
                     fg_color=t["bg_input"],
                     hover_color=t["bg_card_hover"],
                     command=lambda b=bid: self._edit_by_id(b),
-                ).pack(side="left", padx=2)
+                ).pack(side="left", padx=3)
                 ctk.CTkButton(
                     act,
                     text="",
-                    image=get_vector_icon("trash", t["accent_danger"], 13),
-                    width=26,
-                    height=26,
-                    corner_radius=7,
+                    image=get_vector_icon("trash", t["accent_danger"], 15),
+                    width=32,
+                    height=32,
+                    corner_radius=8,
                     fg_color=t["bg_input"],
                     hover_color=t["badge_retired_bg"],
                     command=lambda b=bid: self._delete_by_id(b),
-                ).pack(side="left", padx=2)
+                ).pack(side="left", padx=3)
 
             if ckey != "actions":
                 cell.bind("<Button-1>", on_click)
