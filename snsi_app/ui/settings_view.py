@@ -21,6 +21,7 @@ from ..config import (
     tr,
 )
 from ..database import MAX_ACCOUNTS, DatabaseManager
+from .icons import get_vector_icon
 from .widgets import AvatarBadge, BreathingCard, BreathingStatusDot, ChangePasswordDialog, EditProfileDialog
 
 
@@ -145,6 +146,8 @@ class SettingsView(ctk.CTkScrollableFrame):
             ctk.CTkButton(
                 btn_bar,
                 text=tr(lang, "btn_edit_profile"),
+                image=get_vector_icon("edit", t["text_on_accent"], 14),
+                compound="right" if lang == "ar" else "left",
                 height=34,
                 corner_radius=9,
                 fg_color=t["accent_primary"],
@@ -157,6 +160,8 @@ class SettingsView(ctk.CTkScrollableFrame):
             ctk.CTkButton(
                 btn_bar,
                 text=tr(lang, "btn_change_password"),
+                image=get_vector_icon("lock", t["text_primary"], 14),
+                compound="right" if lang == "ar" else "left",
                 height=34,
                 corner_radius=9,
                 fg_color=t["bg_input"],
@@ -170,7 +175,9 @@ class SettingsView(ctk.CTkScrollableFrame):
 
             ctk.CTkButton(
                 btn_bar,
-                text=f"🔒  {tr(lang, 'btn_switch_account')}",
+                text=tr(lang, "btn_switch_account"),
+                image=get_vector_icon("shield", t["text_primary"], 14),
+                compound="right" if lang == "ar" else "left",
                 height=34,
                 corner_radius=9,
                 fg_color=t["bg_input"],
@@ -185,7 +192,9 @@ class SettingsView(ctk.CTkScrollableFrame):
             if len(all_accounts) < MAX_ACCOUNTS:
                 ctk.CTkButton(
                     btn_bar,
-                    text=f"+ {tr(lang, 'btn_new_account')}",
+                    text=tr(lang, "btn_new_account"),
+                    image=get_vector_icon("plus", "#FFFFFF", 14),
+                    compound="right" if lang == "ar" else "left",
                     height=34,
                     corner_radius=9,
                     fg_color=t["accent_secondary"],
@@ -304,7 +313,9 @@ class SettingsView(ctk.CTkScrollableFrame):
 
         ctk.CTkButton(
             fs_row,
-            text=f"⛶  {tr(lang, 'btn_exit_fullscreen') if self._is_fullscreen else tr(lang, 'btn_fullscreen')}",
+            text=tr(lang, "btn_exit_fullscreen") if self._is_fullscreen else tr(lang, "btn_fullscreen"),
+            image=get_vector_icon("fullscreen", t["accent_primary"], 14),
+            compound="right" if lang == "ar" else "left",
             height=34,
             width=180,
             corner_radius=9,
@@ -429,6 +440,8 @@ class SettingsView(ctk.CTkScrollableFrame):
         ctk.CTkButton(
             db_card,
             text=tr(lang, "btn_backup_db"),
+            image=get_vector_icon("download", t["text_on_accent"], 15),
+            compound="right" if lang == "ar" else "left",
             height=38,
             corner_radius=9,
             fg_color=t["accent_primary"],

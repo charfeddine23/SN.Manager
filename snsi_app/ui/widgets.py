@@ -17,14 +17,20 @@ from ..config import (
     ASSET_STATUSES,
     DEFAULT_DEVICE_TYPE,
     DEVICE_TYPES,
+    MAINTENANCE_STATUS_DONE,
+    MAINTENANCE_STATUS_OPEN,
+    STATUS_ASSIGNED,
     STATUS_IN_STOCK,
     STATUS_LABELS,
+    STATUS_MAINTENANCE,
+    STATUS_RETIRED,
     font_spec,
     format_status_display,
     get_ui_font,
     tr,
 )
 from ..importers_exporters import DuplicatePolicy, ImportSummary
+from .icons import device_type_to_icon_name, get_vector_icon
 
 
 def apply_treeview_theme(
@@ -2070,3 +2076,618 @@ class EditProfileDialog(_BaseModal):
             return
         self._on_submit(fn, ln, role, self._avatar_data)
         self.destroy()
+
+
+def resolve_status_colors(status: str, theme: Dict[str, str]) -> Tuple[str, str, str]:
+    """Return (pill_bg, pill_fg, dot_hex) matching the Reference SaaS UI."""
+    if status in (STATUS_IN_STOCK, MAINTENANCE_STATUS_DONE):
+        return (theme["badge_stock_bg"], theme["badge_stock_fg"], theme["accent_success"])
+    if status == STATUS_ASSIGNED:
+        return (theme["badge_assigned_bg"], theme["badge_assigned_fg"], theme["accent_primary"])
+    if status in (STATUS_MAINTENANCE, MAINTENANCE_STATUS_OPEN):
+        return (theme["badge_maint_bg"], theme["badge_maint_fg"], theme["accent_amber"])
+    if status == STATUS_RETIRED:
+        return (theme["badge_retired_bg"], theme["badge_retired_fg"], theme["accent_danger"])
+    return (theme["bg_input"], theme["text_secondary"], theme["text_muted"])
+
+
+class StatusPillBadge(ctk.CTkFrame):
+    """Crisp Reference SaaS status pill with glowing 6px colored dot and localized text."""
+
+    def __init__(
+        self,
+        master: Any,
+        status: str,
+        theme: Dict[str, str],
+        lang: str,
+        compact: bool = True,
+    ) -> None:
+        bg, fg, dot_hex = resolve_status_colors(status, theme)
+        super().__init__(
+            master,
+            fg_color=bg,
+            corner_radius=12,
+            height=24 if compact else 28,
+        )
+        dot = ctk.CTkFrame(self, width=6, height=6, corner_radius=3, fg_color=dot_hex)
+        dot.pack_propagate(False)
+        dot.pack(side="right" if lang == "ar" else "left", padx=(6, 8) if lang == "ar" else (8, 5), pady=4)
+
+        lbl_map = STATUS_LABELS.get(status)
+        label_txt = lbl_map[lang] if lbl_map else status
+        ctk.CTkLabel(
+            self,
+            text=label_txt,
+            font=font_spec(lang, 11, "bold", text=label_txt),
+            text_color=fg,
+        ).pack(side="right" if lang == "ar" else "left", padx=(8, 0) if lang == "ar" else (0, 9), pady=2)
+
+
+_DONUT_PALETTE: List[str] = [
+    "#2563EB",
+    "#10B981",
+    "#0284C7",
+    "#F59E0B",
+    "#8B5CF6",
+    "#EC4899",
+    "#14B8A6",
+    "#64748B",
+    "#EF4444",
+]
+
+
+class DeviceDistributionDonut(ctk.CTkFrame):
+    """Executive 3x-supersampled Donut Chart displaying IT asset breakdown by device_type."""
+
+    def __init__(
+        self,
+        master: Any,
+        theme: Dict[str, str],
+        lang: str,
+    ) -> None:
+        super().__init__(
+            master,
+            fg_color=theme["bg_card"],
+            corner_radius=14,
+            border_width=1,
+            border_color=theme["border_subtle"],
+        )
+        self._theme = theme
+        self._lang = lang
+        self._chart_img: Optional[ctk.CTkImage] = None
+        anchor = "e" if lang == "ar" else "w"
+
+        hdr = ctk.CTkFrame(self, fg_color="transparent")
+        hdr.pack(fill="x", padx=18, pady=(14, 6))
+        ctk.CTkLabel(
+            hdr,
+            text="توزيع العتاد حسب الصنف" if lang == "ar" else "Fleet Breakdown by Device Type",
+            font=font_spec(lang, 14, "bold"),
+            text_color=theme["text_primary"],
+            anchor=anchor,
+        ).pack(side="right" if lang == "ar" else "left")
+
+        self._total_lbl = ctk.CTkLabel(
+            hdr,
+            text="0",
+            font=font_spec("en", 12, "bold"),
+            text_color=theme["accent_primary"],
+            fg_color=theme["accent_soft"],
+            corner_radius=8,
+            width=42,
+            height=22,
+        )
+        self._total_lbl.pack(side="left" if lang == "ar" else "right")
+
+        body = ctk.CTkFrame(self, fg_color="transparent")
+        body.pack(fill="both", expand=True, padx=16, pady=(4, 14))
+
+        self._img_holder = ctk.CTkLabel(body, text="", width=148, height=148)
+        self._img_holder.pack(side="right" if lang == "ar" else "left", padx=(10, 6) if lang == "ar" else (6, 12))
+
+        self._legend = ctk.CTkFrame(body, fg_color="transparent")
+        self._legend.pack(side="left" if lang == "ar" else "right", fill="both", expand=True)
+
+    def update_data(self, assets: List[Dict[str, Any]]) -> None:
+        counts: Dict[str, int] = {}
+        for row in assets:
+            dt = str(row.get("device_type") or DEFAULT_DEVICE_TYPE).strip() or DEFAULT_DEVICE_TYPE
+            counts[dt] = counts.get(dt, 0) + 1
+
+        total = sum(counts.values())
+        self._total_lbl.configure(text=str(total))
+
+        sorted_items = sorted(counts.items(), key=lambda kv: kv[1], reverse=True)
+        self._render_donut_image(sorted_items, total)
+
+        for child in self._legend.winfo_children():
+            child.destroy()
+
+        t = self._theme
+        lang = self._lang
+        if not sorted_items:
+            ctk.CTkLabel(
+                self._legend,
+                text="لا توجد أجهزة مسجلة بعد" if lang == "ar" else "No devices registered yet",
+                font=font_spec(lang, 11),
+                text_color=t["text_muted"],
+                anchor="e" if lang == "ar" else "w",
+            ).pack(fill="x", pady=16)
+            return
+
+        for idx, (dtype, cnt) in enumerate(sorted_items[:6]):
+            color = _DONUT_PALETTE[idx % len(_DONUT_PALETTE)]
+            row_f = ctk.CTkFrame(self._legend, fg_color="transparent")
+            row_f.pack(fill="x", pady=2)
+
+            swatch = ctk.CTkFrame(row_f, width=9, height=9, corner_radius=4, fg_color=color)
+            swatch.pack_propagate(False)
+            swatch.pack(side="right" if lang == "ar" else "left", padx=6, pady=4)
+
+            ctk.CTkLabel(
+                row_f,
+                text=dtype,
+                font=font_spec(lang, 11, "bold", text=dtype),
+                text_color=t["text_primary"],
+            ).pack(side="right" if lang == "ar" else "left")
+
+            pct = int(round((cnt / max(1, total)) * 100))
+            ctk.CTkLabel(
+                row_f,
+                text=f"{cnt} ({pct}%)",
+                font=font_spec("en", 11, "bold"),
+                text_color=t["text_secondary"],
+            ).pack(side="left" if lang == "ar" else "right")
+
+    def _render_donut_image(self, items: List[Tuple[str, int]], total: int) -> None:
+        t = self._theme
+        size = 148
+        try:
+            from PIL import Image, ImageDraw  # type: ignore
+
+            scale = 3
+            s = size * scale
+            img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+            d = ImageDraw.Draw(img)
+            pad = 14
+            ring_w = 42
+
+            if total <= 0 or not items:
+                d.ellipse((pad, pad, s - pad, s - pad), outline=t["border_subtle"], width=ring_w)
+            else:
+                start = -90.0
+                for idx, (_dtype, cnt) in enumerate(items):
+                    sweep = (cnt / total) * 360.0
+                    if sweep <= 0:
+                        continue
+                    col = _DONUT_PALETTE[idx % len(_DONUT_PALETTE)]
+                    gap = 2.0 if len(items) > 1 else 0.0
+                    d.arc(
+                        (pad, pad, s - pad, s - pad),
+                        start=start,
+                        end=start + max(1.0, sweep - gap),
+                        fill=col,
+                        width=ring_w,
+                    )
+                    start += sweep
+
+            # Inner subtle circle
+            inner_pad = pad + ring_w + 10
+            d.ellipse((inner_pad, inner_pad, s - inner_pad, s - inner_pad), fill=t["bg_card"])
+
+            final = img.resize((size, size), Image.Resampling.LANCZOS)
+            self._chart_img = ctk.CTkImage(light_image=final, dark_image=final, size=(size, size))
+            self._img_holder.configure(image=self._chart_img, text=f"{total}" if total else "0", font=font_spec("en", 20, "bold"), text_color=t["text_primary"])
+        except Exception:
+            self._img_holder.configure(image=None, text=f"{total}", font=font_spec("en", 22, "bold"), text_color=t["text_primary"])
+
+
+class FleetHealthCard(ctk.CTkFrame):
+    """Executive Fleet Health & Maintenance Spend Card with segmented status bar."""
+
+    def __init__(self, master: Any, theme: Dict[str, str], lang: str) -> None:
+        super().__init__(
+            master,
+            fg_color=theme["bg_card"],
+            corner_radius=14,
+            border_width=1,
+            border_color=theme["border_subtle"],
+        )
+        self._theme = theme
+        self._lang = lang
+        anchor = "e" if lang == "ar" else "w"
+
+        hdr = ctk.CTkFrame(self, fg_color="transparent")
+        hdr.pack(fill="x", padx=18, pady=(14, 6))
+        ctk.CTkLabel(
+            hdr,
+            text="مؤشر جاهزية الحظيرة والصيانة" if lang == "ar" else "Fleet Readiness & Maintenance Pulse",
+            font=font_spec(lang, 14, "bold"),
+            text_color=theme["text_primary"],
+            anchor=anchor,
+        ).pack(side="right" if lang == "ar" else "left")
+
+        self._readiness_lbl = ctk.CTkLabel(
+            hdr,
+            text="100%",
+            font=font_spec("en", 14, "bold"),
+            text_color=theme["accent_success"],
+        )
+        self._readiness_lbl.pack(side="left" if lang == "ar" else "right")
+
+        self._bar_wrap = ctk.CTkFrame(
+            self,
+            height=14,
+            corner_radius=7,
+            fg_color=theme["bg_input"],
+        )
+        self._bar_wrap.pack(fill="x", padx=18, pady=(6, 12))
+        self._bar_wrap.pack_propagate(False)
+
+        self._stats_grid = ctk.CTkFrame(self, fg_color="transparent")
+        self._stats_grid.pack(fill="both", expand=True, padx=14, pady=(0, 14))
+        self._stats_grid.grid_columnconfigure(0, weight=1)
+        self._stats_grid.grid_columnconfigure(1, weight=1)
+
+        self._tiles: Dict[str, ctk.CTkLabel] = {}
+        tile_defs = [
+            ("util", "نسبة الاستغلال" if lang == "ar" else "Utilization Rate", theme["accent_primary"]),
+            ("open_t", "تذاكر صيانة مفتوحة" if lang == "ar" else "Open Tickets", theme["accent_amber"]),
+            ("done_t", "عمليات صيانة منجزة" if lang == "ar" else "Resolved Repairs", theme["accent_success"]),
+            ("cost", "إجمالي تكلفة الصيانة" if lang == "ar" else "Total Maint. Cost", theme["accent_secondary"]),
+        ]
+        for idx, (k, title_txt, col_hex) in enumerate(tile_defs):
+            tile = ctk.CTkFrame(
+                self._stats_grid,
+                fg_color=theme["bg_input"],
+                corner_radius=10,
+                border_width=1,
+                border_color=theme["border_subtle"],
+            )
+            tile.grid(row=idx // 2, column=idx % 2, sticky="nsew", padx=4, pady=4)
+            ctk.CTkLabel(
+                tile,
+                text=title_txt,
+                font=font_spec(lang, 11),
+                text_color=theme["text_secondary"],
+                anchor=anchor,
+            ).pack(fill="x", padx=10, pady=(7, 1))
+            val = ctk.CTkLabel(
+                tile,
+                text="0",
+                font=font_spec("en", 15, "bold"),
+                text_color=col_hex,
+                anchor=anchor,
+            )
+            val.pack(fill="x", padx=10, pady=(0, 7))
+            self._tiles[k] = val
+
+    def update_data(self, kpis: Dict[str, int], maint_logs: List[Dict[str, Any]]) -> None:
+        total = max(0, int(kpis.get("total", 0)))
+        assigned = int(kpis.get("assigned", 0))
+        in_stock = int(kpis.get("in_stock", 0))
+        maint = int(kpis.get("maintenance", 0))
+        healthy = assigned + in_stock
+        readiness = 100 if total == 0 else int(round((healthy / total) * 100))
+        util = 0 if total == 0 else int(round((assigned / total) * 100))
+
+        open_cnt = sum(1 for m in maint_logs if m.get("status") == MAINTENANCE_STATUS_OPEN)
+        done_cnt = sum(1 for m in maint_logs if m.get("status") == MAINTENANCE_STATUS_DONE)
+        total_cost = sum(float(m.get("cost", 0.0) or 0.0) for m in maint_logs)
+
+        self._readiness_lbl.configure(text=f"{readiness}%")
+        self._tiles["util"].configure(text=f"{util}%")
+        self._tiles["open_t"].configure(text=str(open_cnt))
+        self._tiles["done_t"].configure(text=str(done_cnt))
+        self._tiles["cost"].configure(text=f"{total_cost:,.0f}")
+
+        for c in self._bar_wrap.winfo_children():
+            c.destroy()
+        t = self._theme
+        if total == 0:
+            return
+        segments = [
+            (assigned, t["accent_primary"]),
+            (in_stock, t["accent_success"]),
+            (maint, t["accent_amber"]),
+            (max(0, total - assigned - in_stock - maint), t["accent_danger"]),
+        ]
+        offset = 0.0
+        for cnt, seg_col in segments:
+            if cnt <= 0:
+                continue
+            ratio = max(0.02, cnt / total)
+            if offset + ratio > 1.0:
+                ratio = max(0.0, 1.0 - offset)
+            if ratio <= 0:
+                continue
+            seg = ctk.CTkFrame(self._bar_wrap, fg_color=seg_col, corner_radius=0, height=14)
+            rx = (1.0 - offset - ratio) if self._lang == "ar" else offset
+            seg.place(relx=max(0.0, rx), rely=0.0, relwidth=ratio, relheight=1.0)
+            offset += ratio
+
+
+class PaginationBar(ctk.CTkFrame):
+    """Reference SaaS pagination bar (Previous   1 2 3 ... N   Next + range counter)."""
+
+    def __init__(
+        self,
+        master: Any,
+        theme: Dict[str, str],
+        lang: str,
+        on_page_change: Callable[[int], None],
+    ) -> None:
+        super().__init__(master, fg_color="transparent", height=46)
+        self._theme = theme
+        self._lang = lang
+        self._on_page_change = on_page_change
+        self.pack_propagate(False)
+
+    def update_state(self, page: int, total_items: int, page_size: int) -> None:
+        for child in self.winfo_children():
+            child.destroy()
+
+        t = self._theme
+        lang = self._lang
+        total_pages = max(1, (total_items + page_size - 1) // page_size)
+        page = max(1, min(page, total_pages))
+
+        start_i = 0 if total_items == 0 else ((page - 1) * page_size) + 1
+        end_i = min(total_items, page * page_size)
+        summary_txt = (
+            f"عرض {start_i}–{end_i} من {total_items}"
+            if lang == "ar"
+            else f"Showing {start_i}–{end_i} of {total_items}"
+        )
+        ctk.CTkLabel(
+            self,
+            text=summary_txt,
+            font=font_spec(lang, 11),
+            text_color=t["text_secondary"],
+        ).pack(side="right" if lang == "ar" else "left", padx=8)
+
+        nav = ctk.CTkFrame(self, fg_color="transparent")
+        nav.pack(side="left" if lang == "ar" else "right", padx=6)
+
+        prev_txt = "السابق" if lang == "ar" else "← Previous"
+        next_txt = "التالي" if lang == "ar" else "Next →"
+
+        prev_btn = ctk.CTkButton(
+            nav,
+            text=prev_txt,
+            width=84,
+            height=30,
+            corner_radius=8,
+            fg_color=t["bg_input"],
+            hover_color=t["bg_card_hover"],
+            border_width=1,
+            border_color=t["border_subtle"],
+            text_color=t["text_primary"] if page > 1 else t["text_muted"],
+            state="normal" if page > 1 else "disabled",
+            font=font_spec(lang, 11, "bold"),
+            command=lambda p=page - 1: self._on_page_change(p),
+        )
+        prev_btn.pack(side="left", padx=(0, 6))
+
+        if total_pages <= 6:
+            page_tokens: List[Optional[int]] = list(range(1, total_pages + 1))
+        else:
+            tokens_set = {1, 2, page - 1, page, page + 1, total_pages}
+            valid = sorted(p for p in tokens_set if 1 <= p <= total_pages)
+            page_tokens = []
+            prev_p = 0
+            for p_num in valid:
+                if prev_p and p_num - prev_p > 1:
+                    page_tokens.append(None)
+                page_tokens.append(p_num)
+                prev_p = p_num
+
+        for tok in page_tokens:
+            if tok is None:
+                ctk.CTkLabel(
+                    nav,
+                    text="...",
+                    font=font_spec("en", 11, "bold"),
+                    text_color=t["text_muted"],
+                    width=22,
+                ).pack(side="left", padx=2)
+                continue
+            active = tok == page
+            ctk.CTkButton(
+                nav,
+                text=str(tok),
+                width=30,
+                height=30,
+                corner_radius=8,
+                fg_color=t["accent_primary"] if active else "transparent",
+                hover_color=t["accent_primary_bright"] if active else t["bg_card_hover"],
+                text_color=t["text_on_accent"] if active else t["text_secondary"],
+                font=font_spec("en", 11, "bold"),
+                command=lambda p=tok: self._on_page_change(p),
+            ).pack(side="left", padx=2)
+
+        next_btn = ctk.CTkButton(
+            nav,
+            text=next_txt,
+            width=84,
+            height=30,
+            corner_radius=8,
+            fg_color=t["bg_input"],
+            hover_color=t["bg_card_hover"],
+            border_width=1,
+            border_color=t["border_subtle"],
+            text_color=t["text_primary"] if page < total_pages else t["text_muted"],
+            state="normal" if page < total_pages else "disabled",
+            font=font_spec(lang, 11, "bold"),
+            command=lambda p=page + 1: self._on_page_change(p),
+        )
+        next_btn.pack(side="left", padx=(6, 0))
+
+
+class DeviceQuickInspector(ctk.CTkFrame):
+    """Sleek floating right/left Quick Inspector drawer displaying all 9 fields + 1-click actions."""
+
+    def __init__(
+        self,
+        master: Any,
+        theme: Dict[str, str],
+        lang: str,
+        on_edit: Callable[[int], None],
+        on_history: Callable[[int], None],
+        on_delete: Callable[[int], None],
+        on_close: Callable[[], None],
+    ) -> None:
+        super().__init__(
+            master,
+            width=310,
+            fg_color=theme["bg_card"],
+            corner_radius=14,
+            border_width=1,
+            border_color=theme["border_subtle"],
+        )
+        self.pack_propagate(False)
+        self._theme = theme
+        self._lang = lang
+        self._on_edit = on_edit
+        self._on_history = on_history
+        self._on_delete = on_delete
+        self._on_close = on_close
+        self._asset_id: Optional[int] = None
+
+    def show_asset(self, asset: Dict[str, Any]) -> None:
+        self._asset_id = int(asset["id"])
+        for child in self.winfo_children():
+            child.destroy()
+
+        t = self._theme
+        lang = self._lang
+        anchor = "e" if lang == "ar" else "w"
+        dtype = str(asset.get("device_type") or DEFAULT_DEVICE_TYPE)
+
+        top = ctk.CTkFrame(self, fg_color="transparent")
+        top.pack(fill="x", padx=16, pady=(14, 8))
+
+        ctk.CTkLabel(
+            top,
+            text="معاينة الجهاز" if lang == "ar" else "Device Inspector",
+            font=font_spec(lang, 12, "bold"),
+            text_color=t["text_secondary"],
+        ).pack(side="right" if lang == "ar" else "left")
+
+        ctk.CTkButton(
+            top,
+            text="✕",
+            width=26,
+            height=26,
+            corner_radius=8,
+            fg_color=t["bg_input"],
+            hover_color=t["bg_card_hover"],
+            text_color=t["text_secondary"],
+            font=font_spec("en", 11, "bold"),
+            command=self._on_close,
+        ).pack(side="left" if lang == "ar" else "right")
+
+        hero = ctk.CTkFrame(self, fg_color=t["bg_input"], corner_radius=12, border_width=1, border_color=t["border_subtle"])
+        hero.pack(fill="x", padx=14, pady=(2, 10))
+
+        icon_img = get_vector_icon(device_type_to_icon_name(dtype), t["accent_primary"], 28)
+        icon_badge = ctk.CTkFrame(hero, width=48, height=48, corner_radius=12, fg_color=t["accent_soft"])
+        icon_badge.pack_propagate(False)
+        icon_badge.pack(pady=(12, 6))
+        ctk.CTkLabel(icon_badge, text="" if icon_img else "⚙", image=icon_img).place(relx=0.5, rely=0.5, anchor="center")
+
+        ctk.CTkLabel(
+            hero,
+            text=str(asset["designation"]),
+            font=font_spec(lang, 14, "bold", text=str(asset["designation"])),
+            text_color=t["text_primary"],
+            wraplength=250,
+        ).pack(padx=10)
+        ctk.CTkLabel(
+            hero,
+            text=str(asset["serial_number"]),
+            font=font_spec("en", 11, "bold"),
+            text_color=t["accent_primary"],
+        ).pack(pady=(1, 6))
+
+        StatusPillBadge(hero, str(asset["status"]), t, lang).pack(pady=(0, 12))
+
+        scroll = ctk.CTkScrollableFrame(self, fg_color="transparent")
+        scroll.pack(fill="both", expand=True, padx=12, pady=(0, 8))
+
+        fields = [
+            (tr(lang, "col_id"), f"#{asset['id']}", "en"),
+            (tr(lang, "col_device_type"), dtype, None),
+            (tr(lang, "col_beneficiary"), asset.get("beneficiary") or "—", None),
+            (tr(lang, "col_supplier"), asset.get("supplier") or "—", None),
+            (tr(lang, "col_receipt_date"), asset.get("receipt_date") or "—", "en"),
+            (tr(lang, "col_c12"), asset.get("c12_voucher_no") or "—", "en"),
+        ]
+        for lbl_txt, val_txt, script in fields:
+            line = ctk.CTkFrame(scroll, fg_color="transparent")
+            line.pack(fill="x", pady=4)
+            ctk.CTkLabel(
+                line,
+                text=lbl_txt,
+                font=font_spec(lang, 11),
+                text_color=t["text_muted"],
+                anchor=anchor,
+            ).pack(fill="x")
+            ctk.CTkLabel(
+                line,
+                text=str(val_txt),
+                font=font_spec(lang, 12, "bold", text=str(val_txt), force_script=script),
+                text_color=t["text_primary"],
+                anchor=anchor,
+                wraplength=245,
+            ).pack(fill="x")
+            ctk.CTkFrame(scroll, height=1, fg_color=t["border_subtle"]).pack(fill="x", pady=(2, 0))
+
+        btns = ctk.CTkFrame(self, fg_color="transparent")
+        btns.pack(fill="x", padx=14, pady=(4, 14))
+
+        ctk.CTkButton(
+            btns,
+            text="سجل الجهاز الكامل" if lang == "ar" else "Full Device History",
+            image=get_vector_icon("history", "#FFFFFF", 15),
+            compound="right" if lang == "ar" else "left",
+            height=34,
+            corner_radius=9,
+            fg_color=t["accent_primary"],
+            hover_color=t["accent_primary_bright"],
+            text_color="#FFFFFF",
+            font=font_spec(lang, 12, "bold"),
+            command=lambda aid=self._asset_id: self._on_history(aid),
+        ).pack(fill="x", pady=(0, 6))
+
+        sub_row = ctk.CTkFrame(btns, fg_color="transparent")
+        sub_row.pack(fill="x")
+        ctk.CTkButton(
+            sub_row,
+            text=tr(lang, "btn_edit_asset"),
+            image=get_vector_icon("edit", t["text_primary"], 14),
+            compound="right" if lang == "ar" else "left",
+            height=32,
+            corner_radius=8,
+            fg_color=t["bg_input"],
+            hover_color=t["bg_card_hover"],
+            border_width=1,
+            border_color=t["border_subtle"],
+            text_color=t["text_primary"],
+            font=font_spec(lang, 11, "bold"),
+            command=lambda aid=self._asset_id: self._on_edit(aid),
+        ).pack(side="right" if lang == "ar" else "left", fill="x", expand=True, padx=2)
+
+        ctk.CTkButton(
+            sub_row,
+            text=tr(lang, "btn_delete_asset"),
+            image=get_vector_icon("trash", "#FFFFFF", 14),
+            compound="right" if lang == "ar" else "left",
+            height=32,
+            corner_radius=8,
+            fg_color=t["accent_danger"],
+            text_color="#FFFFFF",
+            font=font_spec(lang, 11, "bold"),
+            command=lambda aid=self._asset_id: self._on_delete(aid),
+        ).pack(side="left" if lang == "ar" else "right", fill="x", expand=True, padx=2)
+

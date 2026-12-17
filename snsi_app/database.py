@@ -1256,3 +1256,28 @@ class DatabaseManager:
         finally:
             dest_conn.close()
         return backup_file
+
+    def restore_from_backup(self, backup_file: Path) -> None:
+        """Validate a SQLite backup file and restore its contents cleanly into the active database."""
+        src_path = Path(backup_file)
+        if not src_path.is_file():
+            raise FileNotFoundError(f"Backup file not found: {src_path}")
+
+        src_conn = sqlite3.connect(str(src_path))
+        try:
+            tables = {
+                str(r[0])
+                for r in src_conn.execute("SELECT name FROM sqlite_master WHERE type = 'table';").fetchall()
+            }
+            if not {"assets", "user_accounts"}.issubset(tables):
+                raise ValueError("Selected file is not a valid SNSI Manager backup database.")
+            src_conn.backup(self._conn)
+        finally:
+            src_conn.close()
+
+        self._create_schema(auto_seed_admin=True)
+        user = self.get_user_by_id(self._active_account_id)
+        if user is None:
+            accounts = self.list_user_accounts()
+            if accounts:
+                self._active_account_id = int(accounts[0]["id"])

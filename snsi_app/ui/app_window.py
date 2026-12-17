@@ -24,6 +24,7 @@ from .account_switcher_view import AccountSwitcherView
 from .assets_view import AssetsView
 from .beneficiaries_view import BeneficiariesView
 from .dashboard_view import DashboardView
+from .icons import get_vector_icon
 from .maintenance_view import MaintenanceView
 from .onboarding_view import OnboardingWizardView
 from .settings_view import SettingsView
@@ -77,7 +78,8 @@ class SNSIManagerApp(ctk.CTk):
         self._active_route = "dashboard"
         self._active_view: Optional[ctk.CTkFrame] = None
         self._nav_buttons: Dict[str, ctk.CTkButton] = {}
-        self._nav_meta: Dict[str, tuple[str, str]] = {}
+        self._nav_meta: Dict[str, str] = {}
+        self._nav_icons: Dict[str, tuple[Any, Any]] = {}
         self._sidebar: Optional[ctk.CTkFrame] = None
         self._shell_backdrop: Optional[LuxuryAnimatedBackdrop] = None
         self._brand_sub_lbl: Optional[ctk.CTkLabel] = None
@@ -118,7 +120,7 @@ class SNSIManagerApp(ctk.CTk):
             try:
                 if btn.winfo_exists():
                     txt = tr(self._lang, "btn_exit_fullscreen") if self._is_fullscreen else tr(self._lang, "btn_fullscreen")
-                    btn.configure(text=f"⛶  {txt}")
+                    btn.configure(text=txt)
             except Exception:
                 pass
 
@@ -148,6 +150,7 @@ class SNSIManagerApp(ctk.CTk):
             child.destroy()
         self._nav_buttons.clear()
         self._nav_meta.clear()
+        self._nav_icons.clear()
         self._active_view = None
         self._sidebar = None
         self._shell_backdrop = None
@@ -400,18 +403,23 @@ class SNSIManagerApp(ctk.CTk):
             anchor="e" if lang == "ar" else "w",
         ).pack(fill="x", padx=18, pady=(4, 4))
 
-        # Navigation Buttons (Reference Royal Blue #2563EB active pill)
+        # Navigation Buttons (Reference Royal Blue #2563EB active pill + crisp vector icons)
         nav_items = [
-            ("dashboard", "◉", tr(lang, "nav_dashboard")),
-            ("assets", "▤", tr(lang, "nav_assets")),
-            ("beneficiaries", "◎", tr(lang, "nav_beneficiaries")),
-            ("maintenance", "⚒", tr(lang, "nav_maintenance")),
-            ("settings", "⚙", tr(lang, "nav_settings")),
+            ("dashboard", tr(lang, "nav_dashboard")),
+            ("assets", tr(lang, "nav_assets")),
+            ("beneficiaries", tr(lang, "nav_beneficiaries")),
+            ("maintenance", tr(lang, "nav_maintenance")),
+            ("settings", tr(lang, "nav_settings")),
         ]
-        for route, glyph, label in nav_items:
+        nav_compound = "right" if lang == "ar" else "left"
+        for route, label in nav_items:
+            active_ico = get_vector_icon(route, t["text_on_accent"], 17)
+            inactive_ico = get_vector_icon(route, t["text_secondary"], 17)
             btn = ctk.CTkButton(
                 sidebar,
-                text=f"{glyph}  {label}",
+                text=f"  {label}",
+                image=inactive_ico,
+                compound=nav_compound,
                 height=42,
                 corner_radius=10,
                 anchor="e" if lang == "ar" else "w",
@@ -423,7 +431,8 @@ class SNSIManagerApp(ctk.CTk):
             )
             btn.pack(fill="x", padx=14, pady=3)
             self._nav_buttons[route] = btn
-            self._nav_meta[route] = (glyph, label)
+            self._nav_meta[route] = label
+            self._nav_icons[route] = (active_ico, inactive_ico)
 
         # Sidebar Footer: Local DB Connection + Lock Session
         db_footer = ctk.CTkFrame(
@@ -467,8 +476,10 @@ class SNSIManagerApp(ctk.CTk):
 
         ctk.CTkButton(
             db_footer,
-            text=f"🔒  {tr(lang, 'btn_lock_app')}",
-            height=30,
+            text=tr(lang, "btn_lock_app"),
+            image=get_vector_icon("lock", t["text_primary"], 14),
+            compound="right" if lang == "ar" else "left",
+            height=32,
             corner_radius=8,
             fg_color=t["bg_card"],
             hover_color=t["bg_card_hover"],
@@ -496,21 +507,38 @@ class SNSIManagerApp(ctk.CTk):
         topbar.pack_propagate(False)
 
         # Quick Global Search Entry (Left in EN, Right in AR)
-        self._top_search_var = ctk.StringVar()
-        top_search = ctk.CTkEntry(
+        search_wrap = ctk.CTkFrame(
             topbar,
-            textvariable=self._top_search_var,
-            width=300,
             height=36,
             corner_radius=9,
             fg_color=t["bg_input"],
+            border_width=1,
             border_color=t["border_subtle"],
+        )
+        search_wrap.pack(side="right" if lang == "ar" else "left", padx=18, pady=12)
+        search_wrap.pack_propagate(False)
+        search_wrap.configure(width=320)
+
+        ctk.CTkLabel(
+            search_wrap,
+            text="",
+            image=get_vector_icon("search", t["text_secondary"], 15),
+            width=22,
+        ).pack(side="right" if lang == "ar" else "left", padx=(8, 4) if lang == "en" else (4, 8))
+
+        self._top_search_var = ctk.StringVar()
+        top_search = ctk.CTkEntry(
+            search_wrap,
+            textvariable=self._top_search_var,
+            height=32,
+            border_width=0,
+            fg_color="transparent",
             text_color=t["text_primary"],
             justify="right" if lang == "ar" else "left",
             placeholder_text=tr(lang, "search_dash_placeholder"),
             font=font_spec(lang, 12),
         )
-        top_search.pack(side="right" if lang == "ar" else "left", padx=18, pady=12)
+        top_search.pack(side="right" if lang == "ar" else "left", fill="both", expand=True, padx=4)
         top_search.bind("<Return>", lambda _e: self._run_global_search())
 
         # User Pill + Controls on opposite side
@@ -550,7 +578,9 @@ class SNSIManagerApp(ctk.CTk):
         fs_txt = tr(lang, "btn_exit_fullscreen") if self._is_fullscreen else tr(lang, "btn_fullscreen")
         self._fs_top_btn = ctk.CTkButton(
             top_actions,
-            text=f"⛶  {fs_txt}",
+            text=fs_txt,
+            image=get_vector_icon("fullscreen", t["text_primary"], 14),
+            compound="right" if lang == "ar" else "left",
             height=34,
             corner_radius=9,
             fg_color=t["bg_input"],
@@ -620,8 +650,7 @@ class SNSIManagerApp(ctk.CTk):
             if self._db_footer and self._db_footer.winfo_exists():
                 self._db_footer.pack_forget()
             for route, btn in self._nav_buttons.items():
-                glyph, _label = self._nav_meta[route]
-                btn.configure(text=glyph, anchor="center", font=font_spec("en", 16, "bold"))
+                btn.configure(text="", anchor="center")
         else:
             side_w = 208 if mode == "medium" else 248
             self._sidebar.configure(width=side_w)
@@ -631,10 +660,12 @@ class SNSIManagerApp(ctk.CTk):
                 self._brand_sub_lbl.pack(fill="x", pady=(4, 0))
             if self._db_footer and self._db_footer.winfo_exists() and not self._db_footer.winfo_ismapped():
                 self._db_footer.pack(side="bottom", fill="x", padx=14, pady=14)
+            nav_compound = "right" if lang == "ar" else "left"
             for route, btn in self._nav_buttons.items():
-                glyph, label = self._nav_meta[route]
+                label = self._nav_meta[route]
                 btn.configure(
-                    text=f"{glyph}  {label}",
+                    text=f"  {label}",
+                    compound=nav_compound,
                     anchor="e" if lang == "ar" else "w",
                     font=font_spec(lang, 12 if mode == "medium" else 13, "bold"),
                 )
@@ -644,11 +675,13 @@ class SNSIManagerApp(ctk.CTk):
         t = self._theme
 
         for r, btn in self._nav_buttons.items():
+            act_ico, inact_ico = self._nav_icons.get(r, (None, None))
             if r == route:
                 btn.configure(
                     fg_color=t["accent_primary"],
                     hover_color=t["accent_primary_bright"],
                     text_color=t["text_on_accent"],
+                    image=act_ico,
                     border_width=0,
                 )
             else:
@@ -656,6 +689,7 @@ class SNSIManagerApp(ctk.CTk):
                     fg_color="transparent",
                     hover_color=t["bg_card_hover"],
                     text_color=t["text_secondary"],
+                    image=inact_ico,
                     border_width=0,
                 )
 

@@ -1,4 +1,4 @@
-"""Luxury Welcome & Mandatory Password Login Screen with 90 FPS animated backdrop and up to 4 accounts."""
+"""Split-Screen Luxury Welcome & Mandatory Password Login Screen with 90 FPS backdrop and vector icons."""
 
 from __future__ import annotations
 
@@ -10,13 +10,14 @@ import customtkinter as ctk
 from ..breathing import BreathingCoordinator
 from ..config import APP_NAME, APP_SUBTITLE_AR, APP_SUBTITLE_EN, APP_VERSION, font_spec, tr
 from ..database import MAX_ACCOUNTS, DatabaseManager
+from .icons import get_vector_icon
 from .widgets import AvatarBadge, BreathingStatusDot, ConfirmDialog, LuxuryAnimatedBackdrop
 
 
 class AccountSwitcherView(ctk.CTkFrame):
     """
-    Mandatory Welcome + Account Selector + Password Verification view shown on every
-    application startup and whenever the user locks/logs out of the session.
+    Split-Screen Luxury Welcome + Account Selector + Mandatory Password Verification view
+    shown on every application startup and whenever the user locks/logs out.
     """
 
     def __init__(
@@ -50,7 +51,11 @@ class AccountSwitcherView(ctk.CTkFrame):
         self._account_cards: Dict[int, ctk.CTkFrame] = {}
         self._show_pw = False
         self._grid: Optional[ctk.CTkFrame] = None
+        self._split_wrap: Optional[ctk.CTkFrame] = None
+        self._hero_panel: Optional[ctk.CTkFrame] = None
+        self._auth_panel: Optional[ctk.CTkFrame] = None
         self._cols_mode: int = 0
+        self._split_mode: str = ""
         self._resize_after_id: Optional[str] = None
 
         self._backdrop = LuxuryAnimatedBackdrop(
@@ -58,7 +63,7 @@ class AccountSwitcherView(ctk.CTkFrame):
             breathing=self._breathing,
             breath_key="welcome_90fps_backdrop",
             theme=self._theme,
-            intensity=1.05,
+            intensity=1.08,
         )
         self._backdrop.place(x=0, y=0, relwidth=1.0, relheight=1.0)
 
@@ -71,6 +76,7 @@ class AccountSwitcherView(ctk.CTkFrame):
                 child.destroy()
         self._account_cards.clear()
         self._cols_mode = 0
+        self._split_mode = ""
 
         self._accounts = self._db.list_user_accounts()
         if self._accounts and (
@@ -83,16 +89,16 @@ class AccountSwitcherView(ctk.CTkFrame):
         lang = self._lang
         anchor = "e" if lang == "ar" else "w"
 
-        # Top Luxury Utility Strip
+        # Floating Top Bar
         top_bar = ctk.CTkFrame(
             self,
             height=54,
-            corner_radius=12,
+            corner_radius=14,
             fg_color=t["bg_card"],
             border_width=1,
             border_color=t["border_subtle"],
         )
-        top_bar.pack(fill="x", padx=28, pady=(20, 8))
+        top_bar.pack(fill="x", padx=28, pady=(18, 10))
         top_bar.pack_propagate(False)
 
         brand_wrap = ctk.CTkFrame(top_bar, fg_color="transparent")
@@ -109,7 +115,7 @@ class AccountSwitcherView(ctk.CTkFrame):
 
         ctk.CTkLabel(
             brand_wrap,
-            text=f"{APP_NAME}  {APP_VERSION}",
+            text=f"{APP_NAME}  •  {APP_VERSION}",
             font=font_spec("en", 15, "bold"),
             text_color=t["text_primary"],
         ).pack(side="right" if lang == "ar" else "left")
@@ -120,10 +126,11 @@ class AccountSwitcherView(ctk.CTkFrame):
         fs_txt = tr(lang, "btn_exit_fullscreen") if self._is_fullscreen else tr(lang, "btn_fullscreen")
         ctk.CTkButton(
             ctrl_wrap,
-            text=f"⛶  {fs_txt}",
+            text=fs_txt,
+            image=get_vector_icon("fullscreen", t["text_primary"], 14),
+            compound="right" if lang == "ar" else "left",
             height=32,
-            width=124,
-            corner_radius=8,
+            corner_radius=9,
             fg_color=t["bg_input"],
             hover_color=t["bg_card_hover"],
             border_width=1,
@@ -134,12 +141,14 @@ class AccountSwitcherView(ctk.CTkFrame):
         ).pack(side="left", padx=4)
 
         next_theme = "dark" if t["mode"] == "light" else "light"
-        theme_lbl = "🌙" if t["mode"] == "light" else "☀"
+        theme_icon = "moon" if t["mode"] == "light" else "sun"
         ctk.CTkButton(
             ctrl_wrap,
-            text=f"{theme_lbl}  {tr(lang, 'settings_theme_dark' if next_theme == 'dark' else 'settings_theme_light')}",
+            text=tr(lang, "settings_theme_dark" if next_theme == "dark" else "settings_theme_light"),
+            image=get_vector_icon(theme_icon, t["text_primary"], 14),
+            compound="right" if lang == "ar" else "left",
             height=32,
-            corner_radius=8,
+            corner_radius=9,
             fg_color=t["bg_input"],
             hover_color=t["bg_card_hover"],
             border_width=1,
@@ -155,7 +164,7 @@ class AccountSwitcherView(ctk.CTkFrame):
             text="English" if lang == "ar" else "العربية",
             height=32,
             width=84,
-            corner_radius=8,
+            corner_radius=9,
             fg_color=t["accent_soft"],
             hover_color=t["bg_card_hover"],
             border_width=1,
@@ -165,40 +174,132 @@ class AccountSwitcherView(ctk.CTkFrame):
             command=lambda: self._on_toggle_lang(next_lang),
         ).pack(side="left", padx=4)
 
-        # Centered Welcome + Mandatory Login Card
-        main_card = ctk.CTkFrame(
+        # Split-Screen Main Container
+        split_wrap = ctk.CTkFrame(
             self,
-            corner_radius=18,
+            corner_radius=20,
             fg_color=t["bg_card"],
             border_width=1,
             border_color=t["border_subtle"],
         )
-        main_card.pack(expand=True, fill="both", padx=48, pady=(8, 28))
+        split_wrap.pack(expand=True, fill="both", padx=32, pady=(4, 24))
+        self._split_wrap = split_wrap
 
-        scroll = ctk.CTkScrollableFrame(main_card, fg_color="transparent")
-        scroll.pack(fill="both", expand=True, padx=20, pady=16)
+        # Hero Showcase Panel (Executive Navy / Royal Gradient Identity)
+        hero_panel = ctk.CTkFrame(
+            split_wrap,
+            corner_radius=16,
+            fg_color="#0F172A",
+            border_width=1,
+            border_color="#1E293B",
+        )
+        self._hero_panel = hero_panel
+
+        hero_inner = ctk.CTkFrame(hero_panel, fg_color="transparent")
+        hero_inner.pack(fill="both", expand=True, padx=28, pady=28)
+
+        badge = ctk.CTkFrame(hero_inner, fg_color="#172554", corner_radius=12, border_width=1, border_color="#2563EB")
+        badge.pack(anchor=anchor, pady=(4, 16))
+        ctk.CTkLabel(
+            badge,
+            text="  SNSI ENTERPRISE SUITE  ",
+            image=get_vector_icon("shield", "#60A5FA", 15),
+            compound="left",
+            font=font_spec("en", 11, "bold"),
+            text_color="#93C5FD",
+        ).pack(padx=10, pady=6)
+
+        ctk.CTkLabel(
+            hero_inner,
+            text=APP_NAME,
+            font=font_spec("en", 32, "bold"),
+            text_color="#FFFFFF",
+            anchor=anchor,
+        ).pack(fill="x", pady=(4, 4))
+
+        ctk.CTkLabel(
+            hero_inner,
+            text=APP_SUBTITLE_AR if lang == "ar" else APP_SUBTITLE_EN,
+            font=font_spec(lang, 14),
+            text_color="#94A3B8",
+            anchor=anchor,
+            wraplength=340,
+            justify="right" if lang == "ar" else "left",
+        ).pack(fill="x", pady=(0, 22))
+
+        highlights = (
+            [
+                ("shield", "حماية إلزامية بكلمة السر", "تشفير PBKDF2-SHA256 مع عزل كامل لبيانات كل حساب"),
+                ("assets", "سجل شامل بـ 9 حقول وأصناف", "متابعة أجهزة تكنولوجيا المعلومات وسندات C12 والصيانة"),
+                ("history", "سجل الجهاز والتصدير الفوري", "طباعة A4 عرضية، PDF، Excel، ونسخ احتياطي على القرص C"),
+            ]
+            if lang == "ar"
+            else [
+                ("shield", "Mandatory Password Gate", "Salted PBKDF2-SHA256 verification on every launch"),
+                ("assets", "9-Field Registry & Categories", "Track devices, C12 vouchers, beneficiaries & repairs"),
+                ("history", "Per-Device History & Exports", "A4 Landscape Print, PDF, Excel, JSON & C-Drive Backup"),
+            ]
+        )
+        for icon_key, h_title, h_sub in highlights:
+            card_item = ctk.CTkFrame(hero_inner, fg_color="#131F36", corner_radius=12, border_width=1, border_color="#1E3A8A")
+            card_item.pack(fill="x", pady=6)
+
+            ic_box = ctk.CTkFrame(card_item, width=36, height=36, corner_radius=10, fg_color="#1E3A8A")
+            ic_box.pack_propagate(False)
+            ic_box.pack(side="right" if lang == "ar" else "left", padx=12, pady=12)
+            ctk.CTkLabel(ic_box, text="", image=get_vector_icon(icon_key, "#60A5FA", 18)).place(relx=0.5, rely=0.5, anchor="center")
+
+            txt_col = ctk.CTkFrame(card_item, fg_color="transparent")
+            txt_col.pack(side="right" if lang == "ar" else "left", fill="x", expand=True, padx=(0, 10) if lang == "ar" else (0, 12), pady=10)
+            ctk.CTkLabel(
+                txt_col,
+                text=h_title,
+                font=font_spec(lang, 12, "bold"),
+                text_color="#F8FAFC",
+                anchor=anchor,
+            ).pack(fill="x")
+            ctk.CTkLabel(
+                txt_col,
+                text=h_sub,
+                font=font_spec(lang, 10),
+                text_color="#94A3B8",
+                anchor=anchor,
+                wraplength=250,
+                justify="right" if lang == "ar" else "left",
+            ).pack(fill="x")
 
         now_label = datetime.now().strftime("%Y-%m-%d  •  %H:%M")
+        footer_bar = ctk.CTkFrame(hero_inner, fg_color="#131F36", corner_radius=10)
+        footer_bar.pack(side="bottom", fill="x", pady=(14, 0))
         ctk.CTkLabel(
-            scroll,
-            text=f"{now_label}  •  {APP_SUBTITLE_AR if lang == 'ar' else APP_SUBTITLE_EN}",
-            font=font_spec(lang, 12, "bold"),
-            text_color=t["accent_primary"],
-        ).pack(pady=(6, 4))
+            footer_bar,
+            text=f"{now_label}  •  SQLite Local ({len(self._accounts)}/{MAX_ACCOUNTS})",
+            font=font_spec("en", 10, "bold"),
+            text_color="#60A5FA",
+        ).pack(padx=12, pady=8)
+
+        # Auth Panel (Right/Left Account Cards + Password Verification)
+        auth_panel = ctk.CTkFrame(split_wrap, fg_color="transparent")
+        self._auth_panel = auth_panel
+
+        scroll = ctk.CTkScrollableFrame(auth_panel, fg_color="transparent")
+        scroll.pack(fill="both", expand=True, padx=18, pady=14)
 
         ctk.CTkLabel(
             scroll,
             text=tr(lang, "accounts_hub_title"),
-            font=font_spec(lang, 26, "bold"),
+            font=font_spec(lang, 24, "bold"),
             text_color=t["text_primary"],
-        ).pack(pady=(0, 4))
+            anchor=anchor,
+        ).pack(fill="x", padx=12, pady=(6, 2))
 
         ctk.CTkLabel(
             scroll,
             text=f"{tr(lang, 'accounts_hub_sub')}  ({len(self._accounts)} / {MAX_ACCOUNTS})",
-            font=font_spec(lang, 13),
+            font=font_spec(lang, 12),
             text_color=t["text_secondary"],
-        ).pack(pady=(0, 14))
+            anchor=anchor,
+        ).pack(fill="x", padx=12, pady=(0, 12))
 
         if self._db.has_default_admin_notice():
             hint_box = ctk.CTkFrame(
@@ -208,22 +309,22 @@ class AccountSwitcherView(ctk.CTkFrame):
                 border_width=1,
                 border_color=t["accent_primary"],
             )
-            hint_box.pack(pady=(0, 14), padx=20)
+            hint_box.pack(fill="x", pady=(0, 12), padx=12)
             hint_txt = (
                 "الحساب الافتراضي الأولي: اسم المستخدم admin  |  كلمة السر: admin1234 (يُنصح بتغييرها من الإعدادات)"
                 if lang == "ar"
-                else "Initial Default Admin Account: username 'admin'  |  password 'admin1234' (change in Settings)"
+                else "Initial Admin: username 'admin'  |  password 'admin1234' (change in Settings)"
             )
             ctk.CTkLabel(
                 hint_box,
                 text=hint_txt,
-                font=font_spec(lang, 12, "bold"),
+                font=font_spec(lang, 11, "bold"),
                 text_color=t["accent_primary"],
-            ).pack(padx=16, pady=8)
+                wraplength=540,
+            ).pack(padx=14, pady=8)
 
-        # Accounts Grid (Selectable Cards + New Account Slot up to 4)
         grid = ctk.CTkFrame(scroll, fg_color="transparent")
-        grid.pack(pady=(0, 14))
+        grid.pack(fill="x", padx=6, pady=(0, 12))
         self._grid = grid
 
         slots: List[Optional[Dict[str, Any]]] = list(self._accounts)
@@ -238,16 +339,15 @@ class AccountSwitcherView(ctk.CTkFrame):
             else:
                 self._build_add_slot(grid, r, c, len(self._accounts), t, lang)
 
-        # Mandatory Password Login Box for Selected Account
+        # Inline Mandatory Password Login Box
         login_panel = ctk.CTkFrame(
             scroll,
             fg_color=t["bg_input"],
             corner_radius=14,
             border_width=1,
             border_color=t["border_subtle"],
-            width=520,
         )
-        login_panel.pack(pady=(4, 14), padx=16)
+        login_panel.pack(fill="x", pady=(4, 10), padx=12)
 
         selected_acc = next(
             (a for a in self._accounts if int(a["id"]) == self._selected_id),
@@ -261,22 +361,21 @@ class AccountSwitcherView(ctk.CTkFrame):
                 text_color=t["text_primary"],
                 anchor=anchor,
             )
-            self._selected_user_lbl.pack(fill="x", padx=22, pady=(16, 4))
+            self._selected_user_lbl.pack(fill="x", padx=20, pady=(14, 2))
 
             ctk.CTkLabel(
                 login_panel,
                 text="أدخل كلمة السر للتحقق والدخول *" if lang == "ar" else "Enter account password to unlock *",
-                font=font_spec(lang, 12, "bold"),
+                font=font_spec(lang, 11, "bold"),
                 text_color=t["text_secondary"],
                 anchor=anchor,
-            ).pack(fill="x", padx=22, pady=(2, 6))
+            ).pack(fill="x", padx=20, pady=(0, 6))
 
             pw_row = ctk.CTkFrame(login_panel, fg_color="transparent")
-            pw_row.pack(fill="x", padx=22)
+            pw_row.pack(fill="x", padx=20)
 
             self._pw_entry = ctk.CTkEntry(
                 pw_row,
-                width=320,
                 height=40,
                 corner_radius=10,
                 fg_color=t["bg_card"],
@@ -292,14 +391,16 @@ class AccountSwitcherView(ctk.CTkFrame):
 
             ctk.CTkButton(
                 pw_row,
-                text="دخول" if lang == "ar" else "Unlock & Enter",
+                text="فتح الجلسة والدخول" if lang == "ar" else "Unlock & Enter",
+                image=get_vector_icon("lock", "#FFFFFF", 15),
+                compound="right" if lang == "ar" else "left",
                 height=40,
-                width=148,
+                width=165,
                 corner_radius=10,
                 fg_color=t["accent_primary"],
                 hover_color=t["accent_primary_bright"],
-                text_color=t["text_on_accent"],
-                font=font_spec(lang, 13, "bold"),
+                text_color="#FFFFFF",
+                font=font_spec(lang, 12, "bold"),
                 command=self._submit_login,
             ).pack(side="left" if lang == "ar" else "right", padx=(10, 0) if lang == "en" else (0, 10))
 
@@ -312,7 +413,7 @@ class AccountSwitcherView(ctk.CTkFrame):
                 text_color=t["text_secondary"],
                 fg_color=t["accent_primary"],
                 command=self._toggle_pw,
-            ).pack(anchor=anchor, padx=22, pady=(8, 4))
+            ).pack(anchor=anchor, padx=20, pady=(8, 2))
 
             self._login_err = ctk.CTkLabel(
                 login_panel,
@@ -321,7 +422,7 @@ class AccountSwitcherView(ctk.CTkFrame):
                 text_color=t["accent_danger"],
                 anchor=anchor,
             )
-            self._login_err.pack(fill="x", padx=22, pady=(2, 12))
+            self._login_err.pack(fill="x", padx=20, pady=(2, 10))
 
         self._apply_responsive_grid()
 
@@ -377,8 +478,6 @@ class AccountSwitcherView(ctk.CTkFrame):
         self._on_unlock_account(int(account["id"]))
 
     def _on_configure(self, event: Any) -> None:
-        if event.widget is not self:
-            return
         if self._resize_after_id is not None:
             try:
                 self.after_cancel(self._resize_after_id)
@@ -388,23 +487,39 @@ class AccountSwitcherView(ctk.CTkFrame):
 
     def _apply_responsive_grid(self) -> None:
         self._resize_after_id = None
+        if not self._split_wrap or not self._hero_panel or not self._auth_panel:
+            return
+        w = int(self.winfo_width() or 1280)
+
+        split_mode = "side" if w >= 1040 else "stack"
+        if split_mode != self._split_mode:
+            self._split_mode = split_mode
+            self._hero_panel.pack_forget()
+            self._auth_panel.pack_forget()
+            if split_mode == "side":
+                hero_side = "right" if self._lang == "ar" else "left"
+                auth_side = "left" if self._lang == "ar" else "right"
+                self._hero_panel.configure(width=390)
+                self._hero_panel.pack_propagate(False)
+                self._hero_panel.pack(side=hero_side, fill="y", padx=14, pady=14)
+                self._auth_panel.pack(side=auth_side, fill="both", expand=True, padx=(0, 10), pady=8)
+            else:
+                self._auth_panel.pack(fill="both", expand=True, padx=10, pady=8)
+
         if not self._grid or not self._grid.winfo_exists():
             return
         children = self._grid.winfo_children()
         if not children:
             return
-        w = int(self.winfo_width() or 1100)
-        cols = 1 if w < 820 else 2
+        cols = 1 if w < 860 else 2
         if cols == self._cols_mode:
             return
         self._cols_mode = cols
 
-        card_w = min(440, max(290, w - 160)) if cols == 1 else 340
         for c in range(2):
-            self._grid.grid_columnconfigure(c, weight=1 if c < cols else 0, minsize=card_w if c < cols else 0)
+            self._grid.grid_columnconfigure(c, weight=1 if c < cols else 0)
         for idx, card in enumerate(children):
-            card.configure(width=card_w)
-            card.grid_configure(row=idx // cols, column=idx % cols, padx=10, pady=7, sticky="nsew")
+            card.grid_configure(row=idx // cols, column=idx % cols, padx=7, pady=6, sticky="nsew")
 
     def _build_account_card(
         self,
@@ -420,19 +535,18 @@ class AccountSwitcherView(ctk.CTkFrame):
         is_sel = aid == self._selected_id
         card = ctk.CTkFrame(
             grid,
-            width=340,
-            height=134,
+            height=130,
             corner_radius=14,
             fg_color=t["accent_soft"] if (is_sel and t["mode"] == "light") else (t["bg_card_hover"] if is_sel else t["bg_card"]),
             border_width=2 if is_sel else 1,
             border_color=t["accent_primary"] if is_sel else t["border_subtle"],
         )
-        card.grid(row=row, column=col, padx=10, pady=7, sticky="nsew")
+        card.grid(row=row, column=col, padx=7, pady=6, sticky="nsew")
         card.pack_propagate(False)
         self._account_cards[aid] = card
 
         top = ctk.CTkFrame(card, fg_color="transparent")
-        top.pack(fill="x", padx=14, pady=(14, 6))
+        top.pack(fill="x", padx=14, pady=(12, 4))
 
         AvatarBadge(
             top,
@@ -440,13 +554,13 @@ class AccountSwitcherView(ctk.CTkFrame):
             last_name=str(acc["last_name"]),
             username=str(acc["username"]),
             avatar_data=str(acc.get("avatar_data", "preset:sapphire")),
-            size=52,
+            size=48,
             bg_color=t["bg_card"],
             border_color=t["accent_primary"] if is_sel else t["border_subtle"],
         ).pack(side="right" if lang == "ar" else "left")
 
         info = ctk.CTkFrame(top, fg_color="transparent")
-        info.pack(side="right" if lang == "ar" else "left", fill="both", expand=True, padx=12)
+        info.pack(side="right" if lang == "ar" else "left", fill="both", expand=True, padx=10)
 
         anchor = "e" if lang == "ar" else "w"
         full_name = f"{acc['first_name']} {acc['last_name']}"
@@ -476,7 +590,7 @@ class AccountSwitcherView(ctk.CTkFrame):
             font=font_spec(lang, 11, "bold"),
             text_color=t["accent_primary"],
             anchor=anchor,
-        ).pack(fill="x", pady=(2, 0))
+        ).pack(fill="x", pady=(1, 0))
 
         bottom = ctk.CTkFrame(card, fg_color="transparent")
         bottom.pack(fill="x", padx=14, pady=(2, 10))
@@ -484,7 +598,7 @@ class AccountSwitcherView(ctk.CTkFrame):
         ctk.CTkButton(
             bottom,
             text="اختيار الحساب" if lang == "ar" else "Select Account",
-            height=30,
+            height=28,
             corner_radius=8,
             fg_color=t["accent_primary"] if is_sel else t["bg_input"],
             hover_color=t["accent_primary_bright"],
@@ -498,16 +612,15 @@ class AccountSwitcherView(ctk.CTkFrame):
         if total_accounts > 1:
             ctk.CTkButton(
                 bottom,
-                text="حذف" if lang == "ar" else "Delete",
-                width=62,
-                height=30,
+                text="",
+                image=get_vector_icon("trash", t["accent_danger"], 14),
+                width=34,
+                height=28,
                 corner_radius=8,
                 fg_color="transparent",
                 hover_color=t["bg_card_hover"],
                 border_width=1,
                 border_color=t["accent_danger"],
-                text_color=t["accent_danger"],
-                font=font_spec(lang, 11, "bold"),
                 command=lambda a=acc: self._confirm_delete(a),
             ).pack(side="left" if lang == "ar" else "right", padx=(6 if lang == "en" else 0, 6 if lang == "ar" else 0))
 
@@ -525,25 +638,18 @@ class AccountSwitcherView(ctk.CTkFrame):
     ) -> None:
         card = ctk.CTkFrame(
             grid,
-            width=340,
-            height=134,
+            height=130,
             corner_radius=14,
             fg_color=t["bg_input"],
             border_width=1,
             border_color=t["accent_primary"],
         )
-        card.grid(row=row, column=col, padx=10, pady=7, sticky="nsew")
+        card.grid(row=row, column=col, padx=7, pady=6, sticky="nsew")
         card.pack_propagate(False)
 
         inner = ctk.CTkFrame(card, fg_color="transparent")
         inner.place(relx=0.5, rely=0.5, anchor="center")
 
-        ctk.CTkLabel(
-            inner,
-            text="+",
-            font=font_spec("en", 24, "bold"),
-            text_color=t["accent_primary"],
-        ).pack()
         ctk.CTkLabel(
             inner,
             text=(
@@ -553,13 +659,15 @@ class AccountSwitcherView(ctk.CTkFrame):
             ),
             font=font_spec(lang, 12, "bold"),
             text_color=t["text_primary"],
-        ).pack(pady=(0, 6))
+        ).pack(pady=(0, 8))
         ctk.CTkButton(
             inner,
             text=tr(lang, "btn_new_account"),
-            height=30,
-            width=145,
-            corner_radius=8,
+            image=get_vector_icon("plus", "#FFFFFF", 14),
+            compound="right" if lang == "ar" else "left",
+            height=32,
+            width=155,
+            corner_radius=9,
             fg_color=t["accent_primary"],
             hover_color=t["accent_primary_bright"],
             text_color="#FFFFFF",

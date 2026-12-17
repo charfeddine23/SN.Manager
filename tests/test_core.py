@@ -452,6 +452,37 @@ class SNSICoreTests(unittest.TestCase):
         finally:
             mdb.close()
 
+    def test_database_backup_and_restore(self) -> None:
+        aid = self.db.create_asset(
+            "SN-BK-001",
+            "Dell Optiplex 7010",
+            "السكرتارية",
+            "Dell",
+            STATUS_ASSIGNED,
+            "2026-07-01",
+            "C12-901",
+            "وحدة مركزية",
+        )
+        self.assertGreater(aid, 0)
+        bdir = Path(self._tmp.name) / "backups"
+        backup_path = self.db.backup_to_directory(bdir)
+        self.assertTrue(backup_path.is_file())
+
+        # Mutate DB after backup, then restore from backup snapshot
+        self.db.delete_asset(aid)
+        self.assertEqual(self.db.list_assets(), [])
+
+        self.db.restore_from_backup(backup_path)
+        restored = self.db.list_assets()
+        self.assertEqual(len(restored), 1)
+        self.assertEqual(restored[0]["serial_number"], "SN-BK-001")
+
+        # Non-SNSI file must raise cleanly
+        invalid_file = Path(self._tmp.name) / "invalid.db"
+        invalid_file.write_bytes(b"not a valid sqlite database")
+        with self.assertRaises(Exception):
+            self.db.restore_from_backup(invalid_file)
+
 
 if __name__ == "__main__":
     unittest.main()
