@@ -19,6 +19,7 @@ from .widgets import (
     DeviceDistributionDonut,
     FleetHealthCard,
     StatusPillBadge,
+    set_hand_cursor,
 )
 
 
@@ -221,6 +222,21 @@ class DashboardView(ctk.CTkFrame):
             val_lbl.pack(side="right" if lang == "ar" else "left", fill="x", expand=True)
             self._kpi_value_labels[key] = val_lbl
 
+            dest_route = "maintenance" if key == "maintenance" else "assets"
+
+            def _bind_kpi_click(w: Any, route: str = dest_route, card_ref: Any = card) -> None:
+                try:
+                    w.bind("<Button-1>", lambda _e, r=route: self._on_navigate(r), add="+")
+                    w.bind("<Enter>", lambda _e, c=card_ref: c._on_enter(), add="+")
+                    w.bind("<Leave>", lambda _e, c=card_ref: c._on_leave(), add="+")
+                    for sub in w.winfo_children():
+                        _bind_kpi_click(sub, route, card_ref)
+                except Exception:
+                    pass
+
+            _bind_kpi_click(card)
+            set_hand_cursor(card, recursive=True)
+
         # Executive Analytics Row (3x PIL Donut Chart + Fleet Health & Maintenance Spend)
         self._analytics_grid = ctk.CTkFrame(self._scroll, fg_color="transparent")
         self._analytics_grid.pack(fill="x", padx=20, pady=(0, 12))
@@ -302,8 +318,12 @@ class DashboardView(ctk.CTkFrame):
         )
         table_card.pack(fill="both", expand=True, padx=24, pady=(0, 22))
 
+        tbl_strip = get_gradient_strip(900, 3, t["accent_primary"], t["accent_secondary"], radius=2)
+        if tbl_strip is not None:
+            ctk.CTkLabel(table_card, text="", image=tbl_strip, height=3).pack(fill="x", padx=18, pady=(0, 2))
+
         tbl_header = ctk.CTkFrame(table_card, fg_color="transparent")
-        tbl_header.pack(fill="x", padx=18, pady=(16, 12))
+        tbl_header.pack(fill="x", padx=18, pady=(14, 12))
 
         self._results_title = ctk.CTkLabel(
             tbl_header,
@@ -523,14 +543,28 @@ class DashboardView(ctk.CTkFrame):
                     text_color=t["text_muted"],
                 ).pack(expand=True)
             elif key == "device":
-                icon_box = ctk.CTkFrame(cell, width=38, height=38, corner_radius=10, fg_color=t["accent_soft"])
-                icon_box.pack_propagate(False)
-                icon_box.pack(side="right" if lang == "ar" else "left", padx=(0, 8) if lang == "en" else (8, 0), pady=4)
-                ctk.CTkLabel(
-                    icon_box,
-                    text="",
-                    image=get_vector_icon(device_type_to_icon_name(dtype), t["accent_primary"], 20),
-                ).place(relx=0.5, rely=0.5, anchor="center")
+                dev_med = get_icon_medallion(
+                    device_type_to_icon_name(dtype),
+                    accent=t["accent_primary"],
+                    bg_surface=t["bg_card"],
+                    size=36,
+                    dark_mode=(t["mode"] == "dark"),
+                )
+                if dev_med is not None:
+                    ctk.CTkLabel(cell, text="", image=dev_med, width=36, height=36).pack(
+                        side="right" if lang == "ar" else "left",
+                        padx=(0, 9) if lang == "en" else (9, 0),
+                        pady=4,
+                    )
+                else:
+                    icon_box = ctk.CTkFrame(cell, width=38, height=38, corner_radius=10, fg_color=t["accent_soft"])
+                    icon_box.pack_propagate(False)
+                    icon_box.pack(side="right" if lang == "ar" else "left", padx=(0, 8) if lang == "en" else (8, 0), pady=4)
+                    ctk.CTkLabel(
+                        icon_box,
+                        text="",
+                        image=get_vector_icon(device_type_to_icon_name(dtype), t["accent_primary"], 20),
+                    ).place(relx=0.5, rely=0.5, anchor="center")
 
                 txt_col = ctk.CTkFrame(cell, fg_color="transparent")
                 txt_col.pack(side="right" if lang == "ar" else "left", fill="x", expand=True)
@@ -606,6 +640,7 @@ class DashboardView(ctk.CTkFrame):
         row_box.bind("<Enter>", on_enter)
         row_box.bind("<Leave>", on_leave)
         row_box.bind("<Button-1>", open_hist)
+        set_hand_cursor(row_box, recursive=True)
 
         if not is_last:
             ctk.CTkFrame(self._recent_rows_container, height=1, fg_color=t["border_subtle"]).pack(fill="x", padx=6)

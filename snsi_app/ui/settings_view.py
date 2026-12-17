@@ -21,8 +21,15 @@ from ..config import (
     tr,
 )
 from ..database import MAX_ACCOUNTS, DatabaseManager
-from .icons import get_vector_icon
-from .widgets import AvatarBadge, BreathingCard, BreathingStatusDot, ChangePasswordDialog, EditProfileDialog
+from .icons import get_gradient_strip, get_icon_medallion, get_vector_icon
+from .widgets import (
+    AvatarBadge,
+    BreathingCard,
+    BreathingStatusDot,
+    ChangePasswordDialog,
+    EditProfileDialog,
+    make_hairline_divider,
+)
 
 
 class SettingsView(ctk.CTkScrollableFrame):
@@ -75,13 +82,43 @@ class SettingsView(ctk.CTkScrollableFrame):
         lang = self._lang
         anchor = "e" if lang == "ar" else "w"
 
+        hdr_banner = ctk.CTkFrame(self, fg_color="transparent")
+        hdr_banner.pack(fill="x", padx=24, pady=(20, 14))
+
+        sett_med = get_icon_medallion(
+            "settings",
+            accent=t["accent_primary"],
+            bg_surface=t["bg_root"],
+            size=40,
+            dark_mode=(t["mode"] == "dark"),
+        )
+        if sett_med is not None:
+            ctk.CTkLabel(hdr_banner, text="", image=sett_med, width=40, height=40).pack(
+                side="right" if lang == "ar" else "left",
+                padx=(0, 12) if lang == "en" else (12, 0),
+            )
+
+        title_col = ctk.CTkFrame(hdr_banner, fg_color="transparent")
+        title_col.pack(side="right" if lang == "ar" else "left", fill="x", expand=True)
         ctk.CTkLabel(
-            self,
+            title_col,
             text=tr(lang, "nav_settings"),
             font=font_spec(lang, 24, "bold"),
             text_color=t["text_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=24, pady=(20, 14))
+        ).pack(fill="x")
+        sett_sub = (
+            "إدارة الحساب، المظهر، الحركة، والنسخ الاحتياطي لقاعدة البيانات"
+            if lang == "ar"
+            else "Workspace profile, appearance, motion cadence, and local SQLite backup"
+        )
+        ctk.CTkLabel(
+            title_col,
+            text=sett_sub,
+            font=font_spec(lang, 12),
+            text_color=t["text_secondary"],
+            anchor=anchor,
+        ).pack(fill="x", pady=(2, 0))
 
         primary_user = self._db.get_primary_user()
         all_accounts = self._db.list_user_accounts()
@@ -96,11 +133,15 @@ class SettingsView(ctk.CTkScrollableFrame):
             )
             acct_card.pack(fill="x", padx=24, pady=(0, 14))
 
+            acct_strip = get_gradient_strip(900, 3, t["accent_primary"], t["accent_secondary"], radius=2)
+            if acct_strip is not None:
+                ctk.CTkLabel(acct_card, text="", image=acct_strip, height=3).pack(fill="x", padx=18, pady=(0, 2))
+
             hdr_row = ctk.CTkFrame(acct_card, fg_color="transparent")
-            hdr_row.pack(fill="x", padx=20, pady=(16, 8))
+            hdr_row.pack(fill="x", padx=20, pady=(14, 8))
             ctk.CTkLabel(
                 hdr_row,
-                text=f"{tr(lang, 'settings_account')}  ({len(all_accounts)} / {MAX_ACCOUNTS})",
+                text=f"{tr(lang, 'settings_account')}  ·  {len(all_accounts)} / {MAX_ACCOUNTS}",
                 font=font_spec(lang, 16, "bold"),
                 text_color=t["accent_primary"],
             ).pack(side="right" if lang == "ar" else "left")
@@ -131,7 +172,7 @@ class SettingsView(ctk.CTkScrollableFrame):
             ).pack(fill="x")
             meta = f"@{primary_user['username']}"
             if primary_user.get("role"):
-                meta += f"  •  {primary_user['role']}"
+                meta += f"  ·  {primary_user['role']}"
             ctk.CTkLabel(
                 info_col,
                 text=meta,
@@ -140,8 +181,10 @@ class SettingsView(ctk.CTkScrollableFrame):
                 anchor=anchor,
             ).pack(fill="x")
 
+            make_hairline_divider(acct_card, t, padx=20, pady=(2, 10))
+
             btn_bar = ctk.CTkFrame(acct_card, fg_color="transparent")
-            btn_bar.pack(fill="x", padx=20, pady=(4, 18))
+            btn_bar.pack(fill="x", padx=20, pady=(2, 18))
 
             ctk.CTkButton(
                 btn_bar,
@@ -153,6 +196,7 @@ class SettingsView(ctk.CTkScrollableFrame):
                 fg_color=t["accent_primary"],
                 hover_color=t["accent_primary_bright"],
                 text_color=t["text_on_accent"],
+                cursor="hand2",
                 font=font_spec(lang, 13, "bold"),
                 command=lambda u=primary_user: self._open_edit_profile(u),
             ).pack(side="right" if lang == "ar" else "left", padx=4)
@@ -169,6 +213,7 @@ class SettingsView(ctk.CTkScrollableFrame):
                 border_width=1,
                 border_color=t["border_subtle"],
                 text_color=t["text_primary"],
+                cursor="hand2",
                 font=font_spec(lang, 13, "bold"),
                 command=lambda u=primary_user: self._open_change_password(u),
             ).pack(side="right" if lang == "ar" else "left", padx=4)
@@ -185,6 +230,7 @@ class SettingsView(ctk.CTkScrollableFrame):
                 border_width=1,
                 border_color=t["border_subtle"],
                 text_color=t["text_primary"],
+                cursor="hand2",
                 font=font_spec(lang, 13, "bold"),
                 command=self._on_lock_session,
             ).pack(side="right" if lang == "ar" else "left", padx=4)
@@ -199,6 +245,7 @@ class SettingsView(ctk.CTkScrollableFrame):
                     corner_radius=10,
                     fg_color=t["accent_secondary"],
                     text_color="#FFFFFF",
+                    cursor="hand2",
                     font=font_spec(lang, 13, "bold"),
                     command=self._on_create_account,
                 ).pack(side="right" if lang == "ar" else "left", padx=4)
@@ -214,16 +261,22 @@ class SettingsView(ctk.CTkScrollableFrame):
         )
         app_card.pack(fill="x", padx=24, pady=(0, 14))
 
+        app_strip = get_gradient_strip(900, 3, t["accent_primary"], t["accent_secondary"], radius=2)
+        if app_strip is not None:
+            ctk.CTkLabel(app_card, text="", image=app_strip, height=3).pack(fill="x", padx=18, pady=(0, 2))
+
         ctk.CTkLabel(
             app_card,
             text=tr(lang, "settings_appearance"),
             font=font_spec(lang, 16, "bold"),
             text_color=t["accent_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=20, pady=(18, 12))
+        ).pack(fill="x", padx=20, pady=(14, 8))
+
+        make_hairline_divider(app_card, t, padx=20, pady=(0, 6))
 
         theme_row = ctk.CTkFrame(app_card, fg_color="transparent")
-        theme_row.pack(fill="x", padx=20, pady=7)
+        theme_row.pack(fill="x", padx=20, pady=8)
         ctk.CTkLabel(
             theme_row,
             text=tr(lang, "settings_theme"),
@@ -249,8 +302,10 @@ class SettingsView(ctk.CTkScrollableFrame):
             command=lambda val: self._on_change_theme(self._theme_map[val]),
         ).pack(side="left" if lang == "ar" else "right")
 
+        make_hairline_divider(app_card, t, padx=20, pady=2)
+
         preset_row = ctk.CTkFrame(app_card, fg_color="transparent")
-        preset_row.pack(fill="x", padx=20, pady=7)
+        preset_row.pack(fill="x", padx=20, pady=8)
         ctk.CTkLabel(
             preset_row,
             text=tr(lang, "settings_preset"),
@@ -278,8 +333,10 @@ class SettingsView(ctk.CTkScrollableFrame):
             command=lambda val: self._on_change_preset(self._preset_map[val]),
         ).pack(side="left" if lang == "ar" else "right")
 
+        make_hairline_divider(app_card, t, padx=20, pady=2)
+
         lang_row = ctk.CTkFrame(app_card, fg_color="transparent")
-        lang_row.pack(fill="x", padx=20, pady=7)
+        lang_row.pack(fill="x", padx=20, pady=8)
         ctk.CTkLabel(
             lang_row,
             text=tr(lang, "settings_language"),
@@ -305,8 +362,10 @@ class SettingsView(ctk.CTkScrollableFrame):
             command=lambda val: self._on_change_lang(self._lang_map[val]),
         ).pack(side="left" if lang == "ar" else "right")
 
+        make_hairline_divider(app_card, t, padx=20, pady=2)
+
         fs_row = ctk.CTkFrame(app_card, fg_color="transparent")
-        fs_row.pack(fill="x", padx=20, pady=(7, 18))
+        fs_row.pack(fill="x", padx=20, pady=(8, 18))
         ctk.CTkLabel(
             fs_row,
             text=tr(lang, "settings_fullscreen"),
@@ -327,6 +386,7 @@ class SettingsView(ctk.CTkScrollableFrame):
             border_width=1,
             border_color=t["accent_primary"],
             text_color=t["accent_primary"],
+            cursor="hand2",
             font=font_spec(lang, 13, "bold"),
             command=self._on_toggle_fullscreen,
         ).pack(side="left" if lang == "ar" else "right")
@@ -342,13 +402,19 @@ class SettingsView(ctk.CTkScrollableFrame):
         )
         motion_card.pack(fill="x", padx=24, pady=(0, 14))
 
+        mot_strip = get_gradient_strip(900, 3, t["accent_secondary"], t["accent_primary"], radius=2)
+        if mot_strip is not None:
+            ctk.CTkLabel(motion_card, text="", image=mot_strip, height=3).pack(fill="x", padx=18, pady=(0, 2))
+
         ctk.CTkLabel(
             motion_card,
             text=tr(lang, "settings_motion"),
             font=font_spec(lang, 16, "bold"),
             text_color=t["accent_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=20, pady=(18, 12))
+        ).pack(fill="x", padx=20, pady=(14, 8))
+
+        make_hairline_divider(motion_card, t, padx=20, pady=(0, 8))
 
         motion_row = ctk.CTkFrame(motion_card, fg_color="transparent")
         motion_row.pack(fill="x", padx=20, pady=(4, 18))
@@ -391,13 +457,19 @@ class SettingsView(ctk.CTkScrollableFrame):
         )
         db_card.pack(fill="x", padx=24, pady=(0, 14))
 
+        db_strip = get_gradient_strip(900, 3, t["accent_success"], t["accent_primary"], radius=2)
+        if db_strip is not None:
+            ctk.CTkLabel(db_card, text="", image=db_strip, height=3).pack(fill="x", padx=18, pady=(0, 2))
+
         ctk.CTkLabel(
             db_card,
             text=tr(lang, "settings_database"),
             font=font_spec(lang, 16, "bold"),
             text_color=t["accent_success"],
             anchor=anchor,
-        ).pack(fill="x", padx=20, pady=(18, 12))
+        ).pack(fill="x", padx=20, pady=(14, 8))
+
+        make_hairline_divider(db_card, t, padx=20, pady=(0, 10))
 
         status_row = ctk.CTkFrame(db_card, fg_color=t["bg_input"], corner_radius=10)
         status_row.pack(fill="x", padx=20, pady=(0, 10))
@@ -416,7 +488,7 @@ class SettingsView(ctk.CTkScrollableFrame):
         status_text = tr(lang, "db_connected") if connected else "Disconnected"
         ctk.CTkLabel(
             status_row,
-            text=f"SQLite3 — {status_text}  ({self._db.resolution_note})",
+            text=f"SQLite3  ·  {status_text}  ({self._db.resolution_note})",
             font=font_spec(lang, 13, "bold"),
             text_color=t["text_primary"],
         ).pack(side="right" if lang == "ar" else "left", pady=10)
@@ -451,6 +523,7 @@ class SettingsView(ctk.CTkScrollableFrame):
             fg_color=t["accent_primary"],
             hover_color=t["accent_primary_bright"],
             text_color=t["text_on_accent"],
+            cursor="hand2",
             font=font_spec(lang, 13, "bold"),
             command=self._backup_db,
         ).pack(anchor="e" if lang == "ar" else "w", padx=20, pady=(0, 18))
@@ -465,13 +538,17 @@ class SettingsView(ctk.CTkScrollableFrame):
         )
         info_card.pack(fill="x", padx=24, pady=(0, 24))
 
+        info_strip = get_gradient_strip(900, 3, t["accent_primary"], t["accent_secondary"], radius=2)
+        if info_strip is not None:
+            ctk.CTkLabel(info_card, text="", image=info_strip, height=3).pack(fill="x", padx=18, pady=(0, 2))
+
         ctk.CTkLabel(
             info_card,
-            text=f"{APP_NAME}  {APP_VERSION}",
+            text=f"{APP_NAME}  ·  {APP_VERSION}",
             font=font_spec("en", 17, "bold"),
             text_color=t["text_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=20, pady=(16, 4))
+        ).pack(fill="x", padx=20, pady=(14, 4))
 
         ctk.CTkLabel(
             info_card,

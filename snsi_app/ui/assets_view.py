@@ -37,6 +37,9 @@ from .widgets import (
     ImportSummaryDialog,
     PaginationBar,
     StatusPillBadge,
+    attach_focus_glow,
+    make_hairline_divider,
+    set_hand_cursor,
 )
 
 PAGE_SIZE = 12
@@ -275,9 +278,13 @@ class AssetsView(ctk.CTkFrame):
         )
         self._table_card.pack(side="right" if lang == "ar" else "left", fill="both", expand=True)
 
+        tbl_strip = get_gradient_strip(900, 3, t["accent_primary"], t["accent_secondary"], radius=2)
+        if tbl_strip is not None:
+            ctk.CTkLabel(self._table_card, text="", image=tbl_strip, height=3).pack(fill="x", padx=18, pady=(0, 2))
+
         # Column Header Strip (shown in List view)
         self._col_bar = ctk.CTkFrame(self._table_card, fg_color=t["bg_input"], corner_radius=9, height=40)
-        self._col_bar.pack(fill="x", padx=14, pady=(14, 4))
+        self._col_bar.pack(fill="x", padx=14, pady=(10, 4))
         self._col_bar.pack_propagate(False)
 
         col_specs = [
@@ -590,6 +597,8 @@ class AssetsView(ctk.CTkFrame):
             command=self._close_popover,
         ).pack(side="left" if lang == "ar" else "right")
 
+        make_hairline_divider(box, t, padx=14, pady=(0, 6))
+
         grid = ctk.CTkFrame(box, fg_color="transparent")
         grid.pack(fill="x", padx=14, pady=4)
         grid.grid_columnconfigure(0, weight=1, uniform="fp")
@@ -605,30 +614,36 @@ class AssetsView(ctk.CTkFrame):
             ).grid(row=r * 2, column=c, sticky="ew", padx=6, pady=(7, 2))
 
         field_label(0, 0, tr(lang, "col_serial"))
-        ctk.CTkEntry(
+        serial_entry = ctk.CTkEntry(
             grid,
             textvariable=self._serial_var,
             placeholder_text=tr(lang, "search_serial_placeholder"),
             height=38,
             fg_color=t["bg_input"],
+            border_width=1,
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
             justify=justify,
             font=font_spec("en", 12),
-        ).grid(row=1, column=0, sticky="ew", padx=6)
+        )
+        serial_entry.grid(row=1, column=0, sticky="ew", padx=6)
+        attach_focus_glow(serial_entry, t)
 
         field_label(0, 1, tr(lang, "filter_c12"))
-        ctk.CTkEntry(
+        c12_entry = ctk.CTkEntry(
             grid,
             textvariable=self._c12_var,
             placeholder_text=tr(lang, "filter_c12"),
             height=38,
             fg_color=t["bg_input"],
+            border_width=1,
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
             justify=justify,
             font=font_spec("en", 12),
-        ).grid(row=1, column=1, sticky="ew", padx=6)
+        )
+        c12_entry.grid(row=1, column=1, sticky="ew", padx=6)
+        attach_focus_glow(c12_entry, t)
 
         dtype_vals = [all_lbl, *dict.fromkeys([*DEVICE_TYPES, *self._filter_opts_cache.get("device_types", [])])]
         field_label(1, 0, tr(lang, "filter_device_type"))
@@ -950,14 +965,28 @@ class AssetsView(ctk.CTkFrame):
                     text_color=t["accent_primary"] if selected else t["text_muted"],
                 ).pack(expand=True)
             elif ckey == "device":
-                badge = ctk.CTkFrame(cell, width=38, height=38, corner_radius=10, fg_color=t["accent_soft"])
-                badge.pack_propagate(False)
-                badge.pack(side="right" if lang == "ar" else "left", padx=(0, 8) if lang == "en" else (8, 0), pady=4)
-                ctk.CTkLabel(
-                    badge,
-                    text="",
-                    image=get_vector_icon(device_type_to_icon_name(dtype), t["accent_primary"], 20),
-                ).place(relx=0.5, rely=0.5, anchor="center")
+                row_med = get_icon_medallion(
+                    device_type_to_icon_name(dtype),
+                    accent=t["accent_primary"],
+                    bg_surface=t["accent_soft"] if selected else t["bg_card"],
+                    size=36,
+                    dark_mode=(t["mode"] == "dark"),
+                )
+                if row_med is not None:
+                    ctk.CTkLabel(cell, text="", image=row_med, width=36, height=36).pack(
+                        side="right" if lang == "ar" else "left",
+                        padx=(0, 9) if lang == "en" else (9, 0),
+                        pady=4,
+                    )
+                else:
+                    badge = ctk.CTkFrame(cell, width=38, height=38, corner_radius=10, fg_color=t["accent_soft"])
+                    badge.pack_propagate(False)
+                    badge.pack(side="right" if lang == "ar" else "left", padx=(0, 8) if lang == "en" else (8, 0), pady=4)
+                    ctk.CTkLabel(
+                        badge,
+                        text="",
+                        image=get_vector_icon(device_type_to_icon_name(dtype), t["accent_primary"], 20),
+                    ).place(relx=0.5, rely=0.5, anchor="center")
 
                 txt_col = ctk.CTkFrame(cell, fg_color="transparent")
                 txt_col.pack(side="right" if lang == "ar" else "left", fill="x", expand=True)
@@ -1049,6 +1078,7 @@ class AssetsView(ctk.CTkFrame):
         row_box.bind("<Double-1>", on_dbl)
         row_box.bind("<Enter>", on_enter)
         row_box.bind("<Leave>", on_leave)
+        set_hand_cursor(row_box, recursive=True)
 
         if not is_last:
             ctk.CTkFrame(self._scroll_area, height=1, fg_color=t["border_subtle"]).pack(fill="x", padx=6)
@@ -1065,6 +1095,7 @@ class AssetsView(ctk.CTkFrame):
         for c in range(cols):
             grid_host.grid_columnconfigure(c, weight=1, uniform="ag")
 
+        dark_mode = t["mode"] == "dark"
         for idx, asset in enumerate(page_rows):
             aid = int(asset["id"])
             selected = aid == self._selected_asset_id
@@ -1072,7 +1103,7 @@ class AssetsView(ctk.CTkFrame):
 
             card = ctk.CTkFrame(
                 grid_host,
-                fg_color=t["accent_soft"] if selected else t["bg_input"],
+                fg_color=t["accent_soft"] if selected else t.get("bg_elevated", t["bg_input"]),
                 corner_radius=13,
                 border_width=2 if selected else 1,
                 border_color=t["accent_primary"] if selected else t["border_subtle"],
@@ -1082,14 +1113,27 @@ class AssetsView(ctk.CTkFrame):
             top = ctk.CTkFrame(card, fg_color="transparent")
             top.pack(fill="x", padx=14, pady=(14, 8))
 
-            badge = ctk.CTkFrame(top, width=44, height=44, corner_radius=11, fg_color=t["bg_card"])
-            badge.pack_propagate(False)
-            badge.pack(side="right" if lang == "ar" else "left")
-            ctk.CTkLabel(
-                badge,
-                text="",
-                image=get_vector_icon(device_type_to_icon_name(dtype), t["accent_primary"], 22),
-            ).place(relx=0.5, rely=0.5, anchor="center")
+            card_bg = t["accent_soft"] if selected else t.get("bg_elevated", t["bg_input"])
+            card_med = get_icon_medallion(
+                device_type_to_icon_name(dtype),
+                accent=t["accent_primary"],
+                bg_surface=card_bg,
+                size=42,
+                dark_mode=dark_mode,
+            )
+            if card_med is not None:
+                ctk.CTkLabel(top, text="", image=card_med, width=42, height=42).pack(
+                    side="right" if lang == "ar" else "left"
+                )
+            else:
+                badge = ctk.CTkFrame(top, width=44, height=44, corner_radius=11, fg_color=t["bg_card"])
+                badge.pack_propagate(False)
+                badge.pack(side="right" if lang == "ar" else "left")
+                ctk.CTkLabel(
+                    badge,
+                    text="",
+                    image=get_vector_icon(device_type_to_icon_name(dtype), t["accent_primary"], 22),
+                ).place(relx=0.5, rely=0.5, anchor="center")
 
             StatusPillBadge(top, str(asset["status"]), t, lang).pack(side="left" if lang == "ar" else "right")
 
@@ -1103,7 +1147,7 @@ class AssetsView(ctk.CTkFrame):
             ).pack(fill="x", padx=14)
             ctk.CTkLabel(
                 card,
-                text=f"#{aid}  •  {asset['serial_number']}  •  {dtype}",
+                text=f"#{aid}  ·  {asset['serial_number']}  ·  {dtype}",
                 font=font_spec(lang, 12, text=dtype),
                 text_color=t["text_secondary"],
                 anchor=anchor,
@@ -1111,7 +1155,7 @@ class AssetsView(ctk.CTkFrame):
 
             ben = str(asset.get("beneficiary") or "").strip() or "—"
             c12 = str(asset.get("c12_voucher_no") or "").strip() or "—"
-            meta = f"{tr(lang, 'col_beneficiary')}: {ben}  •  C12: {c12}"
+            meta = f"{tr(lang, 'col_beneficiary')}: {ben}  ·  C12: {c12}"
             ctk.CTkLabel(
                 card,
                 text=meta,
@@ -1121,11 +1165,36 @@ class AssetsView(ctk.CTkFrame):
                 wraplength=280,
             ).pack(fill="x", padx=14, pady=(0, 14))
 
-            card.bind("<Button-1>", lambda _e, a=asset: self._select_row(a))
-            card.bind("<Double-1>", lambda _e, a=aid: self._edit_by_id(a))
-            for sub in card.winfo_children():
-                sub.bind("<Button-1>", lambda _e, a=asset: self._select_row(a))
-                sub.bind("<Double-1>", lambda _e, a=aid: self._edit_by_id(a))
+            def _bind_card(w: Any, a_ref: Dict[str, Any] = asset, id_ref: int = aid, c_ref: Any = card, is_sel: bool = selected, base_bg: str = card_bg) -> None:
+                def on_c(_e: Any = None) -> None:
+                    self._select_row(a_ref)
+
+                def on_d(_e: Any = None) -> None:
+                    self._edit_by_id(id_ref)
+
+                def on_in(_e: Any = None) -> None:
+                    if not is_sel:
+                        try:
+                            c_ref.configure(fg_color=t["bg_card_hover"], border_color=t["accent_primary"])
+                        except Exception:
+                            pass
+
+                def on_out(_e: Any = None) -> None:
+                    if not is_sel:
+                        try:
+                            c_ref.configure(fg_color=base_bg, border_color=t["border_subtle"])
+                        except Exception:
+                            pass
+
+                w.bind("<Button-1>", on_c, add="+")
+                w.bind("<Double-1>", on_d, add="+")
+                w.bind("<Enter>", on_in, add="+")
+                w.bind("<Leave>", on_out, add="+")
+                for sub in w.winfo_children():
+                    _bind_card(sub, a_ref, id_ref, c_ref, is_sel, base_bg)
+
+            _bind_card(card)
+            set_hand_cursor(card, recursive=True)
 
     # ------------------------------------------------------------------
     # CRUD, History, Import & Restore, Print & Export

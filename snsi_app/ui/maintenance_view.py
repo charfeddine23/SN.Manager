@@ -16,13 +16,14 @@ from ..config import (
     tr,
 )
 from ..database import DatabaseManager
-from .icons import device_type_to_icon_name, get_icon_medallion, get_vector_icon
+from .icons import device_type_to_icon_name, get_gradient_strip, get_icon_medallion, get_vector_icon
 from .widgets import (
     BreathingCard,
     OpenMaintenanceDialog,
     PaginationBar,
     ResolveMaintenanceDialog,
     StatusPillBadge,
+    set_hand_cursor,
 )
 
 PAGE_SIZE = 12
@@ -186,8 +187,12 @@ class MaintenanceView(ctk.CTkFrame):
         )
         table_card.pack(fill="both", expand=True, padx=24, pady=(0, 20))
 
+        tbl_strip = get_gradient_strip(900, 3, t["accent_amber"], t["accent_primary"], radius=2)
+        if tbl_strip is not None:
+            ctk.CTkLabel(table_card, text="", image=tbl_strip, height=3).pack(fill="x", padx=18, pady=(0, 2))
+
         col_bar = ctk.CTkFrame(table_card, fg_color=t["bg_input"], corner_radius=9, height=38)
-        col_bar.pack(fill="x", padx=14, pady=(14, 4))
+        col_bar.pack(fill="x", padx=14, pady=(10, 4))
         col_bar.pack_propagate(False)
 
         des_ser_hdr = "التعيين / التسلسلي" if lang == "ar" else "Asset / Serial"
@@ -348,24 +353,35 @@ class MaintenanceView(ctk.CTkFrame):
                     text_color=t["accent_primary"] if selected else t["text_muted"],
                 ).pack(expand=True)
             elif ckey == "asset":
-                badge = ctk.CTkFrame(
-                    cell,
-                    width=38,
-                    height=38,
-                    corner_radius=10,
-                    fg_color=t["badge_maint_bg"] if is_open else t["badge_stock_bg"],
+                tick_accent = t["accent_amber"] if is_open else t["accent_success"]
+                tick_med = get_icon_medallion(
+                    device_type_to_icon_name(dtype),
+                    accent=tick_accent,
+                    bg_surface=t["accent_soft"] if selected else t["bg_card"],
+                    size=36,
+                    dark_mode=(t["mode"] == "dark"),
                 )
-                badge.pack_propagate(False)
-                badge.pack(side="right" if lang == "ar" else "left", padx=(0, 8) if lang == "en" else (8, 0), pady=4)
-                ctk.CTkLabel(
-                    badge,
-                    text="",
-                    image=get_vector_icon(
-                        device_type_to_icon_name(dtype),
-                        t["accent_amber"] if is_open else t["accent_success"],
-                        19,
-                    ),
-                ).place(relx=0.5, rely=0.5, anchor="center")
+                if tick_med is not None:
+                    ctk.CTkLabel(cell, text="", image=tick_med, width=36, height=36).pack(
+                        side="right" if lang == "ar" else "left",
+                        padx=(0, 9) if lang == "en" else (9, 0),
+                        pady=4,
+                    )
+                else:
+                    badge = ctk.CTkFrame(
+                        cell,
+                        width=38,
+                        height=38,
+                        corner_radius=10,
+                        fg_color=t["badge_maint_bg"] if is_open else t["badge_stock_bg"],
+                    )
+                    badge.pack_propagate(False)
+                    badge.pack(side="right" if lang == "ar" else "left", padx=(0, 8) if lang == "en" else (8, 0), pady=4)
+                    ctk.CTkLabel(
+                        badge,
+                        text="",
+                        image=get_vector_icon(device_type_to_icon_name(dtype), tick_accent, 19),
+                    ).place(relx=0.5, rely=0.5, anchor="center")
 
                 txt_col = ctk.CTkFrame(cell, fg_color="transparent")
                 txt_col.pack(side="right" if lang == "ar" else "left", fill="x", expand=True)
@@ -377,7 +393,7 @@ class MaintenanceView(ctk.CTkFrame):
                     text_color=t["text_primary"],
                     anchor=anchor,
                 ).pack(fill="x")
-                sub = f"{ticket['serial_number']}  •  {dtype}"
+                sub = f"{ticket['serial_number']}  ·  {dtype}"
                 ctk.CTkLabel(
                     txt_col,
                     text=sub,
@@ -434,6 +450,7 @@ class MaintenanceView(ctk.CTkFrame):
                         fg_color=t["accent_success"],
                         hover_color="#059669",
                         text_color="#FFFFFF",
+                        cursor="hand2",
                         font=font_spec(lang, 11, "bold"),
                         command=lambda t_id=tid: self._resolve_by_id(t_id),
                     ).pack(expand=True)
@@ -458,6 +475,7 @@ class MaintenanceView(ctk.CTkFrame):
         row_box.bind("<Button-1>", on_click)
         row_box.bind("<Double-1>", on_dbl)
         row_box.bind("<Enter>", on_enter)
+        set_hand_cursor(row_box, recursive=True)
         row_box.bind("<Leave>", on_leave)
 
         if not is_last:

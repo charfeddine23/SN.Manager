@@ -9,7 +9,7 @@ import customtkinter as ctk
 from ..breathing import BreathingCoordinator
 from ..config import font_spec, tr
 from ..database import DatabaseManager
-from .icons import get_icon_medallion, get_vector_icon
+from .icons import get_gradient_strip, get_icon_medallion, get_vector_icon
 from .widgets import (
     AVATAR_PRESETS,
     AvatarBadge,
@@ -17,6 +17,7 @@ from .widgets import (
     BreathingCard,
     ConfirmDialog,
     PaginationBar,
+    set_hand_cursor,
 )
 
 PAGE_SIZE = 12
@@ -192,8 +193,12 @@ class BeneficiariesView(ctk.CTkFrame):
         )
         table_card.pack(fill="both", expand=True, padx=24, pady=(0, 20))
 
+        tbl_strip = get_gradient_strip(900, 3, t["accent_secondary"], t["accent_primary"], radius=2)
+        if tbl_strip is not None:
+            ctk.CTkLabel(table_card, text="", image=tbl_strip, height=3).pack(fill="x", padx=18, pady=(0, 2))
+
         col_bar = ctk.CTkFrame(table_card, fg_color=t["bg_input"], corner_radius=9, height=38)
-        col_bar.pack(fill="x", padx=14, pady=(14, 4))
+        col_bar.pack(fill="x", padx=14, pady=(10, 4))
         col_bar.pack_propagate(False)
 
         col_specs = [
@@ -425,6 +430,7 @@ class BeneficiariesView(ctk.CTkFrame):
                     corner_radius=8,
                     fg_color=t["bg_input"],
                     hover_color=t["bg_card_hover"],
+                    cursor="hand2",
                     command=lambda b=bid: self._edit_by_id(b),
                 ).pack(side="left", padx=3)
                 ctk.CTkButton(
@@ -436,6 +442,7 @@ class BeneficiariesView(ctk.CTkFrame):
                     corner_radius=8,
                     fg_color=t["bg_input"],
                     hover_color=t["badge_retired_bg"],
+                    cursor="hand2",
                     command=lambda b=bid: self._delete_by_id(b),
                 ).pack(side="left", padx=3)
 
@@ -454,6 +461,7 @@ class BeneficiariesView(ctk.CTkFrame):
         row_box.bind("<Double-1>", on_dbl)
         row_box.bind("<Enter>", on_enter)
         row_box.bind("<Leave>", on_leave)
+        set_hand_cursor(row_box, recursive=True)
 
         if not is_last:
             ctk.CTkFrame(self._scroll_area, height=1, fg_color=t["border_subtle"]).pack(fill="x", padx=6)

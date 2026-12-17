@@ -30,7 +30,54 @@ from ..config import (
     tr,
 )
 from ..importers_exporters import DuplicatePolicy, ImportSummary
-from .icons import device_type_to_icon_name, get_icon_medallion, get_segmented_health_bar, get_vector_icon
+from .icons import device_type_to_icon_name, get_gradient_strip, get_icon_medallion, get_segmented_health_bar, get_vector_icon
+
+
+def attach_focus_glow(entry: Any, theme: Dict[str, str], target: Optional[Any] = None) -> None:
+    """Attach Adobe Spectrum / Apple Pro keyboard focus ring highlight to a CTkEntry or CTkComboBox."""
+    box = target or entry
+
+    def _on_focus_in(_e: Any = None) -> None:
+        try:
+            box.configure(border_color=theme["accent_primary"], border_width=2)
+        except Exception:
+            pass
+
+    def _on_focus_out(_e: Any = None) -> None:
+        try:
+            box.configure(border_color=theme["border_subtle"], border_width=1)
+        except Exception:
+            pass
+
+    try:
+        entry.bind("<FocusIn>", _on_focus_in, add="+")
+        entry.bind("<FocusOut>", _on_focus_out, add="+")
+    except Exception:
+        pass
+
+
+def make_hairline_divider(parent: Any, theme: Dict[str, str], padx: Any = 0, pady: Any = 0) -> ctk.CTkFrame:
+    """Create and pack a crisp 1px horizontal hairline divider separating stacked surface groups."""
+    div = ctk.CTkFrame(parent, height=1, fg_color=theme["border_subtle"], corner_radius=0)
+    div.pack(fill="x", padx=padx, pady=pady)
+    return div
+
+
+def set_hand_cursor(widget: Any, recursive: bool = True) -> None:
+    """Safely apply hand2 pointer cursor to clickable CTkFrame/CTkLabel rows and cards."""
+    try:
+        tk.Widget.configure(widget, cursor="hand2")
+    except Exception:
+        try:
+            widget.configure(cursor="hand2")
+        except Exception:
+            pass
+    if recursive:
+        try:
+            for child in widget.winfo_children():
+                set_hand_cursor(child, recursive=True)
+        except Exception:
+            pass
 
 
 def apply_treeview_theme(
@@ -538,6 +585,10 @@ class AssetFormDialog(_BaseModal):
         )
         container.pack(fill="both", expand=True, padx=20, pady=20)
 
+        top_strip = get_gradient_strip(600, 3, theme["accent_primary"], theme["accent_secondary"], radius=2)
+        if top_strip is not None:
+            ctk.CTkLabel(container, text="", image=top_strip, height=3).pack(fill="x", padx=20, pady=(0, 2))
+
         anchor = "e" if lang == "ar" else "w"
         justify = "right" if lang == "ar" else "left"
 
@@ -547,10 +598,12 @@ class AssetFormDialog(_BaseModal):
             font=font_spec(lang, 19, "bold", text=title),
             text_color=theme["text_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=22, pady=(18, 12))
+        ).pack(fill="x", padx=22, pady=(14, 10))
+
+        make_hairline_divider(container, theme, padx=22, pady=(0, 6))
 
         form_frame = ctk.CTkScrollableFrame(container, fg_color="transparent")
-        form_frame.pack(fill="both", expand=True, padx=16, pady=(0, 10))
+        form_frame.pack(fill="both", expand=True, padx=16, pady=(0, 8))
 
         def add_entry(label_key: str, default_val: str = "", required: bool = False, script: Optional[str] = None) -> ctk.CTkEntry:
             label_text = tr(lang, label_key) + (" *" if required else "")
@@ -565,6 +618,7 @@ class AssetFormDialog(_BaseModal):
                 form_frame,
                 height=42,
                 fg_color=theme["bg_input"],
+                border_width=1,
                 border_color=theme["border_subtle"],
                 text_color=theme["text_primary"],
                 justify=justify,
@@ -573,6 +627,7 @@ class AssetFormDialog(_BaseModal):
             if default_val:
                 entry.insert(0, default_val)
             entry.pack(fill="x", padx=8)
+            attach_focus_glow(entry, theme)
             return entry
 
         self._serial_entry = add_entry("col_serial", str(asset["serial_number"]) if asset else "", required=True, script="en")
@@ -627,6 +682,7 @@ class AssetFormDialog(_BaseModal):
             values=self._beneficiary_options if self._beneficiary_options else [""],
             height=42,
             fg_color=theme["bg_input"],
+            border_width=1,
             border_color=theme["border_subtle"],
             button_color=theme["accent_primary"],
             text_color=theme["text_primary"],
@@ -634,6 +690,7 @@ class AssetFormDialog(_BaseModal):
             font=font_spec(lang, 13),
         )
         self._beneficiary_combo.set(current_ben)
+        attach_focus_glow(self._beneficiary_combo, theme)
         self._beneficiary_combo.pack(side="right" if lang == "ar" else "left", fill="x", expand=True)
 
         ctk.CTkButton(
@@ -697,6 +754,8 @@ class AssetFormDialog(_BaseModal):
             text_color=theme["accent_danger"],
         )
         self._error_label.pack(fill="x", padx=22, pady=(2, 4))
+
+        make_hairline_divider(container, theme, padx=22, pady=(2, 4))
 
         btn_row = ctk.CTkFrame(container, fg_color="transparent")
         btn_row.pack(fill="x", padx=22, pady=(6, 18))
@@ -1014,6 +1073,10 @@ class OpenMaintenanceDialog(_BaseModal):
         )
         box.pack(fill="both", expand=True, padx=18, pady=18)
 
+        top_strip = get_gradient_strip(540, 3, theme["accent_amber"], theme["accent_primary"], radius=2)
+        if top_strip is not None:
+            ctk.CTkLabel(box, text="", image=top_strip, height=3).pack(fill="x", padx=18, pady=(0, 2))
+
         anchor = "e" if lang == "ar" else "w"
         justify = "right" if lang == "ar" else "left"
 
@@ -1023,7 +1086,9 @@ class OpenMaintenanceDialog(_BaseModal):
             font=font_spec(lang, 18, "bold"),
             text_color=theme["text_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=20, pady=(18, 12))
+        ).pack(fill="x", padx=20, pady=(14, 10))
+
+        make_hairline_divider(box, theme, padx=20, pady=(0, 8))
 
         self._label_to_id: Dict[str, int] = {}
         options: List[str] = []
@@ -1072,6 +1137,7 @@ class OpenMaintenanceDialog(_BaseModal):
             box,
             height=40,
             fg_color=theme["bg_input"],
+            border_width=1,
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
             justify=justify,
@@ -1079,6 +1145,7 @@ class OpenMaintenanceDialog(_BaseModal):
         )
         self._date_entry.insert(0, datetime.now().strftime("%Y-%m-%d"))
         self._date_entry.pack(fill="x", padx=20)
+        attach_focus_glow(self._date_entry, theme)
 
         ctk.CTkLabel(
             box,
@@ -1092,12 +1159,14 @@ class OpenMaintenanceDialog(_BaseModal):
             box,
             height=40,
             fg_color=theme["bg_input"],
+            border_width=1,
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
             justify=justify,
             font=font_spec(lang, 13),
         )
         self._desc_entry.pack(fill="x", padx=20)
+        attach_focus_glow(self._desc_entry, theme)
 
         ctk.CTkLabel(
             box,
@@ -1111,12 +1180,14 @@ class OpenMaintenanceDialog(_BaseModal):
             box,
             height=40,
             fg_color=theme["bg_input"],
+            border_width=1,
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
             justify=justify,
             font=font_spec(lang, 13),
         )
         self._action_entry.pack(fill="x", padx=20)
+        attach_focus_glow(self._action_entry, theme)
 
         ctk.CTkLabel(
             box,
@@ -1130,6 +1201,7 @@ class OpenMaintenanceDialog(_BaseModal):
             box,
             height=40,
             fg_color=theme["bg_input"],
+            border_width=1,
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
             justify=justify,
@@ -1137,6 +1209,7 @@ class OpenMaintenanceDialog(_BaseModal):
         )
         self._cost_entry.insert(0, "0")
         self._cost_entry.pack(fill="x", padx=20)
+        attach_focus_glow(self._cost_entry, theme)
 
         self._err = ctk.CTkLabel(box, text="", font=font_spec(lang, 12, "bold"), text_color=theme["accent_danger"])
         self._err.pack(fill="x", padx=20, pady=4)
@@ -1209,16 +1282,22 @@ class ResolveMaintenanceDialog(_BaseModal):
         )
         box.pack(fill="both", expand=True, padx=18, pady=18)
 
+        top_strip = get_gradient_strip(480, 3, theme["accent_success"], theme["accent_primary"], radius=2)
+        if top_strip is not None:
+            ctk.CTkLabel(box, text="", image=top_strip, height=3).pack(fill="x", padx=18, pady=(0, 2))
+
         anchor = "e" if lang == "ar" else "w"
         justify = "right" if lang == "ar" else "left"
 
         ctk.CTkLabel(
             box,
-            text=f"{ticket['serial_number']} — {ticket['designation']}",
+            text=f"{ticket['serial_number']} · {ticket['designation']}",
             font=font_spec(lang, 16, "bold", text=ticket["designation"]),
             text_color=theme["accent_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=20, pady=(18, 10))
+        ).pack(fill="x", padx=20, pady=(14, 8))
+
+        make_hairline_divider(box, theme, padx=20, pady=(0, 6))
 
         ctk.CTkLabel(
             box,
@@ -1232,6 +1311,7 @@ class ResolveMaintenanceDialog(_BaseModal):
             box,
             height=42,
             fg_color=theme["bg_input"],
+            border_width=1,
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
             justify=justify,
@@ -1240,6 +1320,7 @@ class ResolveMaintenanceDialog(_BaseModal):
         if ticket.get("action_taken"):
             self._action_entry.insert(0, str(ticket["action_taken"]))
         self._action_entry.pack(fill="x", padx=20)
+        attach_focus_glow(self._action_entry, theme)
 
         ctk.CTkLabel(
             box,
@@ -1253,6 +1334,7 @@ class ResolveMaintenanceDialog(_BaseModal):
             box,
             height=42,
             fg_color=theme["bg_input"],
+            border_width=1,
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
             justify=justify,
@@ -1260,6 +1342,7 @@ class ResolveMaintenanceDialog(_BaseModal):
         )
         self._cost_entry.insert(0, str(ticket.get("cost", 0.0)))
         self._cost_entry.pack(fill="x", padx=20)
+        attach_focus_glow(self._cost_entry, theme)
 
         self._err = ctk.CTkLabel(box, text="", font=font_spec(lang, 12, "bold"), text_color=theme["accent_danger"])
         self._err.pack(fill="x", padx=20, pady=4)
@@ -1332,6 +1415,10 @@ class BeneficiaryFormDialog(_BaseModal):
         )
         box.pack(fill="both", expand=True, padx=18, pady=18)
 
+        top_strip = get_gradient_strip(480, 3, theme["accent_primary"], theme["accent_secondary"], radius=2)
+        if top_strip is not None:
+            ctk.CTkLabel(box, text="", image=top_strip, height=3).pack(fill="x", padx=18, pady=(0, 2))
+
         anchor = "e" if lang == "ar" else "w"
         justify = "right" if lang == "ar" else "left"
 
@@ -1341,7 +1428,9 @@ class BeneficiaryFormDialog(_BaseModal):
             font=font_spec(lang, 18, "bold"),
             text_color=theme["text_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=20, pady=(18, 12))
+        ).pack(fill="x", padx=20, pady=(14, 10))
+
+        make_hairline_divider(box, theme, padx=20, pady=(0, 6))
 
         def add_field(label_text: str, default_val: str = "") -> ctk.CTkEntry:
             ctk.CTkLabel(
@@ -1355,6 +1444,7 @@ class BeneficiaryFormDialog(_BaseModal):
                 box,
                 height=42,
                 fg_color=theme["bg_input"],
+                border_width=1,
                 border_color=theme["border_subtle"],
                 text_color=theme["text_primary"],
                 justify=justify,
@@ -1363,6 +1453,7 @@ class BeneficiaryFormDialog(_BaseModal):
             if default_val:
                 ent.insert(0, default_val)
             ent.pack(fill="x", padx=20)
+            attach_focus_glow(ent, theme)
             return ent
 
         name_lbl = "اسم المستفيد *" if lang == "ar" else "Beneficiary Name *"
@@ -1457,19 +1548,23 @@ class AssetHistoryDialog(_BaseModal):
         )
         summary_card.pack(fill="x", padx=18, pady=(18, 12))
 
+        hist_strip = get_gradient_strip(760, 3, theme["accent_primary"], theme["accent_secondary"], radius=2)
+        if hist_strip is not None:
+            ctk.CTkLabel(summary_card, text="", image=hist_strip, height=3).pack(fill="x", padx=14, pady=(0, 2))
+
         ctk.CTkLabel(
             summary_card,
             text=f"{asset['designation']}  ({asset['serial_number']})",
             font=font_spec(lang, 17, "bold", text=asset["designation"]),
             text_color=theme["accent_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=16, pady=(12, 3))
+        ).pack(fill="x", padx=16, pady=(10, 3))
 
         dtype = asset.get("device_type") or DEFAULT_DEVICE_TYPE
         meta_txt = (
-            f"الصنف: {dtype}  •  الحالة: {format_status_display(asset['status'], lang)}  •  المستفيد الحالي: {asset.get('beneficiary') or '—'}  •  سند C12: {asset.get('c12_voucher_no') or '—'}"
+            f"الصنف: {dtype}  ·  الحالة: {format_status_display(asset['status'], lang)}  ·  المستفيد الحالي: {asset.get('beneficiary') or '—'}  ·  سند C12: {asset.get('c12_voucher_no') or '—'}"
             if lang == "ar"
-            else f"Type: {dtype}  •  Status: {format_status_display(asset['status'], lang)}  •  Beneficiary: {asset.get('beneficiary') or '—'}  •  C12: {asset.get('c12_voucher_no') or '—'}"
+            else f"Type: {dtype}  ·  Status: {format_status_display(asset['status'], lang)}  ·  Beneficiary: {asset.get('beneficiary') or '—'}  ·  C12: {asset.get('c12_voucher_no') or '—'}"
         )
         ctk.CTkLabel(
             summary_card,
@@ -1579,7 +1674,7 @@ class AssetHistoryDialog(_BaseModal):
                 ).pack(side="right" if lang == "ar" else "left")
                 ctk.CTkLabel(
                     top,
-                    text=f"{format_status_display(m['status'], lang)}  •  {float(m['cost']):.2f}",
+                    text=f"{format_status_display(m['status'], lang)}  ·  {float(m['cost']):.2f}",
                     font=font_spec(lang, 12, "bold"),
                     text_color=theme["accent_amber"] if m["status"] == "مفتوح" else theme["accent_success"],
                 ).pack(side="left" if lang == "ar" else "right")
@@ -1830,6 +1925,10 @@ class PasswordUnlockDialog(_BaseModal):
         )
         box.pack(fill="both", expand=True, padx=18, pady=18)
 
+        top_strip = get_gradient_strip(440, 3, theme["accent_primary"], theme["accent_secondary"], radius=2)
+        if top_strip is not None:
+            ctk.CTkLabel(box, text="", image=top_strip, height=3).pack(fill="x", padx=18, pady=(0, 2))
+
         AvatarBadge(
             box,
             first_name=str(account["first_name"]),
@@ -1839,7 +1938,7 @@ class PasswordUnlockDialog(_BaseModal):
             size=76,
             bg_color=theme["bg_surface"],
             border_color=theme["accent_primary"],
-        ).pack(pady=(22, 10))
+        ).pack(pady=(16, 10))
 
         full_name = f"{account['first_name']} {account['last_name']}"
         ctk.CTkLabel(
@@ -1850,7 +1949,7 @@ class PasswordUnlockDialog(_BaseModal):
         ).pack()
         ctk.CTkLabel(
             box,
-            text=f"@{account['username']}  •  {tr(lang, 'unlock_prompt')}",
+            text=f"@{account['username']}  ·  {tr(lang, 'unlock_prompt')}",
             font=font_spec(lang, 12),
             text_color=theme["text_secondary"],
         ).pack(pady=(2, 14))
@@ -1859,6 +1958,7 @@ class PasswordUnlockDialog(_BaseModal):
             box,
             height=44,
             fg_color=theme["bg_input"],
+            border_width=1,
             border_color=theme["border_subtle"],
             text_color=theme["text_primary"],
             show="*",
@@ -1866,6 +1966,7 @@ class PasswordUnlockDialog(_BaseModal):
             font=font_spec("en", 13),
         )
         self._pw_entry.pack(fill="x", padx=26)
+        attach_focus_glow(self._pw_entry, theme)
         self._pw_entry.bind("<Return>", lambda _e: self._submit())
         self.after(80, self._pw_entry.focus_set)
 
@@ -1932,14 +2033,20 @@ class ChangePasswordDialog(_BaseModal):
         )
         box.pack(fill="both", expand=True, padx=18, pady=18)
 
+        top_strip = get_gradient_strip(460, 3, theme["accent_primary"], theme["accent_secondary"], radius=2)
+        if top_strip is not None:
+            ctk.CTkLabel(box, text="", image=top_strip, height=3).pack(fill="x", padx=18, pady=(0, 2))
+
         anchor = "e" if lang == "ar" else "w"
         ctk.CTkLabel(
             box,
-            text=f"{title} — @{account['username']}",
+            text=f"{title}  ·  @{account['username']}",
             font=font_spec(lang, 18, "bold"),
             text_color=theme["text_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=22, pady=(20, 14))
+        ).pack(fill="x", padx=22, pady=(14, 10))
+
+        make_hairline_divider(box, theme, padx=22, pady=(0, 6))
 
         def add_pw_field(lbl_txt: str) -> ctk.CTkEntry:
             ctk.CTkLabel(
@@ -1953,12 +2060,14 @@ class ChangePasswordDialog(_BaseModal):
                 box,
                 height=42,
                 fg_color=theme["bg_input"],
+                border_width=1,
                 border_color=theme["border_subtle"],
                 text_color=theme["text_primary"],
                 show="*",
                 font=font_spec("en", 13),
             )
             ent.pack(fill="x", padx=22)
+            attach_focus_glow(ent, theme)
             return ent
 
         self._cur_pw = add_pw_field("كلمة السر الحالية *" if lang == "ar" else "Current Password *")
@@ -2044,6 +2153,10 @@ class EditProfileDialog(_BaseModal):
         )
         box.pack(fill="both", expand=True, padx=18, pady=18)
 
+        top_strip = get_gradient_strip(500, 3, theme["accent_primary"], theme["accent_secondary"], radius=2)
+        if top_strip is not None:
+            ctk.CTkLabel(box, text="", image=top_strip, height=3).pack(fill="x", padx=18, pady=(0, 2))
+
         anchor = "e" if lang == "ar" else "w"
         justify = "right" if lang == "ar" else "left"
 
@@ -2053,7 +2166,9 @@ class EditProfileDialog(_BaseModal):
             font=font_spec(lang, 18, "bold"),
             text_color=theme["text_primary"],
             anchor=anchor,
-        ).pack(fill="x", padx=22, pady=(18, 12))
+        ).pack(fill="x", padx=22, pady=(14, 10))
+
+        make_hairline_divider(box, theme, padx=22, pady=(0, 10))
 
         av_row = ctk.CTkFrame(
             box,
@@ -2086,6 +2201,7 @@ class EditProfileDialog(_BaseModal):
             text=tr(lang, "btn_upload_photo"),
             height=34,
             fg_color=theme["accent_primary"],
+            hover_color=theme["accent_primary_bright"],
             text_color=theme["text_on_accent"],
             font=font_spec(lang, 12, "bold"),
             command=self._pick_photo,
@@ -2096,6 +2212,7 @@ class EditProfileDialog(_BaseModal):
             text=tr(lang, "btn_clear_photo"),
             height=34,
             fg_color=theme["bg_input"],
+            hover_color=theme["bg_card_hover"],
             text_color=theme["text_secondary"],
             font=font_spec(lang, 12),
             command=lambda: self._set_avatar("preset:sapphire"),
@@ -2112,6 +2229,7 @@ class EditProfileDialog(_BaseModal):
                 corner_radius=13,
                 fg_color=top_hex,
                 hover_color=top_hex,
+                cursor="hand2",
                 command=lambda k=key: self._set_avatar(k),
             ).pack(side="right" if lang == "ar" else "left", padx=4)
 
@@ -2127,6 +2245,7 @@ class EditProfileDialog(_BaseModal):
                 box,
                 height=42,
                 fg_color=theme["bg_input"],
+                border_width=1,
                 border_color=theme["border_subtle"],
                 text_color=theme["text_primary"],
                 justify=justify,
@@ -2135,6 +2254,7 @@ class EditProfileDialog(_BaseModal):
             if default_val:
                 ent.insert(0, default_val)
             ent.pack(fill="x", padx=22)
+            attach_focus_glow(ent, theme)
             return ent
 
         self._fn_entry = add_input("onb_first_name", str(account["first_name"]))
@@ -2616,9 +2736,9 @@ class PaginationBar(ctk.CTkFrame):
         start_i = 0 if total_items == 0 else ((page - 1) * page_size) + 1
         end_i = min(total_items, page * page_size)
         summary_txt = (
-            f"عرض {start_i}–{end_i} من {total_items}"
+            f"عرض {start_i}–{end_i}  ·  من {total_items}"
             if lang == "ar"
-            else f"Showing {start_i}–{end_i} of {total_items}"
+            else f"Showing {start_i}–{end_i}  ·  of {total_items}"
         )
         ctk.CTkLabel(
             self,
@@ -2645,6 +2765,7 @@ class PaginationBar(ctk.CTkFrame):
             border_color=t["border_subtle"],
             text_color=t["text_primary"] if page > 1 else t["text_muted"],
             state="normal" if page > 1 else "disabled",
+            cursor="hand2" if page > 1 else "arrow",
             font=font_spec(lang, 12, "bold"),
             command=lambda p=page - 1: self._on_page_change(p),
         )
@@ -2682,7 +2803,10 @@ class PaginationBar(ctk.CTkFrame):
                 corner_radius=9,
                 fg_color=t["accent_primary"] if active else "transparent",
                 hover_color=t["accent_primary_bright"] if active else t["bg_card_hover"],
+                border_width=1 if active else 0,
+                border_color=t["accent_primary_bright"] if active else t["border_subtle"],
                 text_color=t["text_on_accent"] if active else t["text_secondary"],
+                cursor="hand2",
                 font=font_spec("en", 12, "bold"),
                 command=lambda p=tok: self._on_page_change(p),
             ).pack(side="left", padx=2)
@@ -2699,6 +2823,7 @@ class PaginationBar(ctk.CTkFrame):
             border_color=t["border_subtle"],
             text_color=t["text_primary"] if page < total_pages else t["text_muted"],
             state="normal" if page < total_pages else "disabled",
+            cursor="hand2" if page < total_pages else "arrow",
             font=font_spec(lang, 12, "bold"),
             command=lambda p=page + 1: self._on_page_change(p),
         )
@@ -2745,8 +2870,12 @@ class DeviceQuickInspector(ctk.CTkFrame):
         anchor = "e" if lang == "ar" else "w"
         dtype = str(asset.get("device_type") or DEFAULT_DEVICE_TYPE)
 
+        top_strip = get_gradient_strip(320, 3, t["accent_primary"], t["accent_secondary"], radius=2)
+        if top_strip is not None:
+            ctk.CTkLabel(self, text="", image=top_strip, height=3).pack(fill="x", padx=18, pady=(0, 2))
+
         top = ctk.CTkFrame(self, fg_color="transparent")
-        top.pack(fill="x", padx=18, pady=(16, 10))
+        top.pack(fill="x", padx=18, pady=(12, 8))
 
         ctk.CTkLabel(
             top,
@@ -2764,18 +2893,36 @@ class DeviceQuickInspector(ctk.CTkFrame):
             fg_color=t["bg_input"],
             hover_color=t["bg_card_hover"],
             text_color=t["text_secondary"],
+            cursor="hand2",
             font=font_spec("en", 12, "bold"),
             command=self._on_close,
         ).pack(side="left" if lang == "ar" else "right")
 
-        hero = ctk.CTkFrame(self, fg_color=t["bg_input"], corner_radius=12, border_width=1, border_color=t["border_subtle"])
-        hero.pack(fill="x", padx=16, pady=(2, 12))
+        hero = ctk.CTkFrame(
+            self,
+            fg_color=t.get("bg_elevated", t["bg_input"]),
+            corner_radius=12,
+            border_width=1,
+            border_color=t["border_subtle"],
+        )
+        hero.pack(fill="x", padx=16, pady=(2, 10))
 
-        icon_img = get_vector_icon(device_type_to_icon_name(dtype), t["accent_primary"], 30)
-        icon_badge = ctk.CTkFrame(hero, width=56, height=56, corner_radius=14, fg_color=t["accent_soft"])
-        icon_badge.pack_propagate(False)
-        icon_badge.pack(pady=(14, 8))
-        ctk.CTkLabel(icon_badge, text="" if icon_img else "⚙", image=icon_img).place(relx=0.5, rely=0.5, anchor="center")
+        dark_mode = t["mode"] == "dark"
+        med = get_icon_medallion(
+            device_type_to_icon_name(dtype),
+            accent=t["accent_primary"],
+            bg_surface=t.get("bg_elevated", t["bg_input"]),
+            size=56,
+            dark_mode=dark_mode,
+        )
+        if med is not None:
+            ctk.CTkLabel(hero, text="", image=med, width=56, height=56).pack(pady=(14, 8))
+        else:
+            icon_img = get_vector_icon(device_type_to_icon_name(dtype), t["accent_primary"], 30)
+            icon_badge = ctk.CTkFrame(hero, width=56, height=56, corner_radius=14, fg_color=t["accent_soft"])
+            icon_badge.pack_propagate(False)
+            icon_badge.pack(pady=(14, 8))
+            ctk.CTkLabel(icon_badge, text="" if icon_img else "⚙", image=icon_img).place(relx=0.5, rely=0.5, anchor="center")
 
         ctk.CTkLabel(
             hero,
@@ -2786,7 +2933,7 @@ class DeviceQuickInspector(ctk.CTkFrame):
         ).pack(padx=12)
         ctk.CTkLabel(
             hero,
-            text=str(asset["serial_number"]),
+            text=f"#{asset['id']}  ·  {asset['serial_number']}",
             font=font_spec("en", 12, "bold"),
             text_color=t["accent_primary"],
         ).pack(pady=(2, 8))
@@ -2804,7 +2951,7 @@ class DeviceQuickInspector(ctk.CTkFrame):
             (tr(lang, "col_receipt_date"), asset.get("receipt_date") or "—", "en"),
             (tr(lang, "col_c12"), asset.get("c12_voucher_no") or "—", "en"),
         ]
-        for lbl_txt, val_txt, script in fields:
+        for idx_f, (lbl_txt, val_txt, script) in enumerate(fields):
             line = ctk.CTkFrame(scroll, fg_color="transparent")
             line.pack(fill="x", pady=5)
             ctk.CTkLabel(
@@ -2822,10 +2969,13 @@ class DeviceQuickInspector(ctk.CTkFrame):
                 anchor=anchor,
                 wraplength=275,
             ).pack(fill="x")
-            ctk.CTkFrame(scroll, height=1, fg_color=t["border_subtle"]).pack(fill="x", pady=(3, 0))
+            if idx_f < len(fields) - 1:
+                make_hairline_divider(scroll, t, pady=(3, 0))
+
+        make_hairline_divider(self, t, padx=16, pady=(2, 6))
 
         btns = ctk.CTkFrame(self, fg_color="transparent")
-        btns.pack(fill="x", padx=16, pady=(6, 16))
+        btns.pack(fill="x", padx=16, pady=(4, 16))
 
         ctk.CTkButton(
             btns,
@@ -2837,6 +2987,7 @@ class DeviceQuickInspector(ctk.CTkFrame):
             fg_color=t["accent_primary"],
             hover_color=t["accent_primary_bright"],
             text_color="#FFFFFF",
+            cursor="hand2",
             font=font_spec(lang, 13, "bold"),
             command=lambda aid=self._asset_id: self._on_history(aid),
         ).pack(fill="x", pady=(0, 8))
@@ -2855,6 +3006,7 @@ class DeviceQuickInspector(ctk.CTkFrame):
             border_width=1,
             border_color=t["border_subtle"],
             text_color=t["text_primary"],
+            cursor="hand2",
             font=font_spec(lang, 12, "bold"),
             command=lambda aid=self._asset_id: self._on_edit(aid),
         ).pack(side="right" if lang == "ar" else "left", fill="x", expand=True, padx=3)
@@ -2868,6 +3020,7 @@ class DeviceQuickInspector(ctk.CTkFrame):
             corner_radius=9,
             fg_color=t["accent_danger"],
             text_color="#FFFFFF",
+            cursor="hand2",
             font=font_spec(lang, 12, "bold"),
             command=lambda aid=self._asset_id: self._on_delete(aid),
         ).pack(side="left" if lang == "ar" else "right", fill="x", expand=True, padx=3)
