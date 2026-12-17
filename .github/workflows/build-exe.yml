@@ -6,21 +6,24 @@ on:
       - "**"
     tags:
       - "v*"
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       release_version:
-        description: "Release tag version (e.g. v1.0.0)"
+        description: "Optional version override (e.g. v1.0.0)"
         required: false
-        default: "v1.0.0"
+        default: ""
 
 permissions:
   contents: write
+  actions: write
+
+concurrency:
+  group: build-release-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-windows-exe:
-    if: github.event_name != 'release' || github.actor != 'github-actions[bot]'
+    if: github.actor != 'github-actions[bot]'
     runs-on: windows-latest
     env:
       PYTHONUTF8: "1"
@@ -29,26 +32,85 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Resolve release tag
+      - name: Resolve app name and next release version
         id: version
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if ("${{ github.event_name }}" -eq "release") {
-            $tag = "${{ github.event.release.tag_name }}"
-          } elseif ("${{ github.ref_type }}" -eq "tag") {
-            $tag = "${{ github.ref_name }}"
-          } elseif (-not [string]::IsNullOrWhiteSpace("${{ github.event.inputs.release_version }}")) {
-            $tag = "${{ github.event.inputs.release_version }}"
-          } else {
-            $cfg = Get-Content "snsi_app/config.py" -Raw -Encoding UTF8
-            if ($cfg -match 'APP_VERSION\s*=\s*"([^"]+)"') {
-              $tag = $Matches[1]
-            } else {
-              $tag = "v1.0.0"
-            }
+          $cfg = Get-Content "snsi_app/config.py" -Raw -Encoding UTF8
+
+          $appName = "SNSI Manager"
+          if ($cfg -match 'APP_NAME\s*=\s*"([^"]+)"') {
+            $appName = $Matches[1].Trim()
           }
+
+          $cfgVersion = "v1.0.0"
+          if ($cfg -match 'APP_VERSION\s*=\s*"([^"]+)"') {
+            $cfgVersion = $Matches[1].Trim()
+          }
+
+          function Parse-SemVer([string]$ver) {
+            $clean = ($ver -replace '^[vV]', '').Trim()
+            if ($clean -match '^(\d+)\.(\d+)\.(\d+)$') {
+              return @([int]$Matches[1], [int]$Matches[2], [int]$Matches[3])
+            }
+            return $null
+          }
+
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $rawTag = "${{ github.ref_name }}"
+          } elseif (-not [string]::IsNullOrWhiteSpace("${{ github.event.inputs.release_version }}")) {
+            $rawTag = "${{ github.event.inputs.release_version }}".Trim()
+          } else {
+            $baseSem = Parse-SemVer $cfgVersion
+            if ($null -eq $baseSem) { $baseSem = @(1, 0, 0) }
+            $maj = $baseSem[0]
+            $min = $baseSem[1]
+            $maxPatch = -1
+
+            $existingTags = @()
+            try {
+              $relJson = gh release list --limit 100 --json tagName | ConvertFrom-Json
+              if ($relJson) {
+                $existingTags += ($relJson | ForEach-Object { $_.tagName })
+              }
+            } catch {}
+            try {
+              $gitTags = gh api "repos/${{ github.repository }}/tags?per_page=100" --jq ".[].name"
+              if ($gitTags) {
+                $existingTags += $gitTags
+              }
+            } catch {}
+
+            foreach ($t in ($existingTags | Select-Object -Unique)) {
+              $sv = Parse-SemVer $t
+              if ($null -ne $sv -and $sv[0] -eq $maj -and $sv[1] -eq $min) {
+                if ($sv[2] -gt $maxPatch) { $maxPatch = $sv[2] }
+              }
+            }
+
+            if ($maxPatch -ge $baseSem[2]) {
+              $nextPatch = $maxPatch + 1
+            } else {
+              $nextPatch = $baseSem[2]
+            }
+            $rawTag = "v$maj.$min.$nextPatch"
+          }
+
+          if ($rawTag -notmatch '^[vV]') {
+            $tag = "v$rawTag"
+          } else {
+            $tag = "v" + $rawTag.Substring(1)
+          }
+
+          $safeAppName = ($appName -replace '[\\/:*?"<>|]', '_').Trim()
+          $exeName = "$safeAppName.$tag.exe"
+
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "app_name=$safeAppName" -Encoding utf8
           Add-Content -Path $env:GITHUB_OUTPUT -Value "tag=$tag" -Encoding utf8
-          Write-Host "Resolved release tag: $tag"
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "exe_name=$exeName" -Encoding utf8
+          Write-Host "Resolved app_name='$safeAppName', tag='$tag', exe_name='$exeName'"
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -76,40 +138,116 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Build standalone Windows executable
-        run: |
-          pyinstaller --noconsole --onefile --name="SNSI_Manager" --collect-all customtkinter --collect-all reportlab --collect-submodules snsi_app --hidden-import=openpyxl --hidden-import=arabic_reshaper --hidden-import=bidi --hidden-import=bidi.algorithm --hidden-import=PIL --hidden-import=PIL.ImageTk --hidden-import=PIL._tkinter_finder --hidden-import=darkdetect --clean main.py
-
-      - name: Verify executable output
         shell: pwsh
         run: |
+          $exeName = "${{ steps.version.outputs.exe_name }}"
+          pyinstaller --noconsole --onefile --name="SNSI_Manager" --collect-all customtkinter --collect-all reportlab --collect-submodules snsi_app --hidden-import=openpyxl --hidden-import=arabic_reshaper --hidden-import=bidi --hidden-import=bidi.algorithm --hidden-import=PIL --hidden-import=PIL.ImageTk --hidden-import=PIL._tkinter_finder --hidden-import=darkdetect --clean main.py
           if (-Not (Test-Path "dist/SNSI_Manager.exe")) {
             Write-Error "Build failed: dist/SNSI_Manager.exe was not generated."
             exit 1
           }
-          Get-Item "dist/SNSI_Manager.exe" | Format-List Name, Length, FullName
+          Move-Item -Path "dist/SNSI_Manager.exe" -Destination "dist/$exeName" -Force
+          if (-Not (Test-Path "dist/$exeName")) {
+            Write-Error "Rename failed: dist/$exeName was not found."
+            exit 1
+          }
+          Get-Item "dist/$exeName" | Format-List Name, Length, FullName
 
       - name: Upload executable artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SNSI_Manager-Windows-x64
-          path: dist/SNSI_Manager.exe
+          name: ${{ steps.version.outputs.exe_name }}
+          path: dist/${{ steps.version.outputs.exe_name }}
+          retention-days: 1
 
-      - name: Publish SNSI_Manager.exe to GitHub Releases
+      - name: Publish new EXE release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ steps.version.outputs.tag }}"
-          $exe = "dist/SNSI_Manager.exe"
+          $appName = "${{ steps.version.outputs.app_name }}"
+          $exeName = "${{ steps.version.outputs.exe_name }}"
+          $exePath = "dist/$exeName"
+
           gh release view "$tag" *>$null
           if ($LASTEXITCODE -eq 0) {
-            Write-Host "Release $tag exists — uploading/overwriting $exe..."
-            gh release upload "$tag" "$exe" --clobber
+            Write-Host "Release $tag exists — cleaning old assets and uploading $exeName..."
+            $oldAssets = gh release view "$tag" --json assets --jq ".assets[].name"
+            foreach ($asset in $oldAssets) {
+              if ($asset) {
+                gh release delete-asset "$tag" "$asset" --yes
+              }
+            }
+            gh release upload "$tag" "${exePath}#${exeName}" --clobber
           } else {
-            Write-Host "Creating release $tag with $exe..."
-            gh release create "$tag" "$exe" --title "SNSI Manager $tag" --generate-notes --target "${{ github.sha }}"
+            Write-Host "Creating release $tag with $exeName..."
+            gh release create "$tag" "${exePath}#${exeName}" --title "$appName $tag" --generate-notes --target "${{ github.sha }}"
           }
           if ($LASTEXITCODE -ne 0) {
-            Write-Error "Failed to publish $exe to GitHub Release $tag. Verify Settings -> Actions -> General -> Workflow permissions is set to Read and write permissions."
+            Write-Error "Failed to publish $exeName to GitHub Release $tag. Verify Settings -> Actions -> General -> Workflow permissions is set to Read and write permissions."
             exit $LASTEXITCODE
           }
+
+      - name: Clean previous GitHub Releases and version tags
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $currentTag = "${{ steps.version.outputs.tag }}"
+          $repo = "${{ github.repository }}"
+
+          Write-Host "Removing all previous releases (keeping only $currentTag)..."
+          $releasesJson = gh api "repos/$repo/releases?per_page=100" | ConvertFrom-Json
+          foreach ($rel in $releasesJson) {
+            if ($rel.tag_name -and $rel.tag_name -ne $currentTag) {
+              Write-Host "Deleting previous release: $($rel.tag_name)"
+              gh release delete "$($rel.tag_name)" --yes --cleanup-tag
+              if ($LASTEXITCODE -ne 0) {
+                Write-Host "Warning: could not delete release $($rel.tag_name)"
+              }
+            }
+          }
+
+          $tagsJson = gh api "repos/$repo/tags?per_page=100" | ConvertFrom-Json
+          foreach ($t in $tagsJson) {
+            if ($t.name -and $t.name -ne $currentTag -and $t.name -match '^[vV]?\d+\.\d+\.\d+$') {
+              Write-Host "Deleting old version tag: $($t.name)"
+              gh api -X DELETE "repos/$repo/git/refs/tags/$($t.name)" *>$null
+            }
+          }
+          exit 0
+
+      - name: Clean previous GitHub Actions workflow runs
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $currentRunId = "${{ github.run_id }}"
+          $repo = "${{ github.repository }}"
+          Write-Host "Cleaning previous Actions workflow runs (keeping run $currentRunId)..."
+
+          $page = 1
+          $oldRuns = @()
+          do {
+            $resp = gh api "repos/$repo/actions/runs?per_page=100&page=$page" | ConvertFrom-Json
+            if (-not $resp -or -not $resp.workflow_runs -or $resp.workflow_runs.Count -eq 0) { break }
+            foreach ($run in $resp.workflow_runs) {
+              if ("$($run.id)" -ne "$currentRunId") {
+                $oldRuns += $run
+              }
+            }
+            $page++
+          } while ($resp.workflow_runs.Count -eq 100 -and $page -le 10)
+
+          foreach ($run in $oldRuns) {
+            if ($run.status -ne "completed") {
+              gh api -X POST "repos/$repo/actions/runs/$($run.id)/cancel" *>$null
+            }
+            Write-Host "Deleting workflow run #$($run.run_number) (id=$($run.id))"
+            gh api -X DELETE "repos/$repo/actions/runs/$($run.id)" *>$null
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "Note: skipped active/locked run $($run.id); it will be cleaned on next push."
+            }
+          }
+          exit 0
