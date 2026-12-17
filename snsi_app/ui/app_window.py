@@ -70,11 +70,6 @@ class SNSIManagerApp(ctk.CTk):
         self.minsize(820, 560)
         self.configure(fg_color=self._theme["bg_root"])
 
-        # Launch automatically in fullscreen mode with F11 toggle & clean Escape exit
-        self._is_fullscreen = True
-        self._set_fullscreen(True)
-        self.after(60, lambda: self._set_fullscreen(True))
-
         self._breathing = BreathingCoordinator(self, period_seconds=7.0, motion_mode=self._motion_mode)
         self._breathing.start()
 
@@ -95,6 +90,11 @@ class SNSIManagerApp(ctk.CTk):
         self._toast: Optional[ToastBanner] = None
         self._pending_quick_search: str = ""
 
+        # Launch automatically in fullscreen mode with F11 toggle & clean Escape exit
+        self._is_fullscreen = True
+        self._set_fullscreen(True)
+        self.after(60, lambda: self._set_fullscreen(True) if self._is_fullscreen else None)
+
         self.bind("<Configure>", self._on_window_configure)
         self.bind("<F11>", self._toggle_fullscreen)
         self.bind("<Escape>", self._on_escape_key)
@@ -113,9 +113,14 @@ class SNSIManagerApp(ctk.CTk):
                     self.state("zoomed")
                 except Exception:
                     pass
-        if self._fs_top_btn and self._fs_top_btn.winfo_exists():
-            txt = tr(self._lang, "btn_exit_fullscreen") if self._is_fullscreen else tr(self._lang, "btn_fullscreen")
-            self._fs_top_btn.configure(text=f"⛶  {txt}")
+        btn = getattr(self, "_fs_top_btn", None)
+        if btn is not None:
+            try:
+                if btn.winfo_exists():
+                    txt = tr(self._lang, "btn_exit_fullscreen") if self._is_fullscreen else tr(self._lang, "btn_fullscreen")
+                    btn.configure(text=f"⛶  {txt}")
+            except Exception:
+                pass
 
     def _toggle_fullscreen(self, _event: Any = None) -> None:
         self._set_fullscreen(not self._is_fullscreen)
@@ -132,6 +137,12 @@ class SNSIManagerApp(ctk.CTk):
             self._set_fullscreen(False)
 
     def _clear_root_widgets(self) -> None:
+        if self._resize_after_id is not None:
+            try:
+                self.after_cancel(self._resize_after_id)
+            except Exception:
+                pass
+            self._resize_after_id = None
         self._breathing.clear_view_callbacks()
         for child in list(self.winfo_children()):
             child.destroy()
@@ -140,6 +151,10 @@ class SNSIManagerApp(ctk.CTk):
         self._active_view = None
         self._sidebar = None
         self._shell_backdrop = None
+        self._brand_sub_lbl = None
+        self._brand_title_lbl = None
+        self._prof_card = None
+        self._db_footer = None
         self._fs_top_btn = None
         self._sidebar_mode = ""
 
