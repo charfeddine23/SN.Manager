@@ -196,7 +196,7 @@ class DatabaseManager:
                     password_hash TEXT NOT NULL,
                     language TEXT DEFAULT 'ar',
                     theme TEXT DEFAULT 'light',
-                    theme_preset TEXT DEFAULT 'royal',
+                    theme_preset TEXT DEFAULT 'fluent_blue',
                     breathing_enabled INTEGER DEFAULT 1,
                     motion_mode TEXT DEFAULT '90fps',
                     created_at TEXT NOT NULL
@@ -215,7 +215,7 @@ class DatabaseManager:
             self._ensure_column("user_accounts", "avatar_data", "TEXT DEFAULT 'preset:sapphire'")
             self._ensure_column("user_accounts", "language", "TEXT DEFAULT 'ar'")
             self._ensure_column("user_accounts", "theme", "TEXT DEFAULT 'light'")
-            self._ensure_column("user_accounts", "theme_preset", "TEXT DEFAULT 'royal'")
+            self._ensure_column("user_accounts", "theme_preset", "TEXT DEFAULT 'fluent_blue'")
             self._ensure_column("user_accounts", "breathing_enabled", "INTEGER DEFAULT 1")
             self._ensure_column("user_accounts", "motion_mode", "TEXT DEFAULT '90fps'")
 
@@ -264,7 +264,7 @@ class DatabaseManager:
                 pw_hash,
                 "ar",
                 "light",
-                "royal",
+                "fluent_blue",
                 now_str,
             ),
         )
@@ -362,7 +362,7 @@ class DatabaseManager:
                    COALESCE(u.avatar_data, 'preset:sapphire') AS avatar_data,
                    COALESCE(u.language, 'ar') AS language,
                    COALESCE(u.theme, 'light') AS theme,
-                   COALESCE(u.theme_preset, 'royal') AS theme_preset,
+                   COALESCE(u.theme_preset, 'fluent_blue') AS theme_preset,
                    COALESCE(u.breathing_enabled, 1) AS breathing_enabled,
                    COALESCE(u.motion_mode, '90fps') AS motion_mode,
                    u.created_at,
@@ -383,7 +383,7 @@ class DatabaseManager:
         avatar_data: str = "preset:sapphire",
         language: str = "ar",
         theme: str = "light",
-        theme_preset: str = "royal",
+        theme_preset: str = "fluent_blue",
         motion_mode: str = MOTION_90FPS,
     ) -> int:
         fn = first_name.strip()
@@ -418,7 +418,7 @@ class DatabaseManager:
                     pw_hash,
                     language if language in ("ar", "en") else "ar",
                     theme if theme in ("dark", "light") else "light",
-                    theme_preset or "royal",
+                    theme_preset or "fluent_blue",
                     breath_flag,
                     norm_motion,
                     now_str,
@@ -443,7 +443,7 @@ class DatabaseManager:
                    COALESCE(avatar_data, 'preset:sapphire') AS avatar_data,
                    COALESCE(language, 'ar') AS language,
                    COALESCE(theme, 'light') AS theme,
-                   COALESCE(theme_preset, 'royal') AS theme_preset,
+                   COALESCE(theme_preset, 'fluent_blue') AS theme_preset,
                    COALESCE(breathing_enabled, 1) AS breathing_enabled,
                    COALESCE(motion_mode, '90fps') AS motion_mode,
                    created_at

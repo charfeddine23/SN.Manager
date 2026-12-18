@@ -46,7 +46,7 @@ def device_type_to_icon_name(device_type_or_text: str) -> str:
 def get_vector_icon(name: str, color: str = "#0F172A", size: int = 18) -> Optional[ctk.CTkImage]:
     """
     Generate (and cache) a razor-sharp 4x Retina HiDPI vector CTkImage icon.
-    Draws at 8x supersampling, downscales smoothly to a 4x HiDPI buffer via LANCZOS,
+    Draws at 12x supersampling, downscales smoothly to a 4x HiDPI buffer via LANCZOS,
     and preserves the full 4x bitmap inside CTkImage so Windows 4K/150%-250% scaling stays sharp.
     """
     logical_size = max(12, int(size))
@@ -60,7 +60,7 @@ def get_vector_icon(name: str, color: str = "#0F172A", size: int = 18) -> Option
         _ICON_CACHE[key] = None
         return None
 
-    supersample = 8
+    supersample = 12
     hi_dpi_scale = 4
     s = logical_size * supersample
     hi_s = logical_size * hi_dpi_scale
@@ -68,7 +68,7 @@ def get_vector_icon(name: str, color: str = "#0F172A", size: int = 18) -> Option
     d = ImageDraw.Draw(img)
     fg = _hex_to_rgba(color, 255)
     soft = _hex_to_rgba(color, 55)
-    lw = max(4, int(round(s * 0.082)))
+    lw = max(5, int(round(s * 0.085)))
 
     def p(nx: float, ny: float) -> Tuple[float, float]:
         return (nx * s, ny * s)
@@ -323,7 +323,7 @@ def get_brand_crest(
         _GRAPHIC_CACHE[key] = None
         return None
 
-    ss = 8
+    ss = 10
     hi = 4
     s = logical * ss
     hi_s = logical * hi
@@ -400,7 +400,7 @@ def get_icon_medallion(
         _GRAPHIC_CACHE[key] = None
         return None
 
-    ss = 8
+    ss = 10
     hi = 4
     s = logical * ss
     hi_s = logical * hi
@@ -459,9 +459,9 @@ def get_gradient_strip(
         _GRAPHIC_CACHE[key] = None
         return None
 
-    scale = 2
+    scale = 4
     pw, ph = lw * scale, lh * scale
-    grad_l = Image.linear_gradient("L").rotate(90, expand=True).resize((pw, ph), Image.Resampling.BILINEAR)
+    grad_l = Image.linear_gradient("L").rotate(90, expand=True).resize((pw, ph), Image.Resampling.BICUBIC)
     colored = ImageOps.colorize(grad_l, black=_hex_to_rgb(color_left), white=_hex_to_rgb(color_right)).convert("RGBA")
     if radius > 0:
         mask = Image.new("L", (pw, ph), 0)
@@ -561,8 +561,10 @@ def get_segmented_health_bar(
         _GRAPHIC_CACHE[key] = None
         return None
 
-    ss = 4
+    ss = 8
+    hi_scale = 4
     pw, ph = lw * ss, lh * ss
+    hi_w, hi_h = lw * hi_scale, lh * hi_scale
     img = Image.new("RGBA", (pw, ph), (*_hex_to_rgb(track_hex), 255))
     d = ImageDraw.Draw(img)
 
@@ -584,7 +586,7 @@ def get_segmented_health_bar(
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, pw, ph), radius=ph // 2, fill=255)
     img.putalpha(mask)
 
-    hi_img = img.resize((lw * 2, lh * 2), Image.Resampling.LANCZOS)
+    hi_img = img.resize((hi_w, hi_h), Image.Resampling.LANCZOS)
     ctk_img = ctk.CTkImage(light_image=hi_img, dark_image=hi_img, size=(lw, lh))
     _GRAPHIC_CACHE[key] = ctk_img
     return ctk_img

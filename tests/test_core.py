@@ -25,6 +25,7 @@ from snsi_app.config import (
     get_device_glyph,
     get_theme_palette,
     get_ui_font,
+    get_windows_dpi_scale,
     normalize_device_type,
 )
 from snsi_app.database import (
@@ -339,8 +340,10 @@ class SNSICoreTests(unittest.TestCase):
 
         self.assertEqual(get_ui_font(lang="ar", text="سجل العتاد"), FONT_ARABIC)
         self.assertEqual(get_ui_font(lang="en", text="SNSI Manager"), FONT_LATIN)
-        self.assertEqual(font_spec("ar", 14, "bold", text="مرحباً"), ("Calibri", 14, "bold"))
-        self.assertEqual(font_spec("en", 14, "bold", text="Welcome"), ("Times New Roman", 14, "bold"))
+        self.assertEqual(font_spec("ar", 14, "bold", text="مرحباً"), ("Segoe UI", 14, "bold"))
+        self.assertEqual(font_spec("en", 14, "bold", text="Welcome"), ("Segoe UI", 14, "bold"))
+        self.assertGreaterEqual(font_spec("ar", 10)[1], 12)
+        self.assertGreaterEqual(get_windows_dpi_scale(), 1.0)
 
         self.assertEqual(get_device_glyph("طابعة"), "🖨")
         self.assertEqual(get_device_glyph("وحدة مركزية"), "💻")

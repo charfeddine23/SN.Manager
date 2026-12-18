@@ -1,4 +1,4 @@
-"""Maintenance Logs View with Custom SaaS Ticket Rows, StatusPillBadges, automatic asset sync, and pagination."""
+"""Excel-grade Maintenance Logs View using shared Fluent ribbon, grid, and keyboard nav."""
 
 from __future__ import annotations
 
@@ -16,21 +16,24 @@ from ..config import (
     tr,
 )
 from ..database import DatabaseManager
-from .icons import device_type_to_icon_name, get_gradient_strip, get_icon_medallion, get_vector_icon
 from .widgets import (
-    BreathingCard,
+    ExcelGridHeader,
+    ExcelSearchBox,
     OpenMaintenanceDialog,
     PaginationBar,
     ResolveMaintenanceDialog,
     StatusPillBadge,
-    set_hand_cursor,
+    TableKeyboardNavigator,
+    build_excel_row_frame,
+    make_ribbon_button,
+    make_vertical_divider,
 )
 
-PAGE_SIZE = 12
+PAGE_SIZE = 20
 
 
 class MaintenanceView(ctk.CTkFrame):
-    """Manage maintenance tickets with Custom SaaS rows, status pills, 1-click Resolve, and automatic asset sync."""
+    """Manage maintenance tickets in an Excel-grade grid with Office Command Bar and clean Fluent controls."""
 
     def __init__(
         self,
@@ -42,7 +45,7 @@ class MaintenanceView(ctk.CTkFrame):
         on_notify: Callable[[str, str], None],
         on_data_changed: Callable[[], None],
     ) -> None:
-        super().__init__(master, fg_color="transparent")
+        super().__init__(master, fg_color=theme["bg_surface"], corner_radius=0)
         self._db = db
         self._breathing = breathing
         self._theme = theme
@@ -50,105 +53,64 @@ class MaintenanceView(ctk.CTkFrame):
         self._on_notify = on_notify
         self._on_data_changed = on_data_changed
         self._rows: List[Dict[str, Any]] = []
+        self._page_rows: List[Dict[str, Any]] = []
         self._rows_by_id: Dict[int, Dict[str, Any]] = {}
         self._selected_id: Optional[int] = None
         self._current_page: int = 1
-        self._header_mode: str = ""
-        self._resize_after_id: Optional[str] = None
+        self._sort_col: str = "id"
+        self._sort_desc: bool = True
 
         self._build_ui()
-        self.bind("<Configure>", self._on_configure)
+        self._nav = TableKeyboardNavigator(
+            self,
+            get_ids=lambda: [int(r["id"]) for r in self._page_rows],
+            get_selected_id=lambda: self._selected_id,
+            on_select=self._select_row,
+            on_activate=self._resolve_by_id,
+        )
         self.refresh()
 
     def _build_ui(self) -> None:
         t = self._theme
         lang = self._lang
+        brand_side = "right" if lang == "ar" else "left"
+        ctrl_side = "left" if lang == "ar" else "right"
         anchor = "e" if lang == "ar" else "w"
 
-        header = ctk.CTkFrame(self, fg_color="transparent")
-        header.pack(fill="x", padx=24, pady=(20, 12))
+        # 1. Unified Office Command Bar
+        ribbon = ctk.CTkFrame(self, fg_color=t.get("bg_toolbar", t["bg_chrome"]), corner_radius=0)
+        ribbon.pack(fill="x")
 
-        self._title_wrap = ctk.CTkFrame(header, fg_color="transparent")
-        self._title_wrap.pack(side="right" if lang == "ar" else "left")
-
-        maint_med = get_icon_medallion(
-            "maintenance",
-            accent=t["accent_amber"],
-            bg_surface=t["bg_root"],
-            size=38,
-            dark_mode=(t["mode"] == "dark"),
-        )
-        if maint_med is not None:
-            ctk.CTkLabel(self._title_wrap, text="", image=maint_med, width=38, height=38).pack(
-                side="right" if lang == "ar" else "left",
-                padx=(0, 10) if lang == "en" else (10, 0),
-            )
+        flow = ctk.CTkFrame(ribbon, fg_color="transparent")
+        flow.pack(fill="x", padx=14, pady=8)
+        setattr(flow, "_snsi_rtl", lang == "ar")
 
         ctk.CTkLabel(
-            self._title_wrap,
+            flow,
             text=tr(lang, "nav_maintenance"),
-            font=font_spec(lang, 24, "bold"),
+            font=font_spec(lang, 16, "bold"),
             text_color=t["text_primary"],
-            anchor=anchor,
-        ).pack(side="right" if lang == "ar" else "left")
+        ).pack(side=brand_side, padx=(0, 10) if lang == "en" else (10, 0))
 
-        self._count_pill = ctk.CTkLabel(
-            self._title_wrap,
-            text="0",
-            font=font_spec("en", 13, "bold"),
-            text_color=t["accent_amber"],
-            fg_color=t["badge_maint_bg"],
-            corner_radius=9,
-            width=48,
-            height=28,
-        )
-        self._count_pill.pack(side="right" if lang == "ar" else "left", padx=10)
+        make_vertical_divider(flow, t, padx=8, pady=4)
 
-        self._btn_box = ctk.CTkFrame(header, fg_color="transparent")
-        self._btn_box.pack(side="left" if lang == "ar" else "right")
-
-        ctk.CTkButton(
-            self._btn_box,
-            text=tr(lang, "btn_new_ticket"),
-            image=get_vector_icon("maintenance", "#FFFFFF", 16),
-            compound="right" if lang == "ar" else "left",
-            height=40,
-            corner_radius=10,
-            fg_color=t["accent_amber"],
-            hover_color="#B45309",
-            text_color="#FFFFFF",
-            font=font_spec(lang, 13, "bold"),
+        make_ribbon_button(
+            flow, t, lang,
+            text=f"+ {tr(lang, 'btn_new_ticket')}",
+            icon_name="maintenance",
             command=self._open_ticket_dialog,
-        ).pack(side="left", padx=4)
-
-        ctk.CTkButton(
-            self._btn_box,
-            text=tr(lang, "btn_resolve_ticket"),
-            image=get_vector_icon("shield", "#FFFFFF", 16),
-            compound="right" if lang == "ar" else "left",
-            height=40,
-            corner_radius=10,
-            fg_color=t["accent_success"],
-            hover_color="#059669",
-            text_color="#FFFFFF",
-            font=font_spec(lang, 13, "bold"),
-            command=self._resolve_selected,
-        ).pack(side="left", padx=4)
-
-        self._apply_responsive_header()
-
-        flt_card = BreathingCard(
-            self,
-            breathing=self._breathing,
-            breath_key="maint_filter_card",
-            theme=t,
-            glow_color=t["accent_amber"],
-            phase_offset=1.8,
+            primary=True,
+            pack_side=brand_side,
         )
-        flt_card.pack(fill="x", padx=24, pady=(0, 12))
+        make_ribbon_button(
+            flow, t, lang,
+            text=tr(lang, "btn_resolve_ticket"),
+            icon_name="shield",
+            command=self._resolve_selected,
+            pack_side=brand_side,
+        )
 
-        flt_inner = ctk.CTkFrame(flt_card, fg_color="transparent")
-        flt_inner.pack(fill="x", padx=16, pady=12)
+        make_vertical_divider(flow, t, padx=8, pady=4)
 
         self._filter_var = ctk.StringVar(value=tr(lang, "filter_all"))
         self._filter_map: Dict[str, str] = {
@@ -157,79 +119,113 @@ class MaintenanceView(ctk.CTkFrame):
             format_status_display(MAINTENANCE_STATUS_DONE, lang): MAINTENANCE_STATUS_DONE,
         }
 
-        ctk.CTkLabel(
-            flt_inner,
-            text="تصفية التذاكر:" if lang == "ar" else "Filter Tickets:",
-            font=font_spec(lang, 13, "bold"),
-            text_color=t["text_secondary"],
-        ).pack(side="right" if lang == "ar" else "left", padx=8)
-
         ctk.CTkSegmentedButton(
-            flt_inner,
+            flow,
             values=list(self._filter_map.keys()),
             variable=self._filter_var,
-            height=36,
+            height=34,
+            corner_radius=4,
             selected_color=t["accent_primary"],
             selected_hover_color=t["accent_primary_bright"],
-            unselected_color=t["bg_input"],
+            unselected_color=t["bg_surface"],
             text_color=t["text_primary"],
             font=font_spec(lang, 12, "bold"),
             command=lambda _v: self._on_filter_change(),
-        ).pack(side="right" if lang == "ar" else "left", padx=6)
+        ).pack(side=brand_side, padx=6)
 
-        # SaaS Maintenance List Card
-        table_card = ctk.CTkFrame(
-            self,
-            fg_color=t["bg_card"],
-            corner_radius=14,
-            border_width=1,
-            border_color=t["border_subtle"],
+        self._search_box = ExcelSearchBox(
+            flow,
+            theme=t,
+            lang=lang,
+            placeholder="بحث بالتسلسلي أو العطل..." if lang == "ar" else "Search serial or issue...",
+            width=250,
+            height=34,
+            on_change=self._on_filter_change,
         )
-        table_card.pack(fill="both", expand=True, padx=24, pady=(0, 20))
+        self._search_box.pack(side=brand_side, padx=6)
+        self._search_var = self._search_box.var
 
-        tbl_strip = get_gradient_strip(900, 3, t["accent_amber"], t["accent_primary"], radius=2)
-        if tbl_strip is not None:
-            ctk.CTkLabel(table_card, text="", image=tbl_strip, height=3).pack(fill="x", padx=18, pady=(0, 2))
+        self._count_badge = ctk.CTkLabel(
+            flow,
+            text="0",
+            font=font_spec("en", 12, "bold"),
+            text_color=t["accent_primary"],
+            fg_color=t["accent_soft"],
+            corner_radius=4,
+            height=30,
+            padx=10,
+        )
+        self._count_badge.pack(side=ctrl_side)
 
-        col_bar = ctk.CTkFrame(table_card, fg_color=t["bg_input"], corner_radius=9, height=38)
-        col_bar.pack(fill="x", padx=14, pady=(10, 4))
-        col_bar.pack_propagate(False)
+        ctk.CTkFrame(self, height=1, fg_color=t.get("bg_gridline", t["border_subtle"]), corner_radius=0).pack(fill="x")
 
-        des_ser_hdr = "التعيين / التسلسلي" if lang == "ar" else "Asset / Serial"
+        # 2. Excel-Grade Maintenance Data Grid
+        des_hdr = tr(lang, "col_designation")
+        ser_hdr = tr(lang, "col_serial")
         desc_hdr = "وصف العطل / الإجراء" if lang == "ar" else "Issue & Action Taken"
         date_hdr = "تاريخ العطل" if lang == "ar" else "Issue Date"
         cost_hdr = "التكلفة" if lang == "ar" else "Cost"
-        act_hdr = "إجراء" if lang == "ar" else "Resolve"
+        act_hdr = "إجراء" if lang == "ar" else "Action"
 
         col_specs = [
-            ("id", "#", 1),
-            ("asset", des_ser_hdr, 3),
-            ("date", date_hdr, 1),
-            ("desc", desc_hdr, 3),
-            ("status", tr(lang, "col_status"), 2),
-            ("cost", cost_hdr, 1),
-            ("actions", act_hdr, 1),
+            ("id", tr(lang, "col_id"), 1, "center"),
+            ("serial_number", ser_hdr, 2, anchor),
+            ("designation", des_hdr, 2, anchor),
+            ("issue_date", date_hdr, 2, "center"),
+            ("description", desc_hdr, 3, anchor),
+            ("status", tr(lang, "col_status"), 2, "center"),
+            ("cost", cost_hdr, 1, "center"),
+            ("actions", act_hdr, 1, "center"),
         ]
         if lang == "ar":
             col_specs = list(reversed(col_specs))
         self._col_specs = col_specs
 
-        for idx, (ckey, ctitle, wt) in enumerate(col_specs):
-            col_bar.grid_columnconfigure(idx, weight=wt)
-            ctk.CTkLabel(
-                col_bar,
-                text=ctitle,
-                font=font_spec(lang, 12, "bold"),
-                text_color=t["text_secondary"],
-                anchor=anchor if ckey in ("asset", "desc") else "center",
-            ).grid(row=0, column=idx, sticky="ew", padx=6, pady=7)
+        self._header = ExcelGridHeader(
+            self,
+            theme=t,
+            lang=lang,
+            col_specs=col_specs,
+            uniform_key="maint_cols",
+            sort_col=self._sort_col,
+            sort_desc=self._sort_desc,
+            non_sortable=("actions",),
+            on_sort=self._toggle_sort,
+            height=38,
+        )
+        self._header.pack(fill="x")
 
-        self._scroll_area = ctk.CTkScrollableFrame(table_card, fg_color="transparent")
-        self._scroll_area.pack(fill="both", expand=True, padx=12, pady=(0, 4))
+        self._scroll_area = ctk.CTkScrollableFrame(self, fg_color=t["bg_surface"], corner_radius=0)
+        self._scroll_area.pack(fill="both", expand=True)
 
-        ctk.CTkFrame(table_card, height=1, fg_color=t["border_subtle"]).pack(fill="x", padx=14)
-        self._pagination = PaginationBar(table_card, t, lang, on_page_change=self._go_to_page)
-        self._pagination.pack(fill="x", padx=14, pady=(2, 8))
+        ctk.CTkFrame(self, height=1, fg_color=t["border_subtle"], corner_radius=0).pack(fill="x")
+        self._pagination = PaginationBar(self, t, lang, on_page_change=self._go_to_page)
+        self._pagination.pack(fill="x", padx=12, pady=4)
+
+    def _toggle_sort(self, col_key: str) -> None:
+        if col_key == "actions":
+            return
+        if self._sort_col == col_key:
+            self._sort_desc = not self._sort_desc
+        else:
+            self._sort_col = col_key
+            self._sort_desc = False
+        self._header.update_sort_indicators(self._sort_col, self._sort_desc)
+        self._apply_sort()
+        self._current_page = 1
+        self._render_rows()
+
+    def _apply_sort(self) -> None:
+        key = self._sort_col
+        if key == "id":
+            self._rows.sort(key=lambda r: int(r.get("id") or 0), reverse=self._sort_desc)
+        elif key == "cost":
+            self._rows.sort(key=lambda r: float(r.get("cost") or 0.0), reverse=self._sort_desc)
+        else:
+            self._rows.sort(key=lambda r: str(r.get(key) or "").lower(), reverse=self._sort_desc)
+
+    def focus_search(self) -> None:
+        self._search_box.focus_search()
 
     def _on_filter_change(self) -> None:
         self._current_page = 1
@@ -239,39 +235,24 @@ class MaintenanceView(ctk.CTkFrame):
         self._current_page = max(1, page)
         self._render_rows()
 
-    def _on_configure(self, event: Any) -> None:
-        if event.widget is not self:
-            return
-        if self._resize_after_id is not None:
-            try:
-                self.after_cancel(self._resize_after_id)
-            except Exception:
-                pass
-        self._resize_after_id = self.after(75, self._apply_responsive_header)
-
-    def _apply_responsive_header(self) -> None:
-        self._resize_after_id = None
-        w = int(self.winfo_width() or 1000)
-        mode = "stacked" if w < 760 else "inline"
-        if mode == self._header_mode:
-            return
-        self._header_mode = mode
-        lang = self._lang
-        self._title_wrap.pack_forget()
-        self._btn_box.pack_forget()
-        if mode == "stacked":
-            self._title_wrap.pack(fill="x", pady=(0, 8))
-            self._btn_box.pack(anchor="e" if lang == "ar" else "w")
-        else:
-            self._title_wrap.pack(side="right" if lang == "ar" else "left")
-            self._btn_box.pack(side="left" if lang == "ar" else "right")
-
     def refresh(self) -> None:
         status_filter = self._filter_map.get(self._filter_var.get(), "")
         rows = self._db.list_maintenance_logs(status_filter=status_filter)
+        q = self._search_var.get().strip().lower() if hasattr(self, "_search_var") else ""
+        if q:
+            rows = [
+                r
+                for r in rows
+                if q in str(r.get("serial_number", "")).lower()
+                or q in str(r.get("designation", "")).lower()
+                or q in str(r.get("description", "")).lower()
+                or q in str(r.get("action_taken", "")).lower()
+            ]
         self._rows = rows
+        self._apply_sort()
         self._rows_by_id = {int(r["id"]): r for r in rows}
-        self._count_pill.configure(text=str(len(rows)))
+        cnt_suffix = "تذكرة" if self._lang == "ar" else "tickets"
+        self._count_badge.configure(text=f"{len(rows)} {cnt_suffix}")
         if self._selected_id is not None and self._selected_id not in self._rows_by_id:
             self._selected_id = None
         self._render_rows()
@@ -285,6 +266,7 @@ class MaintenanceView(ctk.CTkFrame):
         self._current_page = max(1, min(self._current_page, total_pages))
         start = (self._current_page - 1) * PAGE_SIZE
         page_rows = self._rows[start : start + PAGE_SIZE]
+        self._page_rows = page_rows
         self._pagination.update_state(self._current_page, total_items, PAGE_SIZE)
 
         t = self._theme
@@ -299,187 +281,117 @@ class MaintenanceView(ctk.CTkFrame):
             return
 
         for idx, r in enumerate(page_rows):
-            self._build_row(r, is_last=(idx == len(page_rows) - 1))
+            self._build_row(r, row_idx=idx)
 
     def _select_row(self, tid: int) -> None:
         self._selected_id = tid
         self._render_rows()
+        try:
+            self._scroll_area.focus_set()
+        except Exception:
+            pass
 
-    def _build_row(self, ticket: Dict[str, Any], is_last: bool) -> None:
+    def _build_row(self, ticket: Dict[str, Any], row_idx: int) -> None:
         t = self._theme
         lang = self._lang
-        anchor = "e" if lang == "ar" else "w"
         tid = int(ticket["id"])
         selected = tid == self._selected_id
-        dtype = str(ticket.get("device_type") or DEFAULT_DEVICE_TYPE)
         is_open = ticket.get("status") == MAINTENANCE_STATUS_OPEN
+        anchor = "e" if lang == "ar" else "w"
 
-        row_box = ctk.CTkFrame(
+        _row_box, cells, finalize = build_excel_row_frame(
             self._scroll_area,
-            fg_color=t["accent_soft"] if selected else "transparent",
-            corner_radius=11,
-            border_width=1 if selected else 0,
-            border_color=t["accent_primary"] if selected else t["border_subtle"],
-            height=68,
+            theme=t,
+            lang=lang,
+            col_specs=self._col_specs,
+            uniform_key="maint_cols",
+            row_idx=row_idx,
+            selected=selected,
+            height=38,
+            on_click=lambda i=tid: self._select_row(i),
+            on_dbl=lambda i=tid: self._resolve_by_id(i),
+            skip_bind_keys=("actions",),
         )
-        row_box.pack(fill="x", pady=1)
-        row_box.pack_propagate(False)
 
-        def on_enter(_e: Any) -> None:
-            if tid != self._selected_id:
-                row_box.configure(fg_color=t["bg_card_hover"])
+        ctk.CTkLabel(
+            cells["id"],
+            text=str(tid),
+            font=font_spec("en", 13, "bold" if selected else "normal"),
+            text_color=t["accent_primary"] if selected else t["text_secondary"],
+            anchor="center",
+        ).pack(fill="both", expand=True, padx=4)
 
-        def on_leave(_e: Any) -> None:
-            if tid != self._selected_id:
-                row_box.configure(fg_color="transparent")
+        ctk.CTkLabel(
+            cells["serial_number"],
+            text=str(ticket["serial_number"]),
+            font=font_spec("en", 13, "bold" if selected else "normal"),
+            text_color=t["text_primary"],
+            anchor=anchor,
+        ).pack(fill="both", expand=True, padx=8)
 
-        def on_click(_e: Any = None) -> None:
-            self._select_row(tid)
+        des = str(ticket["designation"])
+        dtype = str(ticket.get("device_type") or DEFAULT_DEVICE_TYPE)
+        ctk.CTkLabel(
+            cells["designation"],
+            text=f"{des} ({dtype})",
+            font=font_spec(lang, 13, text=des),
+            text_color=t["text_primary"],
+            anchor=anchor,
+        ).pack(fill="both", expand=True, padx=8)
 
-        def on_dbl(_e: Any = None) -> None:
-            self._selected_id = tid
-            self._resolve_by_id(tid)
+        ctk.CTkLabel(
+            cells["issue_date"],
+            text=str(ticket["issue_date"]),
+            font=font_spec("en", 13),
+            text_color=t["text_secondary"],
+            anchor="center",
+        ).pack(fill="both", expand=True, padx=4)
 
-        for c_i, (ckey, _ctitle, wt) in enumerate(self._col_specs):
-            row_box.grid_columnconfigure(c_i, weight=wt)
-            cell = ctk.CTkFrame(row_box, fg_color="transparent")
-            cell.grid(row=0, column=c_i, sticky="nsew", padx=6, pady=6)
+        desc = str(ticket["description"])
+        act = str(ticket.get("action_taken") or "").strip()
+        full_txt = f"{desc} — {act}" if act else desc
+        ctk.CTkLabel(
+            cells["description"],
+            text=full_txt,
+            font=font_spec(lang, 13, text=full_txt),
+            text_color=t["text_primary"],
+            anchor=anchor,
+        ).pack(fill="both", expand=True, padx=8)
 
-            if ckey == "id":
-                ctk.CTkLabel(
-                    cell,
-                    text=f"#{tid}",
-                    font=font_spec("en", 12, "bold"),
-                    text_color=t["accent_primary"] if selected else t["text_muted"],
-                ).pack(expand=True)
-            elif ckey == "asset":
-                tick_accent = t["accent_amber"] if is_open else t["accent_success"]
-                tick_med = get_icon_medallion(
-                    device_type_to_icon_name(dtype),
-                    accent=tick_accent,
-                    bg_surface=t["accent_soft"] if selected else t["bg_card"],
-                    size=36,
-                    dark_mode=(t["mode"] == "dark"),
-                )
-                if tick_med is not None:
-                    ctk.CTkLabel(cell, text="", image=tick_med, width=36, height=36).pack(
-                        side="right" if lang == "ar" else "left",
-                        padx=(0, 9) if lang == "en" else (9, 0),
-                        pady=4,
-                    )
-                else:
-                    badge = ctk.CTkFrame(
-                        cell,
-                        width=38,
-                        height=38,
-                        corner_radius=10,
-                        fg_color=t["badge_maint_bg"] if is_open else t["badge_stock_bg"],
-                    )
-                    badge.pack_propagate(False)
-                    badge.pack(side="right" if lang == "ar" else "left", padx=(0, 8) if lang == "en" else (8, 0), pady=4)
-                    ctk.CTkLabel(
-                        badge,
-                        text="",
-                        image=get_vector_icon(device_type_to_icon_name(dtype), tick_accent, 19),
-                    ).place(relx=0.5, rely=0.5, anchor="center")
+        StatusPillBadge(cells["status"], str(ticket["status"]), t, lang).pack(expand=True, pady=2)
 
-                txt_col = ctk.CTkFrame(cell, fg_color="transparent")
-                txt_col.pack(side="right" if lang == "ar" else "left", fill="x", expand=True)
-                des = str(ticket["designation"])
-                ctk.CTkLabel(
-                    txt_col,
-                    text=des,
-                    font=font_spec(lang, 13, "bold", text=des),
-                    text_color=t["text_primary"],
-                    anchor=anchor,
-                ).pack(fill="x")
-                sub = f"{ticket['serial_number']}  ·  {dtype}"
-                ctk.CTkLabel(
-                    txt_col,
-                    text=sub,
-                    font=font_spec(lang, 11, text=sub),
-                    text_color=t["text_secondary"],
-                    anchor=anchor,
-                ).pack(fill="x")
-            elif ckey == "date":
-                ctk.CTkLabel(
-                    cell,
-                    text=str(ticket["issue_date"]),
-                    font=font_spec("en", 12),
-                    text_color=t["text_secondary"],
-                ).pack(expand=True)
-            elif ckey == "desc":
-                desc = str(ticket["description"])
-                act = str(ticket.get("action_taken") or "").strip() or ("بانتظار الإصلاح..." if lang == "ar" else "Awaiting resolution...")
-                ctk.CTkLabel(
-                    cell,
-                    text=desc,
-                    font=font_spec(lang, 13, "bold", text=desc),
-                    text_color=t["text_primary"],
-                    anchor=anchor,
-                ).pack(fill="x")
-                ctk.CTkLabel(
-                    cell,
-                    text=act,
-                    font=font_spec(lang, 11, text=act),
-                    text_color=t["text_secondary"],
-                    anchor=anchor,
-                ).pack(fill="x")
-            elif ckey == "status":
-                StatusPillBadge(cell, str(ticket["status"]), t, lang).pack(expand=True)
-            elif ckey == "cost":
-                cost_val = float(ticket.get("cost") or 0.0)
-                ctk.CTkLabel(
-                    cell,
-                    text=f"{cost_val:,.0f}" if cost_val else "0",
-                    font=font_spec("en", 12, "bold"),
-                    fg_color=t["bg_input"],
-                    text_color=t["text_primary"],
-                    corner_radius=7,
-                    padx=9,
-                    pady=3,
-                ).pack(expand=True)
-            elif ckey == "actions":
-                if is_open:
-                    ctk.CTkButton(
-                        cell,
-                        text="إنهاء" if lang == "ar" else "Resolve",
-                        height=32,
-                        width=82,
-                        corner_radius=8,
-                        fg_color=t["accent_success"],
-                        hover_color="#059669",
-                        text_color="#FFFFFF",
-                        cursor="hand2",
-                        font=font_spec(lang, 11, "bold"),
-                        command=lambda t_id=tid: self._resolve_by_id(t_id),
-                    ).pack(expand=True)
-                else:
-                    ctk.CTkLabel(
-                        cell,
-                        text="",
-                        image=get_vector_icon("shield", t["accent_success"], 18),
-                    ).pack(expand=True)
+        cost_val = float(ticket.get("cost") or 0.0)
+        ctk.CTkLabel(
+            cells["cost"],
+            text=f"{cost_val:,.0f}" if cost_val else "0",
+            font=font_spec("en", 13, "bold"),
+            text_color=t["text_primary"],
+            anchor="center",
+        ).pack(fill="both", expand=True, padx=4)
 
-            if ckey != "actions":
-                cell.bind("<Button-1>", on_click)
-                cell.bind("<Double-1>", on_dbl)
-                cell.bind("<Enter>", on_enter)
-                cell.bind("<Leave>", on_leave)
-                for sub in cell.winfo_children():
-                    sub.bind("<Button-1>", on_click)
-                    sub.bind("<Double-1>", on_dbl)
-                    sub.bind("<Enter>", on_enter)
-                    sub.bind("<Leave>", on_leave)
+        if is_open:
+            ctk.CTkButton(
+                cells["actions"],
+                text="إنهاء" if lang == "ar" else "Resolve",
+                height=26,
+                width=78,
+                corner_radius=4,
+                fg_color=t["accent_success"],
+                hover_color="#0E6B38",
+                text_color="#FFFFFF",
+                cursor="hand2",
+                font=font_spec(lang, 12, "bold"),
+                command=lambda t_id=tid: self._resolve_by_id(t_id),
+            ).pack(expand=True)
+        else:
+            ctk.CTkLabel(
+                cells["actions"],
+                text="✓",
+                font=font_spec("en", 14, "bold"),
+                text_color=t["accent_success"],
+            ).pack(expand=True)
 
-        row_box.bind("<Button-1>", on_click)
-        row_box.bind("<Double-1>", on_dbl)
-        row_box.bind("<Enter>", on_enter)
-        set_hand_cursor(row_box, recursive=True)
-        row_box.bind("<Leave>", on_leave)
-
-        if not is_last:
-            ctk.CTkFrame(self._scroll_area, height=1, fg_color=t["border_subtle"]).pack(fill="x", padx=6)
+        finalize()
 
     def _open_ticket_dialog(self) -> None:
         assets = self._db.list_assets()
@@ -550,12 +462,3 @@ class MaintenanceView(ctk.CTkFrame):
             )
 
         ResolveMaintenanceDialog(self.winfo_toplevel(), self._theme, self._lang, ticket=ticket, on_submit=submit)
-
-    def destroy(self) -> None:
-        if self._resize_after_id is not None:
-            try:
-                self.after_cancel(self._resize_after_id)
-            except Exception:
-                pass
-            self._resize_after_id = None
-        super().destroy()
