@@ -11,6 +11,7 @@ import {
   DEVICE_TYPES,
   Language,
   MaintenanceLog,
+  Supplier,
   UserAccount,
   formatStatus,
 } from '../types';
@@ -110,16 +111,20 @@ export function AssetModal({
   lang,
   editing,
   beneficiaryOptions,
+  supplierOptions = [],
   deviceTypeOptions = DEVICE_TYPES,
   onQuickAddBeneficiary,
+  onQuickAddSupplier,
   onSave,
   onClose,
 }: {
   lang: Language;
   editing: Asset | null;
   beneficiaryOptions: string[];
+  supplierOptions?: string[];
   deviceTypeOptions?: string[];
   onQuickAddBeneficiary: (name: string) => Promise<void> | void;
+  onQuickAddSupplier?: (name: string) => Promise<void> | void;
   onSave: (payload: Omit<Asset, 'id'>) => Promise<string | null>;
   onClose: () => void;
 }) {
@@ -132,6 +137,9 @@ export function AssetModal({
   const [showQuickBen, setShowQuickBen] = useState(false);
   const [quickBenName, setQuickBenName] = useState('');
   const [supplier, setSupplier] = useState(editing?.supplier ?? '');
+  const [localSupOpts, setLocalSupOpts] = useState<string[]>(supplierOptions);
+  const [showQuickSup, setShowQuickSup] = useState(false);
+  const [quickSupName, setQuickSupName] = useState('');
   const [status, setStatus] = useState<AssetStatus>(editing?.status ?? 'في المخزن');
   const [receiptDate, setReceiptDate] = useState(
     editing?.receipt_date || new Date().toISOString().slice(0, 10)
@@ -150,6 +158,20 @@ export function AssetModal({
     setBeneficiary(clean);
     setQuickBenName('');
     setShowQuickBen(false);
+  };
+
+  const handleQuickSup = async () => {
+    const clean = quickSupName.trim();
+    if (!clean) return;
+    if (onQuickAddSupplier) {
+      await onQuickAddSupplier(clean);
+    }
+    if (!localSupOpts.includes(clean)) {
+      setLocalSupOpts((prev) => [...prev, clean].sort());
+    }
+    setSupplier(clean);
+    setQuickSupName('');
+    setShowQuickSup(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -310,16 +332,61 @@ export function AssetModal({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-              {isAr ? 'المزود' : 'Supplier'}
-            </label>
-            <input
-              type="text"
-              value={supplier}
-              onChange={(e) => setSupplier(e.target.value)}
-              placeholder={isAr ? 'اسم الشركة أو المزود' : 'Vendor / Supplier name'}
-              className="office-input w-full"
-            />
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
+                {isAr ? 'المزود' : 'Supplier'}
+              </label>
+              <button
+                type="button"
+                onClick={() => setShowQuickSup((v) => !v)}
+                className="office-accent-text text-sm font-bold hover:underline"
+              >
+                {showQuickSup
+                  ? isAr
+                    ? 'إلغاء'
+                    : 'Cancel'
+                  : isAr
+                    ? '+ مزود جديد'
+                    : '+ Quick add'}
+              </button>
+            </div>
+            {showQuickSup ? (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={quickSupName}
+                  onChange={(e) => setQuickSupName(e.target.value)}
+                  placeholder={isAr ? 'اسم المزود الجديد' : 'New supplier name'}
+                  className="office-input min-w-0 flex-1"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleQuickSup();
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={handleQuickSup}
+                  className="office-accent-bg h-[2.65rem] rounded-lg px-4 text-sm font-bold"
+                >
+                  {isAr ? 'إضافة' : 'Add'}
+                </button>
+              </div>
+            ) : (
+              <select
+                value={supplier}
+                onChange={(e) => setSupplier(e.target.value)}
+                className="office-input w-full"
+              >
+                <option value="">{isAr ? '— بدون مزود —' : '— No supplier —'}</option>
+                {localSupOpts.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
         </div>
 
@@ -487,6 +554,140 @@ export function BeneficiaryModal({
               type="text"
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
+              className="office-input w-full"
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
+              {isAr ? 'الهاتف' : 'Phone'}
+            </label>
+            <input
+              type="text"
+              dir="ltr"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="office-input font-mono-tabular w-full"
+            />
+          </div>
+        </div>
+        <div>
+          <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
+            {isAr ? 'ملاحظات' : 'Notes'}
+          </label>
+          <textarea
+            rows={3}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            className="office-input h-auto w-full py-2.5"
+          />
+        </div>
+        {error && (
+          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+            {error}
+          </div>
+        )}
+        <div className="flex justify-end gap-3 border-t border-[#E6ECF3] pt-5 dark:border-[#2C333E]">
+          <button
+            type="button"
+            onClick={onClose}
+            className="office-btn h-12 rounded-xl px-6 text-base"
+          >
+            {isAr ? 'إلغاء' : 'Cancel'}
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="office-accent-bg h-12 rounded-xl px-8 text-base font-bold disabled:opacity-60"
+          >
+            {isAr ? 'حفظ' : 'Save'}
+          </button>
+        </div>
+      </form>
+    </ModalShell>
+  );
+}
+
+export function SupplierModal({
+  lang,
+  editing,
+  onSave,
+  onClose,
+}: {
+  lang: Language;
+  editing: Supplier | null;
+  onSave: (payload: {
+    name: string;
+    contact_info: string;
+    phone: string;
+    notes: string;
+  }) => Promise<string | null>;
+  onClose: () => void;
+}) {
+  const isAr = lang === 'ar';
+  const [name, setName] = useState(editing?.name ?? '');
+  const [contactInfo, setContactInfo] = useState(editing?.contact_info ?? '');
+  const [phone, setPhone] = useState(editing?.phone ?? '');
+  const [notes, setNotes] = useState(editing?.notes ?? '');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      setError(isAr ? 'اسم المزود مطلوب.' : 'Supplier name is required.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      const err = await onSave({
+        name: name.trim(),
+        contact_info: contactInfo.trim(),
+        phone: phone.trim(),
+        notes: notes.trim(),
+      });
+      if (err) setError(err);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <ModalShell
+      title={
+        editing
+          ? isAr
+            ? 'تعديل بيانات المزود'
+            : 'Edit Supplier'
+          : isAr
+            ? 'إضافة مزود جديد'
+            : 'Add Supplier'
+      }
+      onClose={onClose}
+      maxWidth="max-w-xl"
+    >
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <div>
+          <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
+            {isAr ? 'اسم الشركة / المزود *' : 'Supplier / Company Name *'}
+          </label>
+          <input
+            type="text"
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="office-input w-full"
+          />
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
+              {isAr ? 'العنوان / جهة الاتصال' : 'Address / Contact'}
+            </label>
+            <input
+              type="text"
+              value={contactInfo}
+              onChange={(e) => setContactInfo(e.target.value)}
               className="office-input w-full"
             />
           </div>

@@ -219,7 +219,7 @@ def export_assets_to_csv(assets: List[Dict[str, Any]], output_path: Path) -> Pat
 
 
 def export_assets_to_excel(assets: List[Dict[str, Any]], output_path: Path) -> Path:
-    """Export assets to a styled .xlsx workbook using Calibri (Arabic) and Times New Roman (Latin)."""
+    """Export assets to a styled .xlsx workbook using Arial."""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
@@ -233,9 +233,9 @@ def export_assets_to_excel(assets: List[Dict[str, Any]], output_path: Path) -> P
     ws.views.sheetView[0].rightToLeft = True
 
     header_fill = PatternFill(start_color="2563EB", end_color="2563EB", fill_type="solid")
-    header_font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
-    body_font_ar = Font(name="Calibri", size=11, color="0F172A")
-    body_font_en = Font(name="Times New Roman", size=11, color="0F172A")
+    header_font = Font(name="Arial", size=11, bold=True, color="FFFFFF")
+    body_font_ar = Font(name="Arial", size=11, color="0F172A")
+    body_font_en = Font(name="Arial", size=11, color="0F172A")
     alt_fill = PatternFill(start_color="F8FAFC", end_color="F8FAFC", fill_type="solid")
 
     ws.append(EXPORT_HEADERS_AR)
@@ -269,27 +269,16 @@ def export_assets_to_excel(assets: List[Dict[str, Any]], output_path: Path) -> P
     return out
 
 
-def _find_ttf_font(prefer: str = "calibri") -> Optional[str]:
-    """Locate Calibri, Times New Roman, or fallback TrueType fonts on Windows/Linux."""
-    if prefer == "times":
-        candidates = [
-            r"C:\Windows\Fonts\times.ttf",
-            r"C:\Windows\Fonts\calibri.ttf",
-            r"C:\Windows\Fonts\tahoma.ttf",
-            r"C:\Windows\Fonts\arial.ttf",
-            "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        ]
-    else:
-        candidates = [
-            r"C:\Windows\Fonts\calibri.ttf",
-            r"C:\Windows\Fonts\tahoma.ttf",
-            r"C:\Windows\Fonts\arial.ttf",
-            r"C:\Windows\Fonts\segoeui.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-        ]
+def _find_ttf_font(prefer: str = "arial") -> Optional[str]:
+    """Locate Arial or fallback TrueType fonts on Windows/Linux."""
+    candidates = [
+        r"C:\Windows\Fonts\arial.ttf",
+        r"C:\Windows\Fonts\tahoma.ttf",
+        r"C:\Windows\Fonts\segoeui.ttf",
+        r"C:\Windows\Fonts\calibri.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    ]
     for path_str in candidates:
         if Path(path_str).exists():
             return path_str
@@ -319,7 +308,7 @@ def export_assets_to_pdf(
     lang: str = "ar",
     filter_summary: str = "",
 ) -> Path:
-    """Export all 9 asset columns to an A4 Landscape PDF using Calibri (AR) & Times New Roman (EN)."""
+    """Export all 9 asset columns to an A4 Landscape PDF using Arial."""
     from datetime import datetime
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4, landscape
@@ -333,23 +322,16 @@ def export_assets_to_pdf(
     out.parent.mkdir(parents=True, exist_ok=True)
 
     ar_font_name = "Helvetica"
-    en_font_name = "Times-Roman"
+    en_font_name = "Helvetica"
 
-    ar_ttf = _find_ttf_font("calibri")
-    if ar_ttf:
+    arial_ttf = _find_ttf_font("arial")
+    if arial_ttf:
         try:
-            pdfmetrics.registerFont(TTFont("SNSICalibri", ar_ttf))
-            ar_font_name = "SNSICalibri"
+            pdfmetrics.registerFont(TTFont("SNSIArial", arial_ttf))
+            ar_font_name = "SNSIArial"
+            en_font_name = "SNSIArial"
         except Exception:
             pass
-
-    en_ttf = _find_ttf_font("times")
-    if en_ttf:
-        try:
-            pdfmetrics.registerFont(TTFont("SNSITimes", en_ttf))
-            en_font_name = "SNSITimes"
-        except Exception:
-            en_font_name = ar_font_name
 
     is_ar = lang == "ar"
     primary_font = ar_font_name if is_ar else en_font_name
@@ -480,7 +462,7 @@ def export_assets_to_printable_html(
     lang: str = "ar",
     filter_summary: str = "",
 ) -> Path:
-    """Create a standalone A4 Landscape print-ready HTML sheet using Calibri & Times New Roman."""
+    """Create a standalone A4 Landscape print-ready HTML sheet using Arial."""
     import html as html_lib
     from datetime import datetime
 
@@ -506,7 +488,7 @@ def export_assets_to_printable_html(
         for r in assets
     )
 
-    body_font = "'Calibri', sans-serif" if is_ar else "'Times New Roman', serif"
+    body_font = "'Arial', sans-serif"
     doc_html = f"""<!doctype html>
 <html lang="{lang}" dir="{direction}">
 <head>
@@ -515,8 +497,8 @@ def export_assets_to_printable_html(
 <style>
   @page {{ size: A4 landscape; margin: 12mm; }}
   body {{ font-family: {body_font}; color: #0F172A; margin: 0; padding: 14px; background: #FFFFFF; }}
-  .ar-cell {{ font-family: 'Calibri', sans-serif; }}
-  .en-cell {{ font-family: 'Times New Roman', serif; }}
+  .ar-cell {{ font-family: 'Arial', sans-serif; }}
+  .en-cell {{ font-family: 'Arial', sans-serif; }}
   .head {{ display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #2563EB; padding-bottom: 8px; margin-bottom: 12px; }}
   h1 {{ font-size: 18px; margin: 0; color: #0F172A; }}
   .meta {{ font-size: 12px; color: #64748B; }}

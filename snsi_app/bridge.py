@@ -86,7 +86,7 @@ class SNSIDesktopBridge:
         self._db = DatabaseManager(db_path=db_path)
         self._window: Any = None
         self._authenticated = False
-        self._is_fullscreen = True
+        self._is_fullscreen = False
         self._staged_import: Optional[Dict[str, Any]] = None
 
     def attach_window(self, window: Any) -> None:
@@ -150,6 +150,7 @@ class SNSIDesktopBridge:
             "kpis": self._db.get_kpis(),
             "assets": self._db.list_assets(),
             "beneficiaries": self._db.list_beneficiaries(),
+            "suppliers": self._db.list_suppliers(),
             "maintenance_logs": self._db.list_maintenance_logs(),
             "filter_options": self._db.get_filter_options(),
         }
@@ -422,6 +423,41 @@ class SNSIDesktopBridge:
         def _run() -> Dict[str, Any]:
             self._require_auth()
             self._db.delete_beneficiary(int(beneficiary_id))
+            return {"workspace": self._workspace_snapshot()}
+
+        return self._safe(_run)
+
+    def create_supplier(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        def _run() -> Dict[str, Any]:
+            self._require_auth()
+            sid = self._db.create_supplier(
+                name=str(payload.get("name") or ""),
+                contact_info=str(payload.get("contact_info") or ""),
+                phone=str(payload.get("phone") or ""),
+                notes=str(payload.get("notes") or ""),
+            )
+            return {"id": sid, "workspace": self._workspace_snapshot()}
+
+        return self._safe(_run)
+
+    def update_supplier(self, supplier_id: int, payload: Dict[str, Any]) -> Dict[str, Any]:
+        def _run() -> Dict[str, Any]:
+            self._require_auth()
+            self._db.update_supplier(
+                supplier_id=int(supplier_id),
+                name=str(payload.get("name") or ""),
+                contact_info=str(payload.get("contact_info") or ""),
+                phone=str(payload.get("phone") or ""),
+                notes=str(payload.get("notes") or ""),
+            )
+            return {"workspace": self._workspace_snapshot()}
+
+        return self._safe(_run)
+
+    def delete_supplier(self, supplier_id: int) -> Dict[str, Any]:
+        def _run() -> Dict[str, Any]:
+            self._require_auth()
+            self._db.delete_supplier(int(supplier_id))
             return {"workspace": self._workspace_snapshot()}
 
         return self._safe(_run)

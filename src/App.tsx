@@ -2,9 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDown,
   ArrowUp,
+  Building2,
   Check,
   CheckCircle2,
+  ChevronDown,
+  Copy,
   Database,
+  Eye,
   FileDown,
   FileJson,
   FileSpreadsheet,
@@ -13,9 +17,7 @@ import {
   History,
   KeyRound,
   LayoutDashboard,
-  Maximize2,
   Menu,
-  Minimize2,
   Moon,
   Palette,
   PanelLeftClose,
@@ -44,7 +46,14 @@ import {
   ModalShell,
   OpenTicketModal,
   ResolveTicketModal,
+  SupplierModal,
 } from './components/Modals';
+import {
+  AssetDetailsDrawer,
+  CommandPalette,
+  DonutStatusChart,
+  statusChipClass,
+} from './components/WorldClassUI';
 import {
   DesktopAccountDTO,
   DesktopBootstrapDTO,
@@ -81,6 +90,7 @@ import {
   MultiAccountStore,
   RouteKey,
   SnsiStoreState,
+  Supplier,
   ThemeMode,
   ThemePreset,
   UserAccount,
@@ -132,7 +142,6 @@ export default function App() {
   const [guestLang, setGuestLang] = useState<Language>('ar');
   const [guestTheme, setGuestTheme] = useState<ThemeMode>('light');
   const [guestPreset, setGuestPreset] = useState<ThemePreset>('fluent_blue');
-  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [route, setRoute] = useState<RouteKey>('assets');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
@@ -152,6 +161,7 @@ export default function App() {
 
   // Sub-view filters
   const [benSearch, setBenSearch] = useState('');
+  const [supSearch, setSupSearch] = useState('');
   const [maintFilter, setMaintFilter] = useState<'' | 'مفتوح' | 'منجز'>('');
 
   // Modals
@@ -163,8 +173,13 @@ export default function App() {
     open: boolean;
     editing: Beneficiary | null;
   }>({ open: false, editing: null });
+  const [supplierModal, setSupplierModal] = useState<{
+    open: boolean;
+    editing: Supplier | null;
+  }>({ open: false, editing: null });
   const [deleteTarget, setDeleteTarget] = useState<Asset | null>(null);
   const [deleteBenTarget, setDeleteBenTarget] = useState<Beneficiary | null>(null);
+  const [deleteSupTarget, setDeleteSupTarget] = useState<Supplier | null>(null);
   const [historyData, setHistoryData] = useState<{
     asset: Asset;
     beneficiaryHistory: BeneficiaryHistoryEntry[];
@@ -173,6 +188,9 @@ export default function App() {
   const [openTicketModal, setOpenTicketModal] = useState(false);
   const [resolveTicketTarget, setResolveTicketTarget] = useState<MaintenanceLog | null>(null);
   const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [pendingWebImport, setPendingWebImport] = useState<ParsedJsonImport | null>(null);
   const [pendingDesktopImport, setPendingDesktopImport] = useState<DesktopJsonAnalysisDTO | null>(
     null
@@ -187,6 +205,7 @@ export default function App() {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const jsonInputRef = useRef<HTMLInputElement | null>(null);
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
 
   const desktopMode = desktopApi !== null;
   const dbPath = bootstrap?.db_path || DEFAULT_DB_DISPLAY_PATH;
@@ -225,7 +244,6 @@ export default function App() {
           const res = await api.get_bootstrap();
           if (res.ok && res.data && mounted) {
             setBootstrap(res.data);
-            setIsFullscreen(Boolean(res.data.is_fullscreen));
             const accounts = res.data.accounts.map(dtoToAccountEntry);
             const activeId = res.data.active_account_id || accounts[0]?.profile.id || null;
             let ws = res.data.workspace ?? null;
@@ -244,6 +262,7 @@ export default function App() {
                       ...acc.workspace,
                       assets: ws.assets,
                       beneficiaries: ws.beneficiaries,
+                      suppliers: ws.suppliers ?? acc.workspace.suppliers ?? [],
                       maintenanceLogs: ws.maintenance_logs,
                     },
                   }
@@ -284,30 +303,16 @@ export default function App() {
     }
   }, [activeLang, activeTheme, activePreset]);
 
-  // Fullscreen toggle helper (PyWebView native OR Browser Fullscreen API)
-  const handleToggleFullscreen = useCallback(async () => {
-    if (desktopApi) {
-      const res = await desktopApi.toggle_fullscreen();
-      if (res.ok && res.data) {
-        setIsFullscreen(Boolean(res.data.is_fullscreen));
-      }
-      return;
-    }
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen?.();
-        setIsFullscreen(true);
-      } else {
-        await document.exitFullscreen?.();
-        setIsFullscreen(false);
-      }
-    } catch {
-      // Ignore fullscreen denial inside sandboxed iframes
-    }
-  }, [desktopApi]);
-
   const applyDesktopWorkspace = useCallback(
-    (accountId: string, ws: { assets: Asset[]; beneficiaries: Beneficiary[]; maintenance_logs: MaintenanceLog[] }) => {
+    (
+      accountId: string,
+      ws: {
+        assets: Asset[];
+        beneficiaries: Beneficiary[];
+        suppliers?: Supplier[];
+        maintenance_logs: MaintenanceLog[];
+      }
+    ) => {
       setMultiStore((prev) => ({
         ...prev,
         activeAccountId: accountId,
@@ -320,6 +325,7 @@ export default function App() {
                   ...acc.workspace,
                   assets: ws.assets,
                   beneficiaries: ws.beneficiaries,
+                  suppliers: ws.suppliers ?? acc.workspace.suppliers ?? [],
                   maintenanceLogs: ws.maintenance_logs,
                 },
               }
@@ -349,6 +355,7 @@ export default function App() {
 
   const assets = activeEntry?.workspace.assets ?? [];
   const beneficiaries = activeEntry?.workspace.beneficiaries ?? [];
+  const suppliersList = activeEntry?.workspace.suppliers ?? [];
   const maintenanceLogs = activeEntry?.workspace.maintenanceLogs ?? [];
 
   const filterOptions = useMemo(() => {
@@ -358,12 +365,17 @@ export default function App() {
         ...assets.map((a) => a.beneficiary).filter(Boolean),
       ])
     ).sort();
-    const suppliers = Array.from(new Set(assets.map((a) => a.supplier).filter(Boolean))).sort();
+    const suppliers = Array.from(
+      new Set([
+        ...suppliersList.map((s) => s.name),
+        ...assets.map((a) => a.supplier).filter(Boolean),
+      ])
+    ).sort();
     const deviceTypes = Array.from(
       new Set([...DEVICE_TYPES, ...assets.map((a) => a.device_type).filter(Boolean)])
     );
     return { beneficiaries: bens, suppliers, deviceTypes };
-  }, [assets, beneficiaries]);
+  }, [assets, beneficiaries, suppliersList]);
 
   const filteredAssets = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -424,15 +436,82 @@ export default function App() {
     return Array.from(map.entries());
   }, [assets]);
 
-  // Global keyboard shortcuts (Excel navigation + F11/Esc + Ctrl+F)
+  const topSuppliers = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const a of assets) {
+      if (a.supplier?.trim()) {
+        const k = a.supplier.trim();
+        map.set(k, (map.get(k) ?? 0) + 1);
+      }
+    }
+    return Array.from(map.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
+  }, [assets]);
+
+  const topBeneficiaries = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const a of assets) {
+      if (a.beneficiary?.trim()) {
+        const k = a.beneficiary.trim();
+        map.set(k, (map.get(k) ?? 0) + 1);
+      }
+    }
+    return Array.from(map.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
+  }, [assets]);
+
+  const recentAssets = useMemo(
+    () => [...assets].sort((a, b) => b.id - a.id).slice(0, 5),
+    [assets]
+  );
+
+  const recentMaint = useMemo(
+    () => [...maintenanceLogs].sort((a, b) => b.id - a.id).slice(0, 5),
+    [maintenanceLogs]
+  );
+
+  const handleCopyText = useCallback(
+    (text: string, label: string) => {
+      if (!text) return;
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      showToast(isAr ? `تم نسخ ${label}: ${text}` : `Copied ${label}: ${text}`);
+    },
+    [isAr, showToast]
+  );
+
+  // Close export dropdown on outside click
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    const onMouseDown = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setExportMenuOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', onMouseDown);
+    return () => window.removeEventListener('mousedown', onMouseDown);
+  }, [exportMenuOpen]);
+
+  // Global keyboard shortcuts (Ctrl+K Command Palette + Excel navigation + Esc + Ctrl+F)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'F11') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        handleToggleFullscreen();
+        setCommandOpen((v) => !v);
         return;
       }
       if (e.key === 'Escape') {
+        if (commandOpen) {
+          setCommandOpen(false);
+          return;
+        }
+        if (exportMenuOpen) {
+          setExportMenuOpen(false);
+          return;
+        }
         if (assetModal.open) {
           setAssetModal({ open: false, editing: null });
           return;
@@ -441,12 +520,20 @@ export default function App() {
           setBeneficiaryModal({ open: false, editing: null });
           return;
         }
+        if (supplierModal.open) {
+          setSupplierModal({ open: false, editing: null });
+          return;
+        }
         if (deleteTarget) {
           setDeleteTarget(null);
           return;
         }
         if (deleteBenTarget) {
           setDeleteBenTarget(null);
+          return;
+        }
+        if (deleteSupTarget) {
+          setDeleteSupTarget(null);
           return;
         }
         if (historyData) {
@@ -465,8 +552,9 @@ export default function App() {
           setEditProfileOpen(false);
           return;
         }
-        if (isFullscreen && desktopApi) {
-          desktopApi.set_fullscreen(false).then(() => setIsFullscreen(false));
+        if (drawerOpen) {
+          setDrawerOpen(false);
+          return;
         }
         return;
       }
@@ -485,8 +573,10 @@ export default function App() {
       if (
         isTyping ||
         route !== 'assets' ||
+        commandOpen ||
         assetModal.open ||
         beneficiaryModal.open ||
+        supplierModal.open ||
         deleteTarget ||
         historyData
       ) {
@@ -522,15 +612,17 @@ export default function App() {
     selectedAsset,
     assetModal.open,
     beneficiaryModal.open,
+    supplierModal.open,
     deleteTarget,
     deleteBenTarget,
+    deleteSupTarget,
     historyData,
     openTicketModal,
     resolveTicketTarget,
     editProfileOpen,
-    isFullscreen,
-    desktopApi,
-    handleToggleFullscreen,
+    commandOpen,
+    exportMenuOpen,
+    drawerOpen,
   ]);
 
   // Helper: active filters for Python backend exports
@@ -610,6 +702,11 @@ export default function App() {
       if (payload.beneficiary && !nextBen.some((b) => b.name === payload.beneficiary)) {
         nextBen.push({ id: nextBenId++, name: payload.beneficiary, department: '', phone: '', notes: '' });
       }
+      const nextSup = [...(ws.suppliers ?? [])];
+      let nextSupId = ws.nextSupplierId ?? 1;
+      if (payload.supplier && !nextSup.some((s) => s.name === payload.supplier)) {
+        nextSup.push({ id: nextSupId++, name: payload.supplier, contact_info: '', phone: '', notes: '' });
+      }
       const nextHist = [...ws.beneficiaryHistory];
       let nextHistId = ws.nextBenHistoryId;
 
@@ -631,8 +728,10 @@ export default function App() {
         return {
           ...ws,
           nextBeneficiaryId: nextBenId,
+          nextSupplierId: nextSupId,
           nextBenHistoryId: nextHistId,
           beneficiaries: nextBen,
+          suppliers: nextSup,
           beneficiaryHistory: nextHist,
           assets: ws.assets.map((a) => (a.id === editing.id ? { ...a, ...payload } : a)),
         };
@@ -652,8 +751,10 @@ export default function App() {
         ...ws,
         nextAssetId: ws.nextAssetId + 1,
         nextBeneficiaryId: nextBenId,
+        nextSupplierId: nextSupId,
         nextBenHistoryId: nextHistId,
         beneficiaries: nextBen,
+        suppliers: nextSup,
         beneficiaryHistory: nextHist,
         assets: [created, ...ws.assets],
       };
@@ -791,6 +892,93 @@ export default function App() {
     }
     setDeleteBenTarget(null);
     showToast(isAr ? 'تم حذف المستفيد.' : 'Beneficiary deleted.');
+  };
+
+  const handleQuickAddSupplier = async (name: string) => {
+    if (!activeEntry) return;
+    if (desktopApi) {
+      const res = await desktopApi.create_supplier({
+        name,
+        contact_info: '',
+        phone: '',
+        notes: '',
+      });
+      if (res.ok && res.data) {
+        applyDesktopWorkspace(activeEntry.profile.id, res.data.workspace);
+      }
+      return;
+    }
+    updateActiveWorkspace((ws) => {
+      const list = ws.suppliers ?? [];
+      if (list.some((s) => s.name === name)) return ws;
+      const nextId = ws.nextSupplierId ?? 1;
+      return {
+        ...ws,
+        nextSupplierId: nextId + 1,
+        suppliers: [...list, { id: nextId, name, contact_info: '', phone: '', notes: '' }],
+      };
+    });
+  };
+
+  const handleSaveSupplier = async (payload: {
+    name: string;
+    contact_info: string;
+    phone: string;
+    notes: string;
+  }): Promise<string | null> => {
+    if (!activeEntry) return null;
+    const editing = supplierModal.editing;
+    if (desktopApi) {
+      const res = editing
+        ? await desktopApi.update_supplier(editing.id, payload)
+        : await desktopApi.create_supplier(payload);
+      if (!res.ok || !res.data) {
+        return res.error || (isAr ? 'تعذر الحفظ.' : 'Save failed.');
+      }
+      applyDesktopWorkspace(activeEntry.profile.id, res.data.workspace);
+      setSupplierModal({ open: false, editing: null });
+      showToast(isAr ? 'تم حفظ المزود.' : 'Supplier saved.');
+      return null;
+    }
+    updateActiveWorkspace((ws) => {
+      const list = ws.suppliers ?? [];
+      if (editing) {
+        const oldName = editing.name;
+        return {
+          ...ws,
+          suppliers: list.map((s) => (s.id === editing.id ? { ...s, ...payload } : s)),
+          assets: ws.assets.map((a) =>
+            a.supplier === oldName ? { ...a, supplier: payload.name } : a
+          ),
+        };
+      }
+      const nextId = ws.nextSupplierId ?? 1;
+      return {
+        ...ws,
+        nextSupplierId: nextId + 1,
+        suppliers: [...list, { id: nextId, ...payload }],
+      };
+    });
+    setSupplierModal({ open: false, editing: null });
+    showToast(isAr ? 'تم حفظ المزود.' : 'Supplier saved.');
+    return null;
+  };
+
+  const handleConfirmDeleteSupplier = async () => {
+    if (!deleteSupTarget || !activeEntry) return;
+    if (desktopApi) {
+      const res = await desktopApi.delete_supplier(deleteSupTarget.id);
+      if (res.ok && res.data) {
+        applyDesktopWorkspace(activeEntry.profile.id, res.data.workspace);
+      }
+    } else {
+      updateActiveWorkspace((ws) => ({
+        ...ws,
+        suppliers: (ws.suppliers ?? []).filter((s) => s.id !== deleteSupTarget.id),
+      }));
+    }
+    setDeleteSupTarget(null);
+    showToast(isAr ? 'تم حذف المزود.' : 'Supplier deleted.');
   };
 
   const handleOpenTicket = async (payload: {
@@ -1168,6 +1356,12 @@ export default function App() {
       count: beneficiaries.length,
     },
     {
+      key: 'suppliers',
+      label: isAr ? 'المزودون' : 'Suppliers',
+      icon: Building2,
+      count: suppliersList.length,
+    },
+    {
       key: 'maintenance',
       label: isAr ? 'الصيانة' : 'Maintenance',
       icon: Wrench,
@@ -1194,6 +1388,12 @@ export default function App() {
       desc: isAr
         ? 'متابعة الموظفين والمصالح وعدد الأجهزة المسندة لكل مستفيد.'
         : 'Manage personnel, departments, and assigned asset counts.',
+    },
+    suppliers: {
+      title: isAr ? 'دليل المزودين' : 'Suppliers Directory',
+      desc: isAr
+        ? 'إدارة الشركات والمزودين وعدد الأجهزة الموردة من كل جهة.'
+        : 'Manage vendors, contacts, and supplied asset counts.',
     },
     maintenance: {
       title: isAr ? 'مركز الصيانة' : 'Maintenance Desk',
@@ -1225,6 +1425,10 @@ export default function App() {
     `${b.name} ${b.department} ${b.phone} ${b.notes}`.toLowerCase().includes(benSearch.trim().toLowerCase())
   );
 
+  const filteredSuppliers = suppliersList.filter((s) =>
+    `${s.name} ${s.contact_info} ${s.phone} ${s.notes}`.toLowerCase().includes(supSearch.trim().toLowerCase())
+  );
+
   const filteredMaintenance = maintenanceLogs.filter((m) =>
     maintFilter ? m.status === maintFilter : true
   );
@@ -1242,22 +1446,31 @@ export default function App() {
   };
 
   const statusTextClass = (st: AssetStatus) => {
-    if (st === 'في المخزن') return 'text-[#0F6E3A] dark:text-[#4ADE80]';
-    if (st === 'قيد الاستغلال') return 'text-[#0067C0] dark:text-[#60A5FA]';
-    if (st === 'قيد الصيانة') return 'text-[#C2410C] dark:text-[#FB923C]';
-    return 'text-[#64748B] dark:text-[#94A3B8]';
+    if (st === 'في المخزن') return 'text-[var(--status-stock)]';
+    if (st === 'قيد الاستغلال') return 'text-[var(--status-assigned)]';
+    if (st === 'قيد الصيانة') return 'text-[var(--status-maint)]';
+    return 'text-[var(--status-retired)]';
   };
 
-  const goToAssetsWithFilter = (opts: { deviceType?: string; beneficiary?: string; status?: string }) => {
+  const goToAssetsWithFilter = (opts: {
+    deviceType?: string;
+    beneficiary?: string;
+    supplier?: string;
+    status?: string;
+  }) => {
     clearAllFilters();
     if (opts.deviceType) setDeviceTypeFilter(opts.deviceType);
     if (opts.beneficiary) setBeneficiaryFilter(opts.beneficiary);
+    if (opts.supplier) setSupplierFilter(opts.supplier);
     if (opts.status) setStatusFilter(opts.status);
     setRoute('assets');
   };
 
   return (
-    <div className="flex h-[100dvh] overflow-hidden bg-[#F1F4F9] text-[#0F172A] dark:bg-[#0F1216] dark:text-[#F1F5F9]">
+    <div
+      className="flex h-[100dvh] overflow-hidden"
+      style={{ backgroundColor: 'var(--office-bg)', color: 'var(--office-text)' }}
+    >
       <input
         ref={jsonInputRef}
         type="file"
@@ -1273,91 +1486,133 @@ export default function App() {
         onChange={handleWebRestorePicked}
       />
 
-      {/* Mobile Sidebar Backdrop */}
-      {sidebarOpen && (
-        <div
-          className="no-print fixed inset-0 z-30 bg-slate-950/40 backdrop-blur-[1px] lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
+      {/* Mobile Sidebar Backdrop (Smooth Fade) */}
+      <div
+        className={`no-print drawer-backdrop fixed inset-0 z-30 bg-slate-950/40 backdrop-blur-[2px] lg:hidden ${
+          sidebarOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+        onClick={() => setSidebarOpen(false)}
+      />
 
-      {/* ================= EXECUTIVE SIDEBAR NAVIGATION ================= */}
+      {/* ================= EXECUTIVE SIDEBAR (SMOOTH COLLAPSIBLE ICON RAIL) ================= */}
       <aside
-        className={`no-print fixed inset-y-0 start-0 z-40 flex w-[15.2rem] shrink-0 flex-col border-e border-[#DCE3EC] bg-[#FFFFFF] transition-transform duration-200 lg:static lg:translate-x-0 dark:border-[#2C333E] dark:bg-[#14181E] ${
+        className={`no-print executive-sidebar sidebar-smooth fixed inset-y-0 start-0 z-40 flex shrink-0 flex-col overflow-hidden lg:static lg:translate-x-0 ${
           sidebarOpen
-            ? 'translate-x-0 lg:flex'
+            ? 'w-[16rem] translate-x-0 opacity-100'
             : isAr
-              ? 'translate-x-full lg:hidden'
-              : '-translate-x-full lg:hidden'
+              ? 'w-[16rem] translate-x-full opacity-95 lg:w-[4.85rem] lg:translate-x-0 lg:opacity-100'
+              : 'w-[16rem] -translate-x-full opacity-95 lg:w-[4.85rem] lg:translate-x-0 lg:opacity-100'
         }`}
       >
         {/* Brand Header */}
-        <div className="flex h-[4.25rem] shrink-0 items-center justify-between border-b border-[#E6ECF3] px-5 dark:border-[#2C333E]">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="office-accent-bg flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg font-bold">
+        <div
+          className={`executive-sidebar-divider flex h-[4.75rem] shrink-0 items-center border-b transition-all duration-300 ${
+            sidebarOpen ? 'justify-between px-5' : 'justify-between px-5 lg:justify-center lg:px-0'
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-3.5">
+            <span
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl font-bold text-white shadow-md ring-1 ring-white/20"
+              style={{ backgroundColor: 'var(--office-accent)' }}
+              title="SNSI Manager"
+            >
               S
             </span>
-            <span className="font-latin truncate text-lg font-bold tracking-wide text-[#0F172A] dark:text-[#F1F5F9]">
-              SNSI Manager
-            </span>
+            <div
+              className={`sidebar-label-smooth min-w-0 whitespace-nowrap ${
+                sidebarOpen ? 'max-w-[12rem] opacity-100' : 'max-w-[12rem] opacity-100 lg:max-w-0 lg:opacity-0'
+              }`}
+            >
+              <div className="font-latin truncate text-lg font-bold leading-tight tracking-wide text-white">
+                SNSI Manager
+              </div>
+              <div
+                className="truncate text-xs font-medium"
+                style={{ color: 'var(--office-sidebar-muted)' }}
+              >
+                {isAr ? 'إدارة العتاد المعلوماتي' : 'IT Asset Suite'}
+              </div>
+            </div>
           </div>
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
             aria-label={isAr ? 'إخفاء القائمة' : 'Collapse sidebar'}
-            className="office-btn-ghost h-9 w-9 rounded-lg px-0 lg:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-white/10 hover:text-white lg:hidden"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Navigation Items */}
-        <nav className="flex-1 space-y-1.5 overflow-y-auto px-3.5 py-5">
-          {navTabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = route === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => {
-                  setRoute(tab.key);
-                  if (window.innerWidth < 1024) setSidebarOpen(false);
-                }}
-                className={`flex min-h-[3.05rem] w-full items-center justify-between gap-3 rounded-xl px-4 text-start text-base transition-all ${
-                  active
-                    ? 'font-bold shadow-sm'
-                    : 'font-semibold text-[#334155] hover:bg-[#F1F4F9] hover:text-[#0F172A] dark:text-[#CBD5E1] dark:hover:bg-[#1E232B] dark:hover:text-white'
-                }`}
-                style={
-                  active
-                    ? {
-                        backgroundColor: 'var(--office-accent-soft)',
-                        color: 'var(--office-accent-text)',
-                      }
-                    : undefined
-                }
-              >
-                <span className="flex min-w-0 items-center gap-3">
-                  <Icon className="h-5 w-5 shrink-0" />
-                  <span className="truncate">{tab.label}</span>
-                </span>
-                {typeof tab.count === 'number' && (
-                  <span className="font-mono-tabular shrink-0 text-sm opacity-80">
-                    {tab.count}
+        <nav className="flex-1 overflow-x-hidden overflow-y-auto px-3 py-5">
+          <div
+            className={`sidebar-label-smooth mb-2.5 whitespace-nowrap px-3 text-[0.72rem] font-bold tracking-wider uppercase ${
+              sidebarOpen ? 'max-h-8 opacity-100' : 'max-h-8 opacity-100 lg:mb-0 lg:max-h-0 lg:opacity-0'
+            }`}
+            style={{ color: 'var(--office-sidebar-muted)' }}
+          >
+            {isAr ? 'القائمة الرئيسية' : 'Main Menu'}
+          </div>
+          <div className="space-y-1.5">
+            {navTabs.map((tab) => {
+              const Icon = tab.icon;
+              const active = route === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  data-active={active ? 'true' : 'false'}
+                  title={!sidebarOpen ? tab.label : undefined}
+                  onClick={() => {
+                    setRoute(tab.key);
+                    if (window.innerWidth < 1024) setSidebarOpen(false);
+                  }}
+                  className={`sidebar-nav-item flex min-h-[3.15rem] w-full items-center rounded-xl text-start text-base ${
+                    sidebarOpen
+                      ? 'justify-between gap-3 px-4'
+                      : 'justify-between gap-3 px-4 lg:justify-center lg:gap-0 lg:px-0'
+                  } ${active ? 'font-bold' : 'font-semibold'}`}
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <Icon
+                      className={`h-5 w-5 shrink-0 ${
+                        active ? 'text-[var(--office-sidebar-active-bar)]' : ''
+                      }`}
+                    />
+                    <span
+                      className={`sidebar-label-smooth whitespace-nowrap ${
+                        sidebarOpen
+                          ? 'max-w-[10rem] opacity-100'
+                          : 'max-w-[10rem] opacity-100 lg:hidden lg:max-w-0 lg:opacity-0'
+                      }`}
+                    >
+                      {tab.label}
+                    </span>
                   </span>
-                )}
-              </button>
-            );
-          })}
+                  {typeof tab.count === 'number' && (
+                    <span
+                      className={`sidebar-count-badge font-mono-tabular inline-flex min-w-[1.85rem] shrink-0 items-center justify-center rounded-lg px-2 py-0.5 text-xs font-bold ${
+                        sidebarOpen ? '' : 'lg:hidden'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </nav>
 
         {/* Bottom Profile Card */}
-        <div className="shrink-0 border-t border-[#E6ECF3] p-3.5 dark:border-[#2C333E]">
+        <div className="executive-sidebar-divider shrink-0 border-t p-3">
           <button
             type="button"
             onClick={() => setEditProfileOpen(true)}
-            className="flex w-full items-center gap-3 rounded-xl p-2.5 text-start transition-colors hover:bg-[#F1F4F9] dark:hover:bg-[#1E232B]"
+            className={`sidebar-profile-card flex w-full items-center rounded-xl p-2 text-start ${
+              sidebarOpen ? 'gap-3' : 'gap-3 lg:justify-center lg:gap-0'
+            }`}
             title={isAr ? 'تعديل الملف الشخصي' : 'Edit profile'}
           >
             <AvatarBadge
@@ -1366,11 +1621,18 @@ export default function App() {
               lastName={activeEntry.profile.lastName}
               size="md"
             />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            <div
+              className={`sidebar-label-smooth min-w-0 flex-1 whitespace-nowrap ${
+                sidebarOpen ? 'max-w-[10rem] opacity-100' : 'max-w-[10rem] opacity-100 lg:hidden lg:max-w-0 lg:opacity-0'
+              }`}
+            >
+              <div className="truncate text-sm font-bold text-white">
                 {activeEntry.profile.firstName} {activeEntry.profile.lastName}
               </div>
-              <div className="truncate text-xs text-[#64748B] dark:text-[#94A3B8]">
+              <div
+                className="truncate text-xs"
+                style={{ color: 'var(--office-sidebar-muted)' }}
+              >
                 {activeEntry.profile.role || (isAr ? 'مسؤول النظام' : 'Administrator')}
               </div>
             </div>
@@ -1380,61 +1642,72 @@ export default function App() {
 
       {/* ================= MAIN WORKSPACE COLUMN ================= */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Clean Minimal Top Header */}
-        <header className="no-print flex h-[4.25rem] shrink-0 items-center justify-between gap-4 border-b border-[#DCE3EC] bg-[#FFFFFF] px-5 dark:border-[#2C333E] dark:bg-[#181C22]">
-          <div className="flex min-w-0 items-center gap-3">
+        {/* Refined Executive Top Header */}
+        <header className="no-print executive-header flex h-[4.75rem] shrink-0 items-center justify-between gap-4 px-5 lg:px-6">
+          <div className="flex min-w-0 items-center gap-3.5">
             <button
               type="button"
               onClick={() => setSidebarOpen((v) => !v)}
-              className="office-btn-ghost h-11 w-11 rounded-xl px-0"
-              title={isAr ? 'إظهار / إخفاء القائمة' : 'Toggle menu'}
+              className="office-btn-ghost h-11 w-11 rounded-xl px-0 transition-transform active:scale-95"
+              title={isAr ? 'توسيع / طي القائمة' : 'Expand / Collapse menu'}
             >
-              {sidebarOpen ? (
-                <PanelLeftClose className="hidden h-5 w-5 lg:block" />
-              ) : (
-                <Menu className="hidden h-5 w-5 lg:block" />
-              )}
+              <PanelLeftClose
+                className={`hidden h-5 w-5 transition-transform duration-300 lg:block ${
+                  sidebarOpen ? 'rtl:-scale-x-100' : 'rotate-180 rtl:scale-x-100'
+                }`}
+              />
               <Menu className="h-5 w-5 lg:hidden" />
             </button>
-            <h1 className="truncate text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-              {pageTitles[route].title}
-            </h1>
+            <span className="hidden h-7 w-px bg-[var(--office-border)] sm:block" aria-hidden="true" />
+            <div key={route} className="office-fade-in min-w-0">
+              <h1 className="truncate text-xl font-bold leading-tight text-[#0F172A] dark:text-[#F1F5F9]">
+                {pageTitles[route].title}
+              </h1>
+              <p className="hidden truncate text-xs font-medium text-[#64748B] md:block dark:text-[#94A3B8]">
+                {pageTitles[route].desc}
+              </p>
+            </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2.5">
+            {/* Global Command Palette Trigger (Ctrl+K) */}
             <button
               type="button"
-              onClick={handleToggleLanguage}
-              className="office-btn min-h-[2.45rem] rounded-xl px-3.5 text-sm font-bold"
-              title={isAr ? 'تبديل اللغة' : 'Switch language'}
+              onClick={() => setCommandOpen(true)}
+              className="header-control-group hidden h-[2.85rem] items-center gap-2.5 rounded-xl px-3.5 text-sm font-semibold text-[#475569] transition-colors hover:border-[var(--office-accent)] hover:text-[#0F172A] sm:inline-flex dark:text-[#94A3B8] dark:hover:text-white"
+              title={isAr ? 'بحث وأوامر سريعة (Ctrl+K)' : 'Quick Search & Commands (Ctrl+K)'}
             >
-              <Globe className="h-4 w-4" />
-              <span className="font-latin">{isAr ? 'EN' : 'AR'}</span>
+              <Search className="office-accent-text h-4 w-4" />
+              <span className="hidden xl:inline">{isAr ? 'بحث سريع' : 'Quick Search'}</span>
+              <kbd className="font-latin rounded-md border border-[var(--office-border)] bg-[var(--office-surface)] px-1.5 py-0.5 text-[0.7rem] font-bold">
+                Ctrl+K
+              </kbd>
             </button>
-            <button
-              type="button"
-              onClick={handleToggleTheme}
-              className="office-btn h-[2.45rem] w-[2.45rem] rounded-xl px-0"
-              title={isAr ? 'تبديل المظهر' : 'Toggle theme'}
-            >
-              {activeTheme === 'dark' ? (
-                <Sun className="h-5 w-5 text-amber-400" />
-              ) : (
-                <Moon className="h-5 w-5 text-[#334155]" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={handleToggleFullscreen}
-              className="office-btn h-[2.45rem] w-[2.45rem] rounded-xl px-0"
-              title={isAr ? 'ملء الشاشة (F11)' : 'Fullscreen (F11)'}
-            >
-              {isFullscreen ? (
-                <Minimize2 className="h-5 w-5" />
-              ) : (
-                <Maximize2 className="h-5 w-5" />
-              )}
-            </button>
+
+            <div className="header-control-group flex shrink-0 items-center gap-1 rounded-xl p-1">
+              <button
+                type="button"
+                onClick={handleToggleLanguage}
+                className="inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-sm font-bold text-[#0F172A] transition-colors hover:bg-[var(--office-surface)] dark:text-[#F1F5F9]"
+                title={isAr ? 'تبديل اللغة' : 'Switch language'}
+              >
+                <Globe className="office-accent-text h-4 w-4" />
+                <span className="font-latin">{isAr ? 'EN' : 'AR'}</span>
+              </button>
+              <span className="h-5 w-px bg-[var(--office-border)]" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                className="inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg p-0.5 text-[#334155] transition-colors hover:bg-[var(--office-surface)] dark:text-amber-400"
+                title={isAr ? 'تبديل المظهر' : 'Toggle theme'}
+              >
+                {activeTheme === 'dark' ? (
+                  <Sun className="h-full w-full text-amber-400" strokeWidth={1.9} />
+                ) : (
+                  <Moon className="h-full w-full text-[#334155]" strokeWidth={1.9} />
+                )}
+              </button>
+            </div>
           </div>
         </header>
 
@@ -1442,7 +1715,10 @@ export default function App() {
         <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {/* ================= PAGE 1: ASSETS WORKSPACE ================= */}
           {route === 'assets' && (
-            <div className="office-fade-in flex min-h-0 flex-1 flex-col gap-3.5 overflow-hidden p-4 lg:p-5">
+            <div
+              key="assets"
+              className="page-transition relative flex min-h-0 flex-1 flex-col gap-3.5 overflow-hidden p-4 lg:p-5"
+            >
               {/* Top Action & Quiet Summary Strip */}
               <div className="no-print flex shrink-0 flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-[#475569] dark:text-[#94A3B8]">
@@ -1455,21 +1731,30 @@ export default function App() {
                   <span aria-hidden="true">·</span>
                   <span>
                     {isAr ? 'قيد الاستغلال' : 'Assigned'}{' '}
-                    <strong className="font-mono-tabular text-[#0067C0] dark:text-[#60A5FA]">
+                    <strong
+                      className="font-mono-tabular"
+                      style={{ color: 'var(--status-assigned)' }}
+                    >
                       {kpis.assigned}
                     </strong>
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
                     {isAr ? 'في المخزن' : 'In Stock'}{' '}
-                    <strong className="font-mono-tabular text-[#0F6E3A] dark:text-[#4ADE80]">
+                    <strong
+                      className="font-mono-tabular"
+                      style={{ color: 'var(--status-stock)' }}
+                    >
                       {kpis.inStock}
                     </strong>
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
                     {isAr ? 'صيانة' : 'Maintenance'}{' '}
-                    <strong className="font-mono-tabular text-[#C2410C] dark:text-[#FB923C]">
+                    <strong
+                      className="font-mono-tabular"
+                      style={{ color: 'var(--status-maint)' }}
+                    >
                       {kpis.maint}
                     </strong>
                   </span>
@@ -1487,86 +1772,100 @@ export default function App() {
 
               {/* Elevated Single-Depth Workspace Card */}
               <div className="luxury-card flex min-h-0 flex-1 flex-col overflow-hidden">
-                {/* Command Bar / Ribbon */}
-                <div className="no-print flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[#E6ECF3] bg-[#F8FAFC] px-3.5 py-2.5 dark:border-[#2C333E] dark:bg-[#1E232B]">
+                {/* Calm Streamlined Command Bar */}
+                <div className="no-print flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[var(--office-border)] bg-[var(--office-chrome)] px-3.5 py-2.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={!selectedAsset}
-                      onClick={() =>
-                        selectedAsset && setAssetModal({ open: true, editing: selectedAsset })
-                      }
-                      className="office-btn"
-                    >
-                      <Pencil className="h-4 w-4" />
-                      <span>{isAr ? 'تعديل' : 'Edit'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!selectedAsset}
-                      onClick={() => selectedAsset && setDeleteTarget(selectedAsset)}
-                      className="office-btn office-btn-danger"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      <span>{isAr ? 'حذف' : 'Delete'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!selectedAsset}
-                      onClick={() => selectedAsset && handleViewHistory(selectedAsset)}
-                      className="office-btn"
-                    >
-                      <History className="h-4 w-4" />
-                      <span>{isAr ? 'السجل' : 'History'}</span>
-                    </button>
-
-                    <span className="mx-1 h-7 w-px bg-[#DCE3EC] dark:bg-[#2C333E]" />
-
                     <button type="button" onClick={handleTriggerImportJson} className="office-btn">
-                      <FileJson className="h-4 w-4 text-[#0067C0] dark:text-[#60A5FA]" />
+                      <FileJson className="office-accent-text h-4 w-4" />
                       <span>{isAr ? 'استيراد JSON' : 'Import JSON'}</span>
                     </button>
-                    <button type="button" onClick={handleExportExcel} className="office-btn">
-                      <FileSpreadsheet className="h-4 w-4 text-[#0F6E3A] dark:text-[#4ADE80]" />
-                      <span>Excel</span>
-                    </button>
-                    <button type="button" onClick={handleExportCsv} className="office-btn">
-                      <FileDown className="h-4 w-4" />
-                      <span>CSV</span>
-                    </button>
-                    <button type="button" onClick={handleExportPdf} className="office-btn">
-                      <FileText className="h-4 w-4 text-[#DC2626] dark:text-[#F87171]" />
-                      <span>PDF</span>
-                    </button>
-                    <button type="button" onClick={handlePrintA4} className="office-btn">
-                      <Printer className="h-4 w-4" />
-                      <span>{isAr ? 'طباعة A4' : 'Print A4'}</span>
-                    </button>
 
-                    <span className="mx-1 h-7 w-px bg-[#DCE3EC] dark:bg-[#2C333E]" />
+                    {/* Consolidated Export Dropdown */}
+                    <div className="relative" ref={exportMenuRef}>
+                      <button
+                        type="button"
+                        onClick={() => setExportMenuOpen((v) => !v)}
+                        className="office-btn"
+                      >
+                        <FileDown className="h-4 w-4" />
+                        <span>{isAr ? 'تصدير وطباعة' : 'Export & Print'}</span>
+                        <ChevronDown
+                          className={`h-4 w-4 opacity-70 transition-transform duration-200 ${
+                            exportMenuOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                      {exportMenuOpen && (
+                        <div
+                          className="menu-drop-in absolute start-0 top-[calc(100%+6px)] z-30 w-56 overflow-hidden rounded-xl border border-[var(--office-border)] bg-[var(--office-surface)] p-1.5"
+                          style={{ boxShadow: 'var(--office-shadow-lg)' }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setExportMenuOpen(false);
+                              handleExportExcel();
+                            }}
+                            className="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-start text-sm font-bold text-[#0F172A] transition-colors hover:bg-[var(--office-chrome)] dark:text-[#F1F5F9]"
+                          >
+                            <FileSpreadsheet className="h-4 w-4 text-[var(--status-stock)]" />
+                            <span>{isAr ? 'تصدير إلى Excel' : 'Export Excel (.xlsx)'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setExportMenuOpen(false);
+                              handleExportCsv();
+                            }}
+                            className="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-start text-sm font-bold text-[#0F172A] transition-colors hover:bg-[var(--office-chrome)] dark:text-[#F1F5F9]"
+                          >
+                            <FileDown className="h-4 w-4 text-[#64748B]" />
+                            <span>{isAr ? 'تصدير إلى CSV' : 'Export CSV'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setExportMenuOpen(false);
+                              handleExportPdf();
+                            }}
+                            className="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-start text-sm font-bold text-[#0F172A] transition-colors hover:bg-[var(--office-chrome)] dark:text-[#F1F5F9]"
+                          >
+                            <FileText className="h-4 w-4 text-[#DC2626] dark:text-[#F87171]" />
+                            <span>{isAr ? 'تصدير إلى PDF' : 'Export PDF (A4)'}</span>
+                          </button>
+                          <div className="my-1 h-px bg-[var(--office-gridline)]" />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setExportMenuOpen(false);
+                              handlePrintA4();
+                            }}
+                            className="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-start text-sm font-bold text-[#0F172A] transition-colors hover:bg-[var(--office-chrome)] dark:text-[#F1F5F9]"
+                          >
+                            <Printer className="h-4 w-4 text-[#475569] dark:text-[#CBD5E1]" />
+                            <span>{isAr ? 'طباعة A4 عرضي' : 'Print A4 Landscape'}</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
 
                     <button type="button" onClick={handleBackup} className="office-btn">
                       <Save className="h-4 w-4" />
                       <span>{isAr ? 'نسخ احتياطي' : 'Backup'}</span>
                     </button>
-                    <button type="button" onClick={handleRestore} className="office-btn">
-                      <RotateCcw className="h-4 w-4" />
-                      <span>{isAr ? 'استعادة' : 'Restore'}</span>
-                    </button>
                   </div>
 
-                  {selectedAsset && (
-                    <div className="hidden truncate text-sm font-semibold text-[#475569] xl:block dark:text-[#94A3B8]">
-                      {isAr ? 'المحدد:' : 'Selected:'}{' '}
-                      <span dir="ltr" className="font-latin text-[#0F172A] dark:text-white">
-                        {selectedAsset.serial_number}
-                      </span>
-                    </div>
-                  )}
+                  <div className="hidden items-center gap-2 text-xs font-semibold text-[#64748B] xl:flex dark:text-[#94A3B8]">
+                    <span>
+                      {isAr
+                        ? 'انقر مرتين أو اختر صفاً لمعاينة التفاصيل'
+                        : 'Double-click or select a row to inspect'}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Search & Filters Bar */}
-                <div className="no-print flex shrink-0 flex-wrap items-center gap-2.5 border-b border-[#E6ECF3] bg-[#FFFFFF] px-3.5 py-3 dark:border-[#2C333E] dark:bg-[#181C22]">
+                <div className="no-print flex shrink-0 flex-wrap items-center gap-2.5 border-b border-[var(--office-gridline)] bg-[var(--office-surface)] px-3.5 py-3">
                   <div className="relative min-w-[260px] flex-1 max-w-2xl">
                     <Search className="pointer-events-none absolute top-1/2 start-3.5 h-5 w-5 -translate-y-1/2 text-[#64748B] dark:text-[#94A3B8]" />
                     <input
@@ -1574,11 +1873,8 @@ export default function App() {
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder={
-                        isAr
-                          ? 'بحث فوري (Ctrl+F) في الرقم التسلسلي، التعيين، المستفيد، C12...'
-                          : 'Quick search (Ctrl+F) serial, designation, beneficiary, C12...'
-                      }
+                      placeholder=""
+                      aria-label={isAr ? 'بحث' : 'Search'}
                       className="office-input w-full ps-11 pe-10"
                     />
                     {searchQuery && (
@@ -1755,8 +2051,11 @@ export default function App() {
                             <tr
                               key={a.id}
                               onClick={() => setSelectedAssetId(a.id)}
-                              onDoubleClick={() => setAssetModal({ open: true, editing: a })}
-                              className={`cursor-pointer ${selected ? 'excel-row-selected' : ''}`}
+                              onDoubleClick={() => {
+                                setSelectedAssetId(a.id);
+                                setDrawerOpen(true);
+                              }}
+                              className={`group cursor-pointer ${selected ? 'excel-row-selected' : ''}`}
                             >
                               <td className="font-mono-tabular w-20 px-3 py-3 text-center text-[#64748B] dark:text-[#94A3B8]">
                                 {a.id}
@@ -1765,7 +2064,23 @@ export default function App() {
                                 dir="ltr"
                                 className="font-latin px-4 py-3 text-start font-bold whitespace-nowrap"
                               >
-                                {a.serial_number}
+                                <div className="inline-flex items-center gap-2">
+                                  <span>{a.serial_number}</span>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleCopyText(
+                                        a.serial_number,
+                                        isAr ? 'الرقم التسلسلي' : 'Serial'
+                                      );
+                                    }}
+                                    className="rounded p-1 text-[#64748B] opacity-0 transition-all hover:bg-[var(--office-chrome)] hover:text-[var(--office-accent)] group-hover:opacity-100"
+                                    title={isAr ? 'نسخ' : 'Copy'}
+                                  >
+                                    <Copy className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
                               </td>
                               <td
                                 className={`px-4 py-3 text-start font-medium ${
@@ -1779,10 +2094,10 @@ export default function App() {
                               </td>
                               <td className="px-4 py-3 text-start">{a.beneficiary || '—'}</td>
                               <td className="px-4 py-3 text-start">{a.supplier || '—'}</td>
-                              <td
-                                className={`px-4 py-3 text-center font-bold whitespace-nowrap ${statusTextClass(a.status)}`}
-                              >
-                                {formatStatus(a.status, activeLang)}
+                              <td className="px-4 py-3 text-center whitespace-nowrap">
+                                <span className={statusChipClass(a.status)}>
+                                  {formatStatus(a.status, activeLang)}
+                                </span>
                               </td>
                               <td
                                 dir="ltr"
@@ -1794,7 +2109,27 @@ export default function App() {
                                 dir="ltr"
                                 className="font-mono-tabular px-4 py-3 text-center font-semibold whitespace-nowrap"
                               >
-                                {a.c12_voucher_no || '—'}
+                                {a.c12_voucher_no ? (
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <span>{a.c12_voucher_no}</span>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleCopyText(
+                                          a.c12_voucher_no,
+                                          isAr ? 'سند C12' : 'C12'
+                                        );
+                                      }}
+                                      className="rounded p-1 text-[#64748B] opacity-0 transition-all hover:bg-[var(--office-chrome)] hover:text-[var(--office-accent)] group-hover:opacity-100"
+                                      title={isAr ? 'نسخ' : 'Copy'}
+                                    >
+                                      <Copy className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
+                                ) : (
+                                  '—'
+                                )}
                               </td>
                             </tr>
                           );
@@ -1804,12 +2139,76 @@ export default function App() {
                   </table>
                 </div>
               </div>
+
+              {/* Floating Contextual Action Bar when a row is selected */}
+              {selectedAsset && !drawerOpen && (
+                <div
+                  className="no-print float-bar-in fixed bottom-14 left-1/2 z-30 flex max-w-[94vw] items-center gap-2 rounded-2xl border border-[var(--office-border)] bg-[var(--office-surface)]/95 px-3.5 py-2 backdrop-blur-md"
+                  style={{ boxShadow: 'var(--office-shadow-lg)' }}
+                >
+                  <span
+                    dir="ltr"
+                    className="font-latin hidden max-w-[140px] truncate px-2 text-sm font-bold text-[#0F172A] sm:inline dark:text-white"
+                  >
+                    {selectedAsset.serial_number}
+                  </span>
+                  <span className="hidden h-6 w-px bg-[var(--office-border)] sm:block" />
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(true)}
+                    className="office-accent-bg inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-bold"
+                  >
+                    <Eye className="h-4 w-4" />
+                    <span>{isAr ? 'معاينة' : 'Inspect'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAssetModal({ open: true, editing: selectedAsset })}
+                    className="office-btn min-h-[2.5rem] rounded-xl px-3.5 text-sm"
+                  >
+                    <Pencil className="h-4 w-4" />
+                    <span>{isAr ? 'تعديل' : 'Edit'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOpenTicketModal(true)}
+                    className="office-btn min-h-[2.5rem] rounded-xl px-3.5 text-sm"
+                  >
+                    <Wrench className="h-4 w-4" />
+                    <span className="hidden md:inline">{isAr ? 'صيانة' : 'Ticket'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleViewHistory(selectedAsset)}
+                    className="office-btn min-h-[2.5rem] rounded-xl px-3.5 text-sm"
+                  >
+                    <History className="h-4 w-4" />
+                    <span className="hidden md:inline">{isAr ? 'السجل' : 'History'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(selectedAsset)}
+                    className="office-btn office-btn-danger min-h-[2.5rem] rounded-xl px-3 text-sm"
+                    title={isAr ? 'حذف' : 'Delete'}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAssetId(null)}
+                    className="office-btn-ghost h-9 w-9 rounded-lg px-0"
+                    title={isAr ? 'إلغاء التحديد' : 'Deselect'}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
           {/* ================= PAGE 2: EXECUTIVE SUMMARY ================= */}
           {route === 'dashboard' && (
-            <div className="office-fade-in min-h-0 flex-1 overflow-y-auto p-5 lg:p-7">
+            <div key="dashboard" className="page-transition min-h-0 flex-1 overflow-y-auto p-5 lg:p-7">
               <div className="mx-auto max-w-7xl space-y-6">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                   <div>
@@ -1857,7 +2256,7 @@ export default function App() {
                         kpis.total > 0
                           ? `${Math.round((kpis.assigned / kpis.total) * 100)}% ${isAr ? 'من الإجمالي' : 'of total'}`
                           : '0%',
-                      color: '#0067C0',
+                      color: 'var(--status-assigned)',
                       onClick: () => goToAssetsWithFilter({ status: 'قيد الاستغلال' }),
                     },
                     {
@@ -1867,14 +2266,14 @@ export default function App() {
                         kpis.total > 0
                           ? `${Math.round((kpis.inStock / kpis.total) * 100)}% ${isAr ? 'جاهز للتخصيص' : 'ready to deploy'}`
                           : '0%',
-                      color: '#0F6E3A',
+                      color: 'var(--status-stock)',
                       onClick: () => goToAssetsWithFilter({ status: 'في المخزن' }),
                     },
                     {
                       label: isAr ? 'قيد الصيانة' : 'In Maintenance',
                       value: kpis.maint,
                       sub: `${openMaintCount} ${isAr ? 'تذكرة مفتوحة' : 'open tickets'}`,
-                      color: '#C2410C',
+                      color: 'var(--status-maint)',
                       onClick: () => goToAssetsWithFilter({ status: 'قيد الصيانة' }),
                     },
                   ].map((stat) => (
@@ -1946,97 +2345,219 @@ export default function App() {
                     </div>
                   </section>
 
-                  {/* Status Breakdown & Database Overview */}
-                  <section className="luxury-card flex flex-col p-6 lg:col-span-5">
+                  {/* Interactive Donut Status Breakdown */}
+                  <section className="luxury-card flex flex-col justify-between p-6 lg:col-span-5">
                     <h2 className="mb-5 text-lg font-bold">
-                      {isAr ? 'حالة المنظومة والقاعدة' : 'System & Database Overview'}
+                      {isAr ? 'توزيع حالات العتاد' : 'Fleet Status Breakdown'}
                     </h2>
-
-                    {/* Proportional Stacked Bar */}
-                    {kpis.total > 0 && (
-                      <div className="mb-6">
-                        <div className="flex h-4 w-full overflow-hidden rounded-full bg-[#E8EDF3] dark:bg-[#262C36]">
-                          <div
-                            style={{
-                              width: `${(kpis.assigned / kpis.total) * 100}%`,
-                              backgroundColor: '#0067C0',
-                            }}
-                          />
-                          <div
-                            style={{
-                              width: `${(kpis.inStock / kpis.total) * 100}%`,
-                              backgroundColor: '#0F6E3A',
-                            }}
-                          />
-                          <div
-                            style={{
-                              width: `${(kpis.maint / kpis.total) * 100}%`,
-                              backgroundColor: '#C2410C',
-                            }}
-                          />
-                          <div
-                            style={{
-                              width: `${(kpis.retired / kpis.total) * 100}%`,
-                              backgroundColor: '#64748B',
-                            }}
-                          />
+                    <DonutStatusChart
+                      lang={activeLang}
+                      assigned={kpis.assigned}
+                      inStock={kpis.inStock}
+                      maint={kpis.maint}
+                      retired={kpis.retired}
+                      onSelectStatus={(st) => goToAssetsWithFilter({ status: st })}
+                    />
+                    <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[var(--office-gridline)] pt-4 text-sm">
+                      <div className="rounded-xl bg-[var(--office-chrome)] p-3">
+                        <div className="text-xs font-bold text-[#64748B] dark:text-[#94A3B8]">
+                          {isAr ? 'المستفيدون / المزودون' : 'People / Vendors'}
                         </div>
-                        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-[#475569] dark:text-[#94A3B8]">
-                          <span className="font-semibold text-[#0067C0] dark:text-[#60A5FA]">
-                            {isAr ? 'مستغل' : 'Assigned'}: {kpis.assigned}
-                          </span>
-                          <span className="font-semibold text-[#0F6E3A] dark:text-[#4ADE80]">
-                            {isAr ? 'مخزن' : 'Stock'}: {kpis.inStock}
-                          </span>
-                          <span className="font-semibold text-[#C2410C] dark:text-[#FB923C]">
-                            {isAr ? 'صيانة' : 'Maint'}: {kpis.maint}
-                          </span>
-                          <span className="font-semibold text-[#64748B] dark:text-[#94A3B8]">
-                            {isAr ? 'خارج الخدمة' : 'Retired'}: {kpis.retired}
-                          </span>
+                        <div className="font-mono-tabular mt-1 text-lg font-bold text-[#0F172A] dark:text-white">
+                          {beneficiaries.length} / {suppliersList.length}
                         </div>
                       </div>
-                    )}
-
-                    <div className="divide-y divide-[#E6ECF3] text-base dark:divide-[#2C333E]">
-                      {[
-                        {
-                          label: isAr ? 'عدد المستفيدين' : 'Beneficiaries',
-                          value: beneficiaries.length,
-                        },
-                        {
-                          label: isAr ? 'تذاكر الصيانة المفتوحة' : 'Open Maintenance',
-                          value: openMaintCount,
-                        },
-                        {
-                          label: isAr ? 'تذاكر الصيانة المنجزة' : 'Resolved Tickets',
-                          value: resolvedMaintCount,
-                        },
-                        {
-                          label: isAr ? 'إجمالي تكاليف الصيانة' : 'Total Maintenance Cost',
-                          value: totalMaintCost.toFixed(2),
-                        },
-                        {
-                          label: isAr ? 'وضع قاعدة البيانات' : 'Database Engine',
-                          value: desktopMode
-                            ? isAr
-                              ? 'SQLite محلي'
-                              : 'Local SQLite'
-                            : isAr
-                              ? 'معاينة ويب'
-                              : 'Web Preview',
-                        },
-                      ].map((row) => (
-                        <div key={row.label} className="flex items-center justify-between py-3.5">
-                          <span className="font-semibold text-[#334155] dark:text-[#CBD5E1]">
-                            {row.label}
-                          </span>
-                          <span className="font-mono-tabular font-bold text-[#0F172A] dark:text-white">
-                            {row.value}
-                          </span>
+                      <div className="rounded-xl bg-[var(--office-chrome)] p-3">
+                        <div className="text-xs font-bold text-[#64748B] dark:text-[#94A3B8]">
+                          {isAr ? 'تكاليف الصيانة' : 'Maintenance Spend'}
                         </div>
-                      ))}
+                        <div className="font-mono-tabular mt-1 text-lg font-bold text-[#0F172A] dark:text-white">
+                          {totalMaintCost.toFixed(0)} {isAr ? 'د.ج' : 'DZD'}
+                        </div>
+                      </div>
                     </div>
+                  </section>
+                </div>
+
+                {/* Top Suppliers & Top Beneficiaries Row */}
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                  <section className="luxury-card p-6">
+                    <div className="mb-4 flex items-center justify-between">
+                      <h2 className="text-lg font-bold">
+                        {isAr ? 'أكثر المزودين توريداً' : 'Top Suppliers'}
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => setRoute('suppliers')}
+                        className="office-accent-text text-sm font-bold hover:underline"
+                      >
+                        {isAr ? 'عرض الكل' : 'View all'}
+                      </button>
+                    </div>
+                    {topSuppliers.length === 0 ? (
+                      <p className="py-8 text-center text-sm text-[#64748B]">
+                        {isAr ? 'لا توجد بيانات مزودين بعد.' : 'No supplier data yet.'}
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-[var(--office-gridline)]">
+                        {topSuppliers.map(([name, count]) => (
+                          <button
+                            key={name}
+                            type="button"
+                            onClick={() => goToAssetsWithFilter({ supplier: name })}
+                            className="flex w-full items-center justify-between gap-3 py-3 text-start transition-colors hover:bg-[var(--office-chrome)]"
+                          >
+                            <span className="truncate font-bold text-[#0F172A] dark:text-white">
+                              {name}
+                            </span>
+                            <span className="font-mono-tabular shrink-0 rounded-lg bg-[var(--office-accent-soft)] px-2.5 py-0.5 text-sm font-bold text-[var(--office-accent-text)]">
+                              {count}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  <section className="luxury-card p-6">
+                    <div className="mb-4 flex items-center justify-between">
+                      <h2 className="text-lg font-bold">
+                        {isAr ? 'أكثر المستفيدين حيازةً للأجهزة' : 'Top Beneficiaries'}
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => setRoute('beneficiaries')}
+                        className="office-accent-text text-sm font-bold hover:underline"
+                      >
+                        {isAr ? 'عرض الكل' : 'View all'}
+                      </button>
+                    </div>
+                    {topBeneficiaries.length === 0 ? (
+                      <p className="py-8 text-center text-sm text-[#64748B]">
+                        {isAr ? 'لا توجد بيانات مستفيدين بعد.' : 'No beneficiary data yet.'}
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-[var(--office-gridline)]">
+                        {topBeneficiaries.map(([name, count]) => (
+                          <button
+                            key={name}
+                            type="button"
+                            onClick={() => goToAssetsWithFilter({ beneficiary: name })}
+                            className="flex w-full items-center justify-between gap-3 py-3 text-start transition-colors hover:bg-[var(--office-chrome)]"
+                          >
+                            <span className="truncate font-bold text-[#0F172A] dark:text-white">
+                              {name}
+                            </span>
+                            <span className="font-mono-tabular shrink-0 rounded-lg bg-[var(--office-accent-soft)] px-2.5 py-0.5 text-sm font-bold text-[var(--office-accent-text)]">
+                              {count}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </div>
+
+                {/* Recent Assets & Latest Maintenance Row */}
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                  <section className="luxury-card overflow-hidden">
+                    <div className="flex items-center justify-between border-b border-[var(--office-gridline)] bg-[var(--office-chrome)] px-6 py-4">
+                      <h2 className="text-lg font-bold">
+                        {isAr ? 'أحدث الأجهزة المسجلة' : 'Recent Assets'}
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => setRoute('assets')}
+                        className="office-accent-text text-sm font-bold hover:underline"
+                      >
+                        {isAr ? 'فتح الجدول' : 'Open table'}
+                      </button>
+                    </div>
+                    {recentAssets.length === 0 ? (
+                      <p className="py-10 text-center text-sm text-[#64748B]">
+                        {isAr ? 'لا توجد أجهزة مسجلة.' : 'No assets yet.'}
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-[var(--office-gridline)]">
+                        {recentAssets.map((a) => (
+                          <button
+                            key={a.id}
+                            type="button"
+                            onClick={() => {
+                              setRoute('assets');
+                              setSelectedAssetId(a.id);
+                              setDrawerOpen(true);
+                            }}
+                            className="flex w-full items-center justify-between gap-3 px-6 py-3.5 text-start transition-colors hover:bg-[var(--office-chrome)]"
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate font-bold text-[#0F172A] dark:text-white">
+                                {a.designation}
+                              </div>
+                              <div className="font-latin truncate text-xs text-[#64748B] dark:text-[#94A3B8]">
+                                {a.serial_number} {a.beneficiary ? `· ${a.beneficiary}` : ''}
+                              </div>
+                            </div>
+                            <span className={statusChipClass(a.status)}>
+                              {formatStatus(a.status, activeLang)}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  <section className="luxury-card overflow-hidden">
+                    <div className="flex items-center justify-between border-b border-[var(--office-gridline)] bg-[var(--office-chrome)] px-6 py-4">
+                      <h2 className="text-lg font-bold">
+                        {isAr ? 'آخر تذاكر الصيانة' : 'Latest Maintenance Tickets'}
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => setRoute('maintenance')}
+                        className="office-accent-text text-sm font-bold hover:underline"
+                      >
+                        {isAr ? 'عرض الكل' : 'View all'}
+                      </button>
+                    </div>
+                    {recentMaint.length === 0 ? (
+                      <p className="py-10 text-center text-sm text-[#64748B]">
+                        {isAr ? 'لا توجد تذاكر صيانة مسجلة.' : 'No maintenance tickets yet.'}
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-[var(--office-gridline)]">
+                        {recentMaint.map((m) => (
+                          <div
+                            key={m.id}
+                            className="flex items-center justify-between gap-3 px-6 py-3.5"
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate font-bold text-[#0F172A] dark:text-white">
+                                {m.serial_number || `#${m.asset_id}`}
+                              </div>
+                              <div className="truncate text-xs text-[#64748B] dark:text-[#94A3B8]">
+                                {m.description || m.issue_date}
+                              </div>
+                            </div>
+                            <span
+                              className={`shrink-0 text-xs font-bold ${
+                                m.status === 'مفتوح'
+                                  ? 'text-[var(--status-maint)]'
+                                  : 'text-[var(--status-stock)]'
+                              }`}
+                            >
+                              {m.status === 'مفتوح'
+                                ? isAr
+                                  ? 'مفتوح'
+                                  : 'Open'
+                                : isAr
+                                  ? 'منجز'
+                                  : 'Resolved'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </section>
                 </div>
               </div>
@@ -2045,7 +2566,7 @@ export default function App() {
 
           {/* ================= PAGE 3: BENEFICIARIES ================= */}
           {route === 'beneficiaries' && (
-            <div className="office-fade-in flex min-h-0 flex-1 flex-col gap-3.5 overflow-hidden p-4 lg:p-5">
+            <div key="beneficiaries" className="page-transition flex min-h-0 flex-1 flex-col gap-3.5 overflow-hidden p-4 lg:p-5">
               <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
                 <p className="text-sm font-semibold text-[#475569] dark:text-[#94A3B8]">
                   {isAr ? 'إجمالي المستفيدين:' : 'Total beneficiaries:'}{' '}
@@ -2173,9 +2694,139 @@ export default function App() {
             </div>
           )}
 
+          {/* ================= PAGE 3B: SUPPLIERS ================= */}
+          {route === 'suppliers' && (
+            <div key="suppliers" className="page-transition flex min-h-0 flex-1 flex-col gap-3.5 overflow-hidden p-4 lg:p-5">
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+                <p className="text-sm font-semibold text-[#475569] dark:text-[#94A3B8]">
+                  {isAr ? 'إجمالي المزودين:' : 'Total suppliers:'}{' '}
+                  <strong className="font-mono-tabular text-[#0F172A] dark:text-white">
+                    {suppliersList.length}
+                  </strong>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSupplierModal({ open: true, editing: null })}
+                  className="office-accent-bg inline-flex min-h-[2.8rem] items-center gap-2 rounded-xl px-5 text-base font-bold"
+                >
+                  <Plus className="h-5 w-5" />
+                  <span>{isAr ? 'إضافة مزود جديد' : 'Add Supplier'}</span>
+                </button>
+              </div>
+
+              <div className="luxury-card flex min-h-0 flex-1 flex-col overflow-hidden">
+                <div className="flex shrink-0 items-center gap-3 border-b border-[var(--office-border)] bg-[var(--office-chrome)] px-4 py-3">
+                  <div className="relative w-full max-w-md">
+                    <Search className="pointer-events-none absolute top-1/2 start-3.5 h-5 w-5 -translate-y-1/2 text-[#64748B]" />
+                    <input
+                      type="text"
+                      value={supSearch}
+                      onChange={(e) => setSupSearch(e.target.value)}
+                      placeholder={
+                        isAr
+                          ? 'بحث بالاسم أو العنوان أو رقم الهاتف...'
+                          : 'Search by name, contact, or phone...'
+                      }
+                      className="office-input w-full ps-11"
+                    />
+                  </div>
+                </div>
+
+                <div className="min-h-0 flex-1 overflow-auto">
+                  <table className="excel-grid">
+                    <thead>
+                      <tr>
+                        <th className="w-20 px-4 py-3.5 text-center">{isAr ? 'الرقم' : 'ID'}</th>
+                        <th className="px-4 py-3.5 text-start">{isAr ? 'اسم الشركة / المزود' : 'Supplier Name'}</th>
+                        <th className="px-4 py-3.5 text-start">{isAr ? 'العنوان / جهة الاتصال' : 'Address / Contact'}</th>
+                        <th className="px-4 py-3.5 text-center">{isAr ? 'الهاتف' : 'Phone'}</th>
+                        <th className="px-4 py-3.5 text-center">{isAr ? 'الأجهزة الموردة' : 'Assets'}</th>
+                        <th className="px-4 py-3.5 text-start">{isAr ? 'ملاحظات' : 'Notes'}</th>
+                        <th className="w-52 px-4 py-3.5 text-center">{isAr ? 'إجراءات' : 'Actions'}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredSuppliers.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} className="py-16 text-center text-base text-[#64748B]">
+                            {isAr ? 'لا يوجد مزودون مسجلون.' : 'No suppliers recorded.'}
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredSuppliers.map((s) => {
+                          const count =
+                            typeof s.asset_count === 'number'
+                              ? s.asset_count
+                              : assets.filter((a) => a.supplier === s.name).length;
+                          const parts = s.name.trim().split(/\s+/);
+                          return (
+                            <tr key={s.id}>
+                              <td className="font-mono-tabular px-4 py-3 text-center text-[#64748B]">
+                                {s.id}
+                              </td>
+                              <td className="px-4 py-3">
+                                <div className="flex items-center gap-3">
+                                  <AvatarBadge
+                                    avatarUrl="preset:emerald"
+                                    firstName={parts[0] || s.name}
+                                    lastName={parts[1] || ''}
+                                    size="sm"
+                                  />
+                                  <span className="font-bold">{s.name}</span>
+                                </div>
+                              </td>
+                              <td className="px-4 py-3">{s.contact_info || '—'}</td>
+                              <td dir="ltr" className="font-mono-tabular px-4 py-3 text-center">
+                                {s.phone || '—'}
+                              </td>
+                              <td className="px-4 py-3 text-center">
+                                {count > 0 ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => goToAssetsWithFilter({ supplier: s.name })}
+                                    className="office-accent-text font-mono-tabular font-bold hover:underline"
+                                  >
+                                    {count}
+                                  </button>
+                                ) : (
+                                  <span className="font-mono-tabular text-[#64748B]">0</span>
+                                )}
+                              </td>
+                              <td className="px-4 py-3">{s.notes || '—'}</td>
+                              <td className="px-4 py-2.5 text-center">
+                                <div className="inline-flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setSupplierModal({ open: true, editing: s })}
+                                    className="office-btn min-h-[2.3rem] px-3.5 text-sm"
+                                  >
+                                    <Pencil className="h-4 w-4" />
+                                    <span>{isAr ? 'تعديل' : 'Edit'}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeleteSupTarget(s)}
+                                    className="office-btn office-btn-danger min-h-[2.3rem] px-3 text-sm"
+                                    title={isAr ? 'حذف' : 'Delete'}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* ================= PAGE 4: MAINTENANCE DESK ================= */}
           {route === 'maintenance' && (
-            <div className="office-fade-in flex min-h-0 flex-1 flex-col gap-3.5 overflow-hidden p-4 lg:p-5">
+            <div key="maintenance" className="page-transition flex min-h-0 flex-1 flex-col gap-3.5 overflow-hidden p-4 lg:p-5">
               <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-[#475569] dark:text-[#94A3B8]">
                   <span>
@@ -2324,7 +2975,7 @@ export default function App() {
 
           {/* ================= PAGE 5: EXECUTIVE SETTINGS ================= */}
           {route === 'settings' && (
-            <div className="office-fade-in min-h-0 flex-1 overflow-y-auto p-5 lg:p-7">
+            <div key="settings" className="page-transition min-h-0 flex-1 overflow-y-auto p-5 lg:p-7">
               <div className="mx-auto grid max-w-5xl grid-cols-1 gap-5 lg:grid-cols-2">
                 {/* Profile Card */}
                 <section className="luxury-card flex flex-wrap items-center justify-between gap-4 p-6 lg:col-span-2">
@@ -2555,7 +3206,7 @@ export default function App() {
         </main>
 
         {/* Clean Office Status Bar */}
-        <footer className="no-print flex h-10 shrink-0 items-center justify-between gap-4 border-t border-[#DCE3EC] bg-[#FFFFFF] px-5 text-xs font-medium text-[#64748B] dark:border-[#2C333E] dark:bg-[#181C22] dark:text-[#94A3B8]">
+        <footer className="no-print executive-footer flex h-10 shrink-0 items-center justify-between gap-4 px-5 text-xs font-medium">
           <div className="flex min-w-0 items-center gap-3 whitespace-nowrap">
             <span className="inline-flex items-center gap-2 font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               <span className="h-2 w-2 rounded-full bg-[#16A34A]" />
@@ -2597,8 +3248,10 @@ export default function App() {
           lang={activeLang}
           editing={assetModal.editing}
           beneficiaryOptions={filterOptions.beneficiaries}
+          supplierOptions={filterOptions.suppliers}
           deviceTypeOptions={filterOptions.deviceTypes}
           onQuickAddBeneficiary={handleQuickAddBeneficiary}
+          onQuickAddSupplier={handleQuickAddSupplier}
           onSave={handleSaveAsset}
           onClose={() => setAssetModal({ open: false, editing: null })}
         />
@@ -2610,6 +3263,15 @@ export default function App() {
           editing={beneficiaryModal.editing}
           onSave={handleSaveBeneficiary}
           onClose={() => setBeneficiaryModal({ open: false, editing: null })}
+        />
+      )}
+
+      {supplierModal.open && (
+        <SupplierModal
+          lang={activeLang}
+          editing={supplierModal.editing}
+          onSave={handleSaveSupplier}
+          onClose={() => setSupplierModal({ open: false, editing: null })}
         />
       )}
 
@@ -2642,6 +3304,22 @@ export default function App() {
           danger
           onConfirm={handleConfirmDeleteBeneficiary}
           onCancel={() => setDeleteBenTarget(null)}
+        />
+      )}
+
+      {deleteSupTarget && (
+        <ConfirmDialog
+          title={isAr ? 'حذف المزود' : 'Delete Supplier'}
+          message={
+            isAr
+              ? `هل تريد حذف المزود (${deleteSupTarget.name}) من الدليل؟`
+              : `Delete supplier (${deleteSupTarget.name})?`
+          }
+          confirmLabel={isAr ? 'حذف' : 'Delete'}
+          cancelLabel={isAr ? 'إلغاء' : 'Cancel'}
+          danger
+          onConfirm={handleConfirmDeleteSupplier}
+          onCancel={() => setDeleteSupTarget(null)}
         />
       )}
 
@@ -2766,6 +3444,64 @@ export default function App() {
           </div>
         </ModalShell>
       )}
+
+      {/* Smooth Slide-Over Asset Details Drawer */}
+      <AssetDetailsDrawer
+        open={drawerOpen && selectedAsset !== null}
+        lang={activeLang}
+        asset={selectedAsset}
+        beneficiaryHistory={activeEntry.workspace.beneficiaryHistory}
+        maintenanceLogs={maintenanceLogs}
+        onClose={() => setDrawerOpen(false)}
+        onCopy={handleCopyText}
+        onEdit={(a) => setAssetModal({ open: true, editing: a })}
+        onDelete={(a) => setDeleteTarget(a)}
+        onOpenHistoryModal={(a) => handleViewHistory(a)}
+        onOpenTicket={() => setOpenTicketModal(true)}
+        onFilterByBeneficiary={(name) => {
+          setDrawerOpen(false);
+          goToAssetsWithFilter({ beneficiary: name });
+        }}
+        onFilterBySupplier={(name) => {
+          setDrawerOpen(false);
+          goToAssetsWithFilter({ supplier: name });
+        }}
+      />
+
+      {/* Global Command Palette (Ctrl+K) */}
+      <CommandPalette
+        open={commandOpen}
+        lang={activeLang}
+        theme={activeTheme}
+        assets={assets}
+        beneficiaries={beneficiaries}
+        suppliers={suppliersList}
+        onClose={() => setCommandOpen(false)}
+        onNavigate={(r) => setRoute(r)}
+        onInspectAsset={(a) => {
+          setRoute('assets');
+          setSelectedAssetId(a.id);
+          setDrawerOpen(true);
+        }}
+        onFilterBeneficiary={(name) => goToAssetsWithFilter({ beneficiary: name })}
+        onFilterSupplier={(name) => goToAssetsWithFilter({ supplier: name })}
+        onAddAsset={() => {
+          setRoute('assets');
+          setAssetModal({ open: true, editing: null });
+        }}
+        onAddBeneficiary={() => {
+          setRoute('beneficiaries');
+          setBeneficiaryModal({ open: true, editing: null });
+        }}
+        onAddSupplier={() => {
+          setRoute('suppliers');
+          setSupplierModal({ open: true, editing: null });
+        }}
+        onExportExcel={handleExportExcel}
+        onExportPdf={handleExportPdf}
+        onToggleTheme={handleToggleTheme}
+        onToggleLanguage={handleToggleLanguage}
+      />
     </div>
   );
 }

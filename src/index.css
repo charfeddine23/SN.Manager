@@ -3,67 +3,132 @@
 
 /* SNSI Manager — Luxury Enterprise Fluent Design System */
 :root {
-  --office-accent: #0067c0;
-  --office-accent-hover: #0055a1;
-  --office-accent-soft: #ebf4ff;
-  --office-accent-text: #004e92;
-  --office-accent-ring: rgba(0, 103, 192, 0.22);
+  --office-accent: #0b63b8;
+  --office-accent-hover: #084f94;
+  --office-accent-soft: #ebf3fc;
+  --office-accent-text: #084f94;
+  --office-accent-ring: rgba(11, 99, 184, 0.22);
 
-  --office-bg: #f1f4f9;
+  --office-bg: #f0f4f8;
   --office-surface: #ffffff;
-  --office-chrome: #f8fafc;
-  --office-sidebar: #ffffff;
-  --office-border: #dce3ec;
-  --office-gridline: #e6ecf3;
+  --office-chrome: #f7f9fc;
+  --office-border: #d5dee8;
+  --office-gridline: #e5ecf3;
   --office-text: #0f172a;
   --office-secondary: #334155;
   --office-muted: #64748b;
-  --office-row-alt: #f8fafc;
-  --office-row-hover: #eef5fc;
-  --office-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.04);
-  --office-shadow-lg: 0 18px 44px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.08);
+  --office-row-alt: #f8fafd;
+  --office-row-hover: #ecf3fb;
+  --office-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.05);
+  --office-shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.18), 0 6px 16px rgba(15, 23, 42, 0.08);
+
+  /* Executive deep navy sidebar (Blue preset) */
+  --office-sidebar: #0f1f33;
+  --office-sidebar-elevated: rgba(255, 255, 255, 0.06);
+  --office-sidebar-hover: rgba(255, 255, 255, 0.08);
+  --office-sidebar-border: rgba(255, 255, 255, 0.09);
+  --office-sidebar-text: #d6e0ec;
+  --office-sidebar-muted: #8fa4be;
+  --office-sidebar-active-bg: rgba(45, 140, 240, 0.22);
+  --office-sidebar-active-text: #ffffff;
+  --office-sidebar-active-bar: #4da3ff;
+  --office-sidebar-badge-bg: rgba(255, 255, 255, 0.1);
+  --office-sidebar-badge-text: #e2e8f0;
+
+  /* Harmonized semantic status tokens */
+  --status-assigned: #0b63b8;
+  --status-stock: #0e6b3a;
+  --status-maint: #c2410c;
+  --status-retired: #64748b;
 }
 
 html[data-preset="excel_green"],
 html[data-preset="emerald"] {
-  --office-accent: #0f6e3a;
-  --office-accent-hover: #0b5a2f;
-  --office-accent-soft: #eaf6ee;
-  --office-accent-text: #0b5a2f;
-  --office-accent-ring: rgba(15, 110, 58, 0.22);
-  --office-row-hover: #eff8f2;
+  --office-accent: #0e6b3a;
+  --office-accent-hover: #0a542d;
+  --office-accent-soft: #e8f5ee;
+  --office-accent-text: #0a542d;
+  --office-accent-ring: rgba(14, 107, 58, 0.22);
+
+  --office-bg: #eff5f2;
+  --office-chrome: #f6faf8;
+  --office-border: #d1dfd8;
+  --office-gridline: #e2ece7;
+  --office-row-alt: #f7fbf9;
+  --office-row-hover: #eaf5ef;
+
+  /* Executive deep forest sidebar (Green preset) */
+  --office-sidebar: #0d241b;
+  --office-sidebar-active-bg: rgba(34, 197, 94, 0.2);
+  --office-sidebar-active-bar: #34d399;
+  --office-sidebar-muted: #8eb3a2;
+  --office-sidebar-text: #d3e5dc;
+
+  --status-assigned: #0e6b3a;
+  --status-stock: #047857;
 }
 
 html.dark {
-  --office-accent: #2580d6;
-  --office-accent-hover: #1d6fbc;
-  --office-accent-soft: rgba(37, 128, 214, 0.18);
-  --office-accent-text: #7cc0ff;
+  --office-accent: #2584e8;
+  --office-accent-hover: #1d6fc7;
+  --office-accent-soft: rgba(37, 132, 232, 0.18);
+  --office-accent-text: #7ec0ff;
   --office-accent-ring: rgba(77, 163, 255, 0.28);
 
-  --office-bg: #0f1216;
-  --office-surface: #181c22;
-  --office-chrome: #1e232b;
-  --office-sidebar: #14181e;
-  --office-border: #2c333e;
-  --office-gridline: #242a33;
+  --office-bg: #0c1017;
+  --office-surface: #151b24;
+  --office-chrome: #1b2330;
+  --office-border: #263040;
+  --office-gridline: #1f2835;
   --office-text: #f1f5f9;
   --office-secondary: #cbd5e1;
   --office-muted: #94a3b8;
-  --office-row-alt: #1b2027;
-  --office-row-hover: #212c3b;
-  --office-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 16px rgba(0, 0, 0, 0.25);
-  --office-shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.55), 0 6px 16px rgba(0, 0, 0, 0.4);
+  --office-row-alt: #18202b;
+  --office-row-hover: #1e2a3a;
+  --office-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(0, 0, 0, 0.28);
+  --office-shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.6), 0 8px 18px rgba(0, 0, 0, 0.45);
+
+  --office-sidebar: #090f18;
+  --office-sidebar-elevated: rgba(255, 255, 255, 0.05);
+  --office-sidebar-hover: rgba(255, 255, 255, 0.07);
+  --office-sidebar-border: rgba(255, 255, 255, 0.08);
+  --office-sidebar-text: #cbd5e1;
+  --office-sidebar-muted: #7c90ab;
+  --office-sidebar-active-bg: rgba(37, 132, 232, 0.22);
+  --office-sidebar-active-text: #ffffff;
+  --office-sidebar-active-bar: #4da3ff;
+  --office-sidebar-badge-bg: rgba(255, 255, 255, 0.09);
+  --office-sidebar-badge-text: #e2e8f0;
+
+  --status-assigned: #60a5fa;
+  --status-stock: #4ade80;
+  --status-maint: #fb923c;
+  --status-retired: #94a3b8;
 }
 
 html.dark[data-preset="excel_green"],
 html.dark[data-preset="emerald"] {
-  --office-accent: #15803d;
-  --office-accent-hover: #126d34;
-  --office-accent-soft: rgba(22, 163, 74, 0.2);
+  --office-accent: #168a4a;
+  --office-accent-hover: #12713c;
+  --office-accent-soft: rgba(22, 138, 74, 0.2);
   --office-accent-text: #6ee7a0;
   --office-accent-ring: rgba(74, 222, 128, 0.28);
-  --office-row-hover: #182b20;
+
+  --office-bg: #0b110e;
+  --office-surface: #131c18;
+  --office-chrome: #19241f;
+  --office-border: #23332b;
+  --office-gridline: #1c2923;
+  --office-row-alt: #16211c;
+  --office-row-hover: #1c2d25;
+
+  --office-sidebar: #08100c;
+  --office-sidebar-active-bg: rgba(22, 163, 74, 0.22);
+  --office-sidebar-active-bar: #34d399;
+  --office-sidebar-muted: #7ea392;
+
+  --status-assigned: #6ee7a0;
+  --status-stock: #4ade80;
 }
 
 @layer base {
@@ -76,13 +141,11 @@ html.dark[data-preset="emerald"] {
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Arabic uses Calibri, English/Latin uses Times New Roman — 100% offline-safe */
-  html[lang="ar"] body {
-    font-family: "Calibri", "Segoe UI", "Tahoma", "Arial", sans-serif;
-  }
-
-  html[lang="en"] body {
-    font-family: "Times New Roman", "Segoe UI", "Calibri", serif;
+  /* Default font: Arial — crisp, universal, 100% offline-safe */
+  html[lang="ar"] body,
+  html[lang="en"] body,
+  body {
+    font-family: "Arial", "Segoe UI", "Tahoma", sans-serif;
   }
 
   body {
@@ -110,11 +173,11 @@ html.dark[data-preset="emerald"] {
   }
 
   .font-latin {
-    font-family: "Times New Roman", "Segoe UI", serif;
+    font-family: "Arial", "Segoe UI", sans-serif;
   }
 
   .font-mono-tabular {
-    font-family: "Times New Roman", "Consolas", "Segoe UI", serif;
+    font-family: "Arial", "Segoe UI", sans-serif;
     font-variant-numeric: tabular-nums;
   }
 }
@@ -153,41 +216,174 @@ html.dark ::-webkit-scrollbar-thumb {
   background-color: #8896a9;
 }
 
-/* Subtle compositor-only micro-transitions */
+/* Silky compositor-only micro-transitions (60-120fps) */
 @keyframes office-fade-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translate3d(0, 10px, 0) scale(0.996);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 @keyframes modal-pop {
   from {
     opacity: 0;
-    transform: scale(0.98) translateY(6px);
+    transform: translate3d(0, 8px, 0) scale(0.975);
   }
   to {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
-.office-fade-in {
-  animation: office-fade-in 170ms cubic-bezier(0.16, 1, 0.3, 1) both;
+@keyframes backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes float-bar-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, 16px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+}
+
+@keyframes menu-drop-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.office-fade-in,
+.page-transition {
+  animation: office-fade-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity, transform;
 }
 
 .modal-pop {
-  animation: modal-pop 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: modal-pop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity, transform;
+}
+
+.backdrop-fade {
+  animation: backdrop-fade 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.float-bar-in {
+  animation: float-bar-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.menu-drop-in {
+  animation: menu-drop-in 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top center;
+}
+
+/* Smooth slide-over drawer (RTL/LTR aware) */
+.drawer-panel {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease;
+  will-change: transform, opacity;
+}
+
+.drawer-backdrop {
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Smooth sidebar expand/collapse on both mobile and desktop */
+.sidebar-smooth {
+  transition:
+    width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease;
+  will-change: width, transform;
+}
+
+.sidebar-label-smooth {
+  transition:
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    max-width 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+}
+
+/* Subtle executive status tint chips */
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 0.5rem;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.status-chip-assigned {
+  color: var(--status-assigned);
+  background-color: rgba(11, 99, 184, 0.1);
+}
+html[data-preset="excel_green"] .status-chip-assigned {
+  background-color: rgba(14, 107, 58, 0.1);
+}
+html.dark .status-chip-assigned {
+  background-color: rgba(96, 165, 250, 0.14);
+}
+html.dark[data-preset="excel_green"] .status-chip-assigned {
+  background-color: rgba(110, 231, 160, 0.14);
+}
+
+.status-chip-stock {
+  color: var(--status-stock);
+  background-color: rgba(14, 107, 58, 0.1);
+}
+html.dark .status-chip-stock {
+  background-color: rgba(74, 222, 128, 0.14);
+}
+
+.status-chip-maint {
+  color: var(--status-maint);
+  background-color: rgba(194, 65, 12, 0.1);
+}
+html.dark .status-chip-maint {
+  background-color: rgba(251, 146, 60, 0.15);
+}
+
+.status-chip-retired {
+  color: var(--status-retired);
+  background-color: rgba(100, 116, 139, 0.12);
+}
+html.dark .status-chip-retired {
+  background-color: rgba(148, 163, 184, 0.14);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .office-fade-in,
-  .modal-pop {
+  .page-transition,
+  .modal-pop,
+  .backdrop-fade,
+  .float-bar-in,
+  .menu-drop-in,
+  .drawer-panel,
+  .drawer-backdrop,
+  .sidebar-smooth,
+  .sidebar-label-smooth {
     animation: none !important;
+    transition: none !important;
   }
 }
 
@@ -409,6 +605,84 @@ html.dark .office-input:hover {
 .office-input:focus {
   border-color: var(--office-accent);
   box-shadow: 0 0 0 3px var(--office-accent-ring);
+}
+
+/* Harmonized Executive Sidebar Shell */
+.executive-sidebar {
+  background-color: var(--office-sidebar);
+  border-inline-end: 1px solid var(--office-sidebar-border);
+  color: var(--office-sidebar-text);
+  box-shadow: 4px 0 24px rgba(15, 23, 42, 0.14);
+}
+
+html[dir="rtl"] .executive-sidebar {
+  box-shadow: -4px 0 24px rgba(15, 23, 42, 0.14);
+}
+
+.executive-sidebar-divider {
+  border-color: var(--office-sidebar-border);
+}
+
+.sidebar-nav-item {
+  position: relative;
+  color: var(--office-sidebar-text);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.sidebar-nav-item:hover:not([data-active="true"]) {
+  background-color: var(--office-sidebar-hover);
+  color: #ffffff;
+}
+
+.sidebar-nav-item[data-active="true"] {
+  background-color: var(--office-sidebar-active-bg);
+  color: var(--office-sidebar-active-text);
+  box-shadow: inset 3.5px 0 0 0 var(--office-sidebar-active-bar);
+}
+
+html[dir="rtl"] .sidebar-nav-item[data-active="true"] {
+  box-shadow: inset -3.5px 0 0 0 var(--office-sidebar-active-bar);
+}
+
+.sidebar-count-badge {
+  background-color: var(--office-sidebar-badge-bg);
+  color: var(--office-sidebar-badge-text);
+}
+
+.sidebar-nav-item[data-active="true"] .sidebar-count-badge {
+  background-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.sidebar-profile-card {
+  background-color: var(--office-sidebar-elevated);
+  border: 1px solid var(--office-sidebar-border);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.sidebar-profile-card:hover {
+  background-color: var(--office-sidebar-hover);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+/* Harmonized Executive Top Header */
+.executive-header {
+  background-color: var(--office-surface);
+  border-top: 3px solid var(--office-accent);
+  border-bottom: 1px solid var(--office-border);
+  box-shadow: 0 1px 6px rgba(15, 23, 42, 0.05);
+}
+
+.header-control-group {
+  background-color: var(--office-chrome);
+  border: 1px solid var(--office-border);
+}
+
+/* Harmonized Bottom Status Bar */
+.executive-footer {
+  background-color: var(--office-chrome);
+  border-top: 1px solid var(--office-border);
+  color: var(--office-muted);
 }
 
 @page {

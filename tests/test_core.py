@@ -319,8 +319,7 @@ class SNSICoreTests(unittest.TestCase):
         )
         html_txt = html_out.read_text(encoding="utf-8")
         self.assertIn("size: A4 landscape", html_txt)
-        self.assertIn("Calibri", html_txt)
-        self.assertIn("Times New Roman", html_txt)
+        self.assertIn("Arial", html_txt)
         self.assertIn("صنف الجهاز", html_txt)
         self.assertIn("SN-6001", html_txt)
 

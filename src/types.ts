@@ -20,7 +20,7 @@ export type MaintenanceStatus = 'مفتوح' | 'منجز';
 export type Language = 'ar' | 'en';
 export type ThemeMode = 'light' | 'dark';
 export type ThemePreset = 'fluent_blue' | 'excel_green';
-export type RouteKey = 'assets' | 'dashboard' | 'beneficiaries' | 'maintenance' | 'settings';
+export type RouteKey = 'assets' | 'dashboard' | 'beneficiaries' | 'suppliers' | 'maintenance' | 'settings';
 
 export const MAX_ACCOUNTS = 4;
 export const DEFAULT_DEVICE_TYPE: DeviceType = 'وحدة مركزية';
@@ -92,6 +92,15 @@ export interface Beneficiary {
   asset_count?: number;
 }
 
+export interface Supplier {
+  id: number;
+  name: string;
+  contact_info: string;
+  phone: string;
+  notes: string;
+  asset_count?: number;
+}
+
 export interface Asset {
   id: number;
   serial_number: string;
@@ -152,9 +161,11 @@ export interface SnsiStoreState {
   nextAssetId: number;
   nextMaintenanceId: number;
   nextBeneficiaryId: number;
+  nextSupplierId: number;
   nextBenHistoryId: number;
   assets: Asset[];
   beneficiaries: Beneficiary[];
+  suppliers: Supplier[];
   beneficiaryHistory: BeneficiaryHistoryEntry[];
   maintenanceLogs: MaintenanceLog[];
   previousStatusMap: Record<number, AssetStatus>;
@@ -195,6 +206,7 @@ export interface DesktopWorkspaceSnapshot {
   };
   assets: Asset[];
   beneficiaries: Beneficiary[];
+  suppliers?: Supplier[];
   maintenance_logs: MaintenanceLog[];
   filter_options: DesktopFilterOptions;
 }

@@ -172,6 +172,19 @@ class DatabaseManager:
             )
             self._conn.execute(
                 """
+                CREATE TABLE IF NOT EXISTS suppliers (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    account_id INTEGER NOT NULL DEFAULT 1,
+                    name TEXT NOT NULL,
+                    contact_info TEXT,
+                    phone TEXT,
+                    notes TEXT,
+                    UNIQUE(account_id, name)
+                );
+                """
+            )
+            self._conn.execute(
+                """
                 CREATE TABLE IF NOT EXISTS asset_beneficiary_history (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     account_id INTEGER NOT NULL DEFAULT 1,
@@ -208,6 +221,7 @@ class DatabaseManager:
             self._ensure_column("assets", "account_id", "INTEGER NOT NULL DEFAULT 1")
             self._ensure_column("assets", "device_type", "TEXT NOT NULL DEFAULT 'وحدة مركزية'")
             self._ensure_column("beneficiaries", "account_id", "INTEGER NOT NULL DEFAULT 1")
+            self._ensure_column("suppliers", "account_id", "INTEGER NOT NULL DEFAULT 1")
             self._ensure_column("maintenance_logs", "account_id", "INTEGER NOT NULL DEFAULT 1")
             self._ensure_column("maintenance_logs", "resolved_date", "TEXT")
             self._ensure_column("asset_beneficiary_history", "account_id", "INTEGER NOT NULL DEFAULT 1")
@@ -739,8 +753,13 @@ class DatabaseManager:
         suppliers = [
             str(r[0])
             for r in self._conn.execute(
-                "SELECT DISTINCT supplier FROM assets WHERE account_id = ? AND supplier IS NOT NULL AND TRIM(supplier) != '' ORDER BY supplier ASC;",
-                (aid,),
+                """
+                SELECT name FROM suppliers WHERE account_id = ? AND TRIM(name) != ''
+                UNION
+                SELECT DISTINCT supplier FROM assets WHERE account_id = ? AND supplier IS NOT NULL AND TRIM(supplier) != ''
+                ORDER BY 1 ASC;
+                """,
+                (aid, aid),
             ).fetchall()
         ]
         c12_numbers = [
@@ -785,11 +804,17 @@ class DatabaseManager:
 
         aid = self._active_account_id
         ben_clean = beneficiary.strip()
+        sup_clean = supplier.strip()
         with self._conn:
             if ben_clean:
                 self._conn.execute(
                     "INSERT OR IGNORE INTO beneficiaries (account_id, name, department, phone, notes) VALUES (?, ?, '', '', '');",
                     (aid, ben_clean),
+                )
+            if sup_clean:
+                self._conn.execute(
+                    "INSERT OR IGNORE INTO suppliers (account_id, name, contact_info, phone, notes) VALUES (?, ?, '', '', '');",
+                    (aid, sup_clean),
                 )
             cur = self._conn.execute(
                 """
@@ -868,11 +893,17 @@ class DatabaseManager:
         prev = self.get_asset_by_id(asset_id)
         old_ben = str(prev.get("beneficiary", "")) if prev else ""
         ben_clean = beneficiary.strip()
+        sup_clean = supplier.strip()
         with self._conn:
             if ben_clean:
                 self._conn.execute(
                     "INSERT OR IGNORE INTO beneficiaries (account_id, name, department, phone, notes) VALUES (?, ?, '', '', '');",
                     (aid, ben_clean),
+                )
+            if sup_clean:
+                self._conn.execute(
+                    "INSERT OR IGNORE INTO suppliers (account_id, name, contact_info, phone, notes) VALUES (?, ?, '', '', '');",
+                    (aid, sup_clean),
                 )
             self._conn.execute(
                 """
@@ -924,11 +955,17 @@ class DatabaseManager:
         prev = self.get_asset_by_serial(serial_clean)
         old_ben = str(prev.get("beneficiary") or "") if prev else ""
         ben_clean = beneficiary.strip()
+        sup_clean = supplier.strip()
         with self._conn:
             if ben_clean:
                 self._conn.execute(
                     "INSERT OR IGNORE INTO beneficiaries (account_id, name, department, phone, notes) VALUES (?, ?, '', '', '');",
                     (aid, ben_clean),
+                )
+            if sup_clean:
+                self._conn.execute(
+                    "INSERT OR IGNORE INTO suppliers (account_id, name, contact_info, phone, notes) VALUES (?, ?, '', '', '');",
+                    (aid, sup_clean),
                 )
             self._conn.execute(
                 """
@@ -1039,6 +1076,83 @@ class DatabaseManager:
             self._conn.execute(
                 "DELETE FROM beneficiaries WHERE id = ? AND account_id = ?;",
                 (beneficiary_id, self._active_account_id),
+            )
+
+    def list_suppliers(self) -> List[Dict[str, Any]]:
+        aid = self._active_account_id
+        rows = self._conn.execute(
+            """
+            SELECT s.id,
+                   s.name,
+                   COALESCE(s.contact_info, '') AS contact_info,
+                   COALESCE(s.phone, '') AS phone,
+                   COALESCE(s.notes, '') AS notes,
+                   (SELECT COUNT(*) FROM assets a WHERE a.account_id = ? AND COALESCE(a.supplier, '') = s.name) AS asset_count
+            FROM suppliers s
+            WHERE s.account_id = ?
+            ORDER BY s.name ASC;
+            """,
+            (aid, aid),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+    def create_supplier(
+        self,
+        name: str,
+        contact_info: str = "",
+        phone: str = "",
+        notes: str = "",
+    ) -> int:
+        clean_name = name.strip()
+        if not clean_name:
+            raise ValueError("Supplier name is required.")
+        with self._conn:
+            cur = self._conn.execute(
+                """
+                INSERT INTO suppliers (account_id, name, contact_info, phone, notes)
+                VALUES (?, ?, ?, ?, ?);
+                """,
+                (self._active_account_id, clean_name, contact_info.strip(), phone.strip(), notes.strip()),
+            )
+            return int(cur.lastrowid)
+
+    def update_supplier(
+        self,
+        supplier_id: int,
+        name: str,
+        contact_info: str = "",
+        phone: str = "",
+        notes: str = "",
+    ) -> None:
+        clean_name = name.strip()
+        if not clean_name:
+            raise ValueError("Supplier name is required.")
+        aid = self._active_account_id
+        old_row = self._conn.execute(
+            "SELECT name FROM suppliers WHERE id = ? AND account_id = ?;",
+            (supplier_id, aid),
+        ).fetchone()
+        old_name = str(old_row["name"]) if old_row else ""
+        with self._conn:
+            self._conn.execute(
+                """
+                UPDATE suppliers
+                SET name = ?, contact_info = ?, phone = ?, notes = ?
+                WHERE id = ? AND account_id = ?;
+                """,
+                (clean_name, contact_info.strip(), phone.strip(), notes.strip(), supplier_id, aid),
+            )
+            if old_name and old_name != clean_name:
+                self._conn.execute(
+                    "UPDATE assets SET supplier = ? WHERE supplier = ? AND account_id = ?;",
+                    (clean_name, old_name, aid),
+                )
+
+    def delete_supplier(self, supplier_id: int) -> None:
+        with self._conn:
+            self._conn.execute(
+                "DELETE FROM suppliers WHERE id = ? AND account_id = ?;",
+                (supplier_id, self._active_account_id),
             )
 
     def delete_asset(self, asset_id: int) -> None:

@@ -157,6 +157,24 @@ export interface PyWebViewApi {
   delete_beneficiary: (
     beneficiaryId: number
   ) => Promise<BridgeResult<{ workspace: DesktopWorkspaceSnapshot }>>;
+  create_supplier: (payload: {
+    name: string;
+    contact_info: string;
+    phone: string;
+    notes: string;
+  }) => Promise<BridgeResult<{ id: number; workspace: DesktopWorkspaceSnapshot }>>;
+  update_supplier: (
+    supplierId: number,
+    payload: {
+      name: string;
+      contact_info: string;
+      phone: string;
+      notes: string;
+    }
+  ) => Promise<BridgeResult<{ workspace: DesktopWorkspaceSnapshot }>>;
+  delete_supplier: (
+    supplierId: number
+  ) => Promise<BridgeResult<{ workspace: DesktopWorkspaceSnapshot }>>;
   open_maintenance_ticket: (payload: {
     asset_id: number;
     issue_date: string;

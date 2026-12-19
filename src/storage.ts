@@ -27,9 +27,11 @@ export const DEFAULT_WORKSPACE: SnsiStoreState = {
   nextAssetId: 1,
   nextMaintenanceId: 1,
   nextBeneficiaryId: 1,
+  nextSupplierId: 1,
   nextBenHistoryId: 1,
   assets: [],
   beneficiaries: [],
+  suppliers: [],
   beneficiaryHistory: [],
   maintenanceLogs: [],
   previousStatusMap: {},
@@ -69,9 +71,11 @@ function sanitizeWorkspace(raw?: Partial<SnsiStoreState>): SnsiStoreState {
     nextAssetId: typeof raw?.nextAssetId === 'number' ? raw.nextAssetId : 1,
     nextMaintenanceId: typeof raw?.nextMaintenanceId === 'number' ? raw.nextMaintenanceId : 1,
     nextBeneficiaryId: typeof raw?.nextBeneficiaryId === 'number' ? raw.nextBeneficiaryId : 1,
+    nextSupplierId: typeof raw?.nextSupplierId === 'number' ? raw.nextSupplierId : 1,
     nextBenHistoryId: typeof raw?.nextBenHistoryId === 'number' ? raw.nextBenHistoryId : 1,
     assets,
     beneficiaries: Array.isArray(raw?.beneficiaries) ? raw.beneficiaries : [],
+    suppliers: Array.isArray(raw?.suppliers) ? raw.suppliers : [],
     beneficiaryHistory: Array.isArray(raw?.beneficiaryHistory) ? raw.beneficiaryHistory : [],
     maintenanceLogs: Array.isArray(raw?.maintenanceLogs) ? raw.maintenanceLogs : [],
     previousStatusMap: raw?.previousStatusMap ?? {},
@@ -395,11 +399,14 @@ export function applyJsonImport(
 ): { nextStore: SnsiStoreState; summary: ImportSummary } {
   const assetsCopy = store.assets.map((a) => ({ ...a }));
   const beneficiariesCopy = store.beneficiaries.map((b) => ({ ...b }));
+  const suppliersCopy = (store.suppliers ?? []).map((s) => ({ ...s }));
   const benHistCopy = store.beneficiaryHistory.map((h) => ({ ...h }));
   const knownBenNames = new Set(beneficiariesCopy.map((b) => b.name));
+  const knownSupNames = new Set(suppliersCopy.map((s) => s.name));
   const bySerial = new Map(assetsCopy.map((a, idx) => [a.serial_number, idx]));
   let nextId = store.nextAssetId;
   let nextBenId = store.nextBeneficiaryId;
+  let nextSupId = store.nextSupplierId ?? 1;
   let nextHistId = store.nextBenHistoryId;
 
   let imported = 0;
@@ -415,6 +422,20 @@ export function applyJsonImport(
         id: nextBenId++,
         name: clean,
         department: '',
+        phone: '',
+        notes: '',
+      });
+    }
+  };
+
+  const ensureSupplier = (name: string) => {
+    const clean = name.trim();
+    if (clean && !knownSupNames.has(clean)) {
+      knownSupNames.add(clean);
+      suppliersCopy.push({
+        id: nextSupId++,
+        name: clean,
+        contact_info: '',
         phone: '',
         notes: '',
       });
@@ -445,6 +466,7 @@ export function applyJsonImport(
       if (duplicatePolicy === 'update') {
         const oldBen = assetsCopy[existingIdx].beneficiary;
         ensureBeneficiary(rec.beneficiary);
+        ensureSupplier(rec.supplier);
         assetsCopy[existingIdx] = {
           ...assetsCopy[existingIdx],
           designation: rec.designation,
@@ -462,6 +484,7 @@ export function applyJsonImport(
       }
     } else {
       ensureBeneficiary(rec.beneficiary);
+      ensureSupplier(rec.supplier);
       const created: Asset = { id: nextId++, ...rec };
       assetsCopy.unshift(created);
       bySerial.set(rec.serial_number, 0);
@@ -483,9 +506,11 @@ export function applyJsonImport(
       ...store,
       nextAssetId: nextId,
       nextBeneficiaryId: nextBenId,
+      nextSupplierId: nextSupId,
       nextBenHistoryId: nextHistId,
       assets: assetsCopy,
       beneficiaries: beneficiariesCopy,
+      suppliers: suppliersCopy,
       beneficiaryHistory: benHistCopy,
     },
     summary: {
@@ -626,9 +651,7 @@ export function downloadAssetsPdf(
     ctx.textBaseline = 'middle';
 
     ctx.fillStyle = '#1F1F1F';
-    ctx.font = isAr
-      ? '700 26px "Calibri", "Segoe UI", Tahoma, sans-serif'
-      : '700 26px "Times New Roman", serif';
+    ctx.font = '700 26px "Arial", "Segoe UI", Tahoma, sans-serif';
     ctx.textAlign = isAr ? 'right' : 'left';
     const title = isAr
       ? 'SNSI Manager — سجل جرد العتاد المعلوماتي (A4 عرضي)'
@@ -636,7 +659,7 @@ export function downloadAssetsPdf(
     ctx.fillText(title, isAr ? W - marginX : marginX, marginY + 18);
 
     ctx.fillStyle = '#605E5C';
-    ctx.font = '400 17px "Calibri", "Segoe UI", Tahoma, sans-serif';
+    ctx.font = '400 17px "Arial", "Segoe UI", Tahoma, sans-serif';
     const metaText = isAr
       ? `التاريخ: ${stamp}  |  عدد السجلات: ${assets.length}${filterSummary ? `  |  ${filterSummary}` : ''}`
       : `Generated: ${stamp}  |  Records: ${assets.length}${filterSummary ? `  |  ${filterSummary}` : ''}`;
@@ -653,9 +676,7 @@ export function downloadAssetsPdf(
     ctx.fillRect(marginX, tableTop, contentW, headerH);
 
     let curX = marginX;
-    ctx.font = isAr
-      ? '700 16px "Calibri", "Segoe UI", Tahoma, sans-serif'
-      : '700 16px "Times New Roman", serif';
+    ctx.font = '700 16px "Arial", "Segoe UI", Tahoma, sans-serif';
     ctx.textAlign = 'center';
     for (const colIdx of colOrder) {
       const cw = baseWidths[colIdx];
@@ -686,7 +707,7 @@ export function downloadAssetsPdf(
       ];
 
       let cx = marginX;
-      ctx.font = '400 15px "Calibri", "Times New Roman", sans-serif';
+      ctx.font = '400 15px "Arial", "Segoe UI", sans-serif';
       for (const colIdx of colOrder) {
         const cw = baseWidths[colIdx];
         ctx.fillStyle = '#1F1F1F';
@@ -699,7 +720,7 @@ export function downloadAssetsPdf(
     });
 
     ctx.fillStyle = '#605E5C';
-    ctx.font = '400 14px "Calibri", "Segoe UI", sans-serif';
+    ctx.font = '400 14px "Arial", "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
       isAr

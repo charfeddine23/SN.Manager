@@ -78,7 +78,7 @@ def _run_webview() -> None:
         width=1366,
         height=820,
         min_size=(1024, 680),
-        fullscreen=True,
+        fullscreen=False,
         resizable=True,
         text_select=True,
         background_color="#F3F3F3",
