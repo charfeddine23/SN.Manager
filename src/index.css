@@ -1,99 +1,133 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Microsoft Excel / Office 365 Fluent UI Design Tokens */
 :root {
-  --snsi-accent: #0f766e;
-  --snsi-accent-bright: #14b8a6;
-  --snsi-glow-rgb: 20, 184, 166;
-  --snsi-aura-1: rgba(20, 184, 166, 0.14);
-  --snsi-aura-2: rgba(56, 189, 248, 0.11);
+  --office-accent: #0078d4;
+  --office-accent-hover: #106ebe;
+  --office-accent-soft: #e8f3ff;
+  --office-accent-text: #005a9e;
+  --office-bg: #f3f3f3;
+  --office-surface: #ffffff;
+  --office-chrome: #f8f9fa;
+  --office-border: #d9d9d9;
+  --office-gridline: #e1e1e1;
+  --office-text: #1f1f1f;
+  --office-muted: #605e5c;
+  --office-row-alt: #fafafa;
+  --office-row-hover: #f0f6fc;
 }
 
-html[data-preset="sapphire"] {
-  --snsi-accent: #0369a1;
-  --snsi-accent-bright: #38bdf8;
-  --snsi-glow-rgb: 56, 189, 248;
-  --snsi-aura-1: rgba(56, 189, 248, 0.16);
-  --snsi-aura-2: rgba(99, 102, 241, 0.12);
+html[data-preset="excel_green"],
+html[data-preset="emerald"] {
+  --office-accent: #107c41;
+  --office-accent-hover: #0e6b38;
+  --office-accent-soft: #e7f4ec;
+  --office-accent-text: #0b5a2f;
+  --office-row-hover: #f1f8f4;
 }
 
-html[data-preset="graphite"] {
-  --snsi-accent: #b45309;
-  --snsi-accent-bright: #f59e0b;
-  --snsi-glow-rgb: 245, 158, 11;
-  --snsi-aura-1: rgba(245, 158, 11, 0.13);
-  --snsi-aura-2: rgba(148, 163, 184, 0.12);
+html.dark {
+  --office-bg: #1f1f1f;
+  --office-surface: #252525;
+  --office-chrome: #2b2b2b;
+  --office-border: #3d3d3d;
+  --office-gridline: #363636;
+  --office-text: #f3f3f3;
+  --office-muted: #b0b0b0;
+  --office-row-alt: #292929;
+  --office-row-hover: #2d3744;
+  --office-accent-soft: rgba(0, 120, 212, 0.24);
+  --office-accent-text: #6cb8f6;
+}
+
+html.dark[data-preset="excel_green"],
+html.dark[data-preset="emerald"] {
+  --office-row-hover: #24352c;
+  --office-accent-soft: rgba(16, 124, 65, 0.28);
+  --office-accent-text: #56c288;
 }
 
 @layer base {
   html {
-    /* Fluid proportional scaling from 320px phones up to 2560px 4K screens */
-    font-size: clamp(13.5px, calc(12.2px + 0.28vw), 18px);
-    scroll-behavior: smooth;
+    font-size: 14px;
     -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Arabic uses Calibri, English/Latin uses Times New Roman, offline-safe fallbacks */
+  html[lang="ar"] body {
+    font-family: "Calibri", "Segoe UI", "Tahoma", "Arial", sans-serif;
+  }
+
+  html[lang="en"] body {
+    font-family: "Times New Roman", "Segoe UI", "Calibri", serif;
   }
 
   body {
-    font-family: "Cairo", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-    transition: background-color 320ms ease, color 240ms ease;
-    overscroll-behavior-y: contain;
+    background-color: var(--office-bg);
+    color: var(--office-text);
+    overflow-x: hidden;
+    user-select: text;
+  }
+
+  button,
+  select,
+  input,
+  textarea {
+    font-family: inherit;
+  }
+
+  .font-latin {
+    font-family: "Times New Roman", "Segoe UI", serif;
   }
 
   .font-mono-tabular {
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: "Times New Roman", "Consolas", "Segoe UI", serif;
     font-variant-numeric: tabular-nums;
   }
 }
 
-.snsi-fluid-pad {
-  padding: clamp(0.75rem, 0.45rem + 1.4vw, 2rem);
+/* Crisp thin Fluent scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c2c2c2 transparent;
 }
 
-.snsi-fluid-kpi {
-  font-size: clamp(1.375rem, 1.1rem + 1.25vw, 2.25rem);
-  line-height: 1.1;
+html.dark * {
+  scrollbar-color: #525252 transparent;
 }
 
-.snsi-safe-bottom {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
 }
 
-.snsi-safe-top {
-  padding-top: max(0.5rem, env(safe-area-inset-top));
+::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-.snsi-container {
-  container-type: inline-size;
+::-webkit-scrollbar-thumb {
+  background-color: #c2c2c2;
+  border: 2px solid transparent;
+  background-clip: content-box;
+  border-radius: 6px;
 }
 
-@keyframes snsi-breath {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(var(--snsi-glow-rgb), 0);
-    border-color: rgba(148, 163, 184, 0.22);
-  }
-  50% {
-    box-shadow: 0 0 26px -6px rgba(var(--snsi-glow-rgb), 0.28);
-    border-color: rgba(var(--snsi-glow-rgb), 0.5);
-  }
+html.dark ::-webkit-scrollbar-thumb {
+  background-color: #525252;
 }
 
-@keyframes snsi-aurora {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.78;
-  }
-  50% {
-    transform: translate3d(18px, -14px, 0) scale(1.06);
-    opacity: 1;
-  }
+::-webkit-scrollbar-thumb:hover {
+  background-color: #9e9e9e;
 }
 
-@keyframes snsi-enter {
+/* Subtle Office micro-transitions only (no heavy glowing/breathing animations) */
+@keyframes office-fade-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(3px);
   }
   to {
     opacity: 1;
@@ -101,45 +135,129 @@ html[data-preset="graphite"] {
   }
 }
 
-@keyframes snsi-modal-spring {
-  from {
-    opacity: 0;
-    transform: scale(0.95) translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-.snsi-breathing {
-  animation: snsi-breath 7s ease-in-out infinite;
-}
-
-.snsi-aurora {
-  animation: snsi-aurora 14s ease-in-out infinite;
-}
-
-.snsi-breathing-paused,
-.snsi-breathing-paused .snsi-aurora {
-  animation: none !important;
-}
-
-.snsi-stagger-in {
-  animation: snsi-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.snsi-modal-in {
-  animation: snsi-modal-spring 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.office-fade-in {
+  animation: office-fade-in 150ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .snsi-breathing,
-  .snsi-aurora,
-  .snsi-stagger-in,
-  .snsi-modal-in {
+  .office-fade-in {
     animation: none !important;
   }
+}
+
+/* Excel-grade data grid styling */
+.excel-grid {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  background-color: var(--office-surface);
+}
+
+.excel-grid th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: var(--office-bg);
+  color: var(--office-text);
+  border-bottom: 1px solid var(--office-border);
+  border-inline-end: 1px solid var(--office-gridline);
+  font-weight: 600;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.excel-grid td {
+  border-bottom: 1px solid var(--office-gridline);
+  border-inline-end: 1px solid var(--office-gridline);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  vertical-align: middle;
+}
+
+.excel-grid tbody tr:nth-child(even) {
+  background-color: var(--office-row-alt);
+}
+
+.excel-grid tbody tr:hover {
+  background-color: var(--office-row-hover);
+}
+
+.excel-grid tbody tr.excel-row-selected {
+  background-color: var(--office-accent-soft) !important;
+}
+
+.excel-grid tbody tr.excel-row-selected td:first-child {
+  box-shadow: inset -3px 0 0 0 var(--office-accent);
+}
+
+html[dir="ltr"] .excel-grid tbody tr.excel-row-selected td:first-child {
+  box-shadow: inset 3px 0 0 0 var(--office-accent);
+}
+
+.office-accent-bg {
+  background-color: var(--office-accent);
+  color: #ffffff;
+}
+
+.office-accent-bg:hover {
+  background-color: var(--office-accent-hover);
+}
+
+.office-accent-text {
+  color: var(--office-accent-text);
+}
+
+.office-accent-border {
+  border-color: var(--office-accent);
+}
+
+.office-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  height: 28px;
+  padding: 0 0.625rem;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  cursor: pointer;
+}
+
+.office-btn:hover:not(:disabled) {
+  background-color: rgba(0, 0, 0, 0.05);
+  border-color: var(--office-border);
+}
+
+html.dark .office-btn:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.office-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.office-input {
+  height: 30px;
+  border-radius: 3px;
+  border: 1px solid var(--office-border);
+  background-color: var(--office-surface);
+  color: var(--office-text);
+  padding: 0 0.55rem;
+  font-size: 0.85rem;
+  outline: none;
+  transition: border-color 120ms ease;
+}
+
+.office-input:focus {
+  border-color: var(--office-accent);
+  box-shadow: 0 0 0 1px var(--office-accent);
 }
 
 @page {
@@ -151,10 +269,11 @@ html[data-preset="graphite"] {
   html,
   body {
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #1f1f1f !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+  .no-print {
+    display: none !important;
+  }
 }
-
-

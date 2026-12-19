@@ -1,12 +1,12 @@
 import React from 'react';
 
 export const AVATAR_GRADIENTS: Record<string, string> = {
-  'preset:emerald': 'from-teal-500 via-emerald-500 to-cyan-600',
-  'preset:sapphire': 'from-sky-500 via-blue-600 to-indigo-600',
-  'preset:amber': 'from-amber-500 via-orange-500 to-rose-500',
-  'preset:violet': 'from-violet-500 via-purple-600 to-fuchsia-600',
-  'preset:rose': 'from-rose-500 via-pink-600 to-amber-500',
-  'preset:slate': 'from-slate-600 via-slate-700 to-teal-700',
+  'preset:sapphire': 'from-[#0078D4] to-[#005A9E]',
+  'preset:emerald': 'from-[#107C41] to-[#0B5A2F]',
+  'preset:slate': 'from-[#4F5965] to-[#2B3137]',
+  'preset:indigo': 'from-[#4F52B2] to-[#3B3D8C]',
+  'preset:teal': 'from-[#038387] to-[#025C5F]',
+  'preset:burgundy': 'from-[#881798] to-[#63106F]',
 };
 
 export const AVATAR_PRESET_KEYS = Object.keys(AVATAR_GRADIENTS);
@@ -33,29 +33,29 @@ export function AvatarBadge({
 }) {
   const sizeClass =
     size === 'sm'
-      ? 'h-8 w-8 text-xs'
+      ? 'h-7 w-7 text-[11px]'
       : size === 'lg'
-        ? 'h-14 w-14 text-lg'
+        ? 'h-12 w-12 text-base'
         : size === 'xl'
-          ? 'h-16 w-16 text-xl sm:h-20 sm:w-20 sm:text-2xl'
-          : 'h-10 w-10 text-sm';
+          ? 'h-14 w-14 text-lg'
+          : 'h-9 w-9 text-xs';
 
   const isPhoto = Boolean(avatarUrl && avatarUrl.startsWith('data:image/'));
-  const gradient = AVATAR_GRADIENTS[avatarUrl] ?? AVATAR_GRADIENTS['preset:emerald'];
+  const gradient = AVATAR_GRADIENTS[avatarUrl] ?? AVATAR_GRADIENTS['preset:sapphire'];
 
   if (isPhoto) {
     return (
       <img
         src={avatarUrl}
         alt={`${firstName} ${lastName}`.trim() || 'Profile'}
-        className={`${sizeClass} shrink-0 rounded-full object-cover ring-2 ring-white/30 shadow-md ${className}`}
+        className={`${sizeClass} shrink-0 rounded-full border border-[#D9D9D9] object-cover dark:border-[#3D3D3D] ${className}`}
       />
     );
   }
 
   return (
     <div
-      className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${gradient} font-bold text-white ring-2 ring-white/25 shadow-md select-none ${className}`}
+      className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${gradient} font-semibold text-white select-none ${className}`}
     >
       {getInitials(firstName, lastName)}
     </div>

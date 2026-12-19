@@ -4,18 +4,24 @@ import {
   AccountEntry,
   Asset,
   AssetStatus,
+  DEFAULT_DEVICE_TYPE,
   ImportSummary,
   Language,
   MAX_ACCOUNTS,
   MultiAccountStore,
   SnsiStoreState,
+  ThemePreset,
   UserAccount,
   formatStatus,
+  normalizeDeviceType,
   normalizeStatus,
 } from './types';
 
 const STORAGE_KEY = 'snsi_manager_local_db_v1';
 const MULTI_STORAGE_KEY = 'snsi_manager_accounts_db_v2';
+
+export const APP_VERSION_LABEL = 'v1.0.0';
+export const DEFAULT_DB_DISPLAY_PATH = 'C:\\IT_Asset_Manager\\it_assets.db';
 
 export const DEFAULT_WORKSPACE: SnsiStoreState = {
   nextAssetId: 1,
@@ -28,45 +34,52 @@ export const DEFAULT_WORKSPACE: SnsiStoreState = {
   maintenanceLogs: [],
   previousStatusMap: {},
   settings: {
-    theme: 'dark',
-    preset: 'emerald',
+    theme: 'light',
+    preset: 'fluent_blue',
     language: 'ar',
-    breathingEnabled: true,
+    breathingEnabled: false,
   },
 };
 
+function normalizePreset(raw?: string): ThemePreset {
+  if (raw === 'excel_green' || raw === 'emerald') return 'excel_green';
+  return 'fluent_blue';
+}
+
 export function createEmptyWorkspace(
   language: Language = 'ar',
-  theme: 'dark' | 'light' = 'dark'
+  theme: 'light' | 'dark' = 'light',
+  preset: ThemePreset = 'fluent_blue'
 ): SnsiStoreState {
   const ws = structuredClone(DEFAULT_WORKSPACE);
   ws.settings.language = language;
   ws.settings.theme = theme;
+  ws.settings.preset = preset;
   return ws;
 }
 
 function sanitizeWorkspace(raw?: Partial<SnsiStoreState>): SnsiStoreState {
+  const assets = Array.isArray(raw?.assets)
+    ? raw.assets.map((a) => ({
+        ...a,
+        device_type: normalizeDeviceType(a.device_type || DEFAULT_DEVICE_TYPE),
+      }))
+    : [];
   return {
     nextAssetId: typeof raw?.nextAssetId === 'number' ? raw.nextAssetId : 1,
     nextMaintenanceId: typeof raw?.nextMaintenanceId === 'number' ? raw.nextMaintenanceId : 1,
     nextBeneficiaryId: typeof raw?.nextBeneficiaryId === 'number' ? raw.nextBeneficiaryId : 1,
     nextBenHistoryId: typeof raw?.nextBenHistoryId === 'number' ? raw.nextBenHistoryId : 1,
-    assets: Array.isArray(raw?.assets) ? raw.assets : [],
+    assets,
     beneficiaries: Array.isArray(raw?.beneficiaries) ? raw.beneficiaries : [],
     beneficiaryHistory: Array.isArray(raw?.beneficiaryHistory) ? raw.beneficiaryHistory : [],
     maintenanceLogs: Array.isArray(raw?.maintenanceLogs) ? raw.maintenanceLogs : [],
     previousStatusMap: raw?.previousStatusMap ?? {},
     settings: {
-      theme: raw?.settings?.theme === 'light' ? 'light' : 'dark',
-      preset:
-        raw?.settings?.preset === 'sapphire' || raw?.settings?.preset === 'graphite'
-          ? raw.settings.preset
-          : 'emerald',
+      theme: raw?.settings?.theme === 'dark' ? 'dark' : 'light',
+      preset: normalizePreset(raw?.settings?.preset),
       language: raw?.settings?.language === 'en' ? 'en' : 'ar',
-      breathingEnabled:
-        typeof raw?.settings?.breathingEnabled === 'boolean'
-          ? raw.settings.breathingEnabled
-          : true,
+      breathingEnabled: false,
     },
   };
 }
@@ -84,21 +97,17 @@ export function loadMultiStore(): MultiAccountStore {
               lastName: entry.profile?.lastName || '',
               username: entry.profile?.username || `user${idx + 1}`,
               role: entry.profile?.role || '',
-              avatarUrl: entry.profile?.avatarUrl || 'preset:emerald',
+              avatarUrl: entry.profile?.avatarUrl || 'preset:sapphire',
               passwordHash: entry.profile?.passwordHash || '',
               createdAt: entry.profile?.createdAt || '',
             },
             workspace: sanitizeWorkspace(entry.workspace),
           }))
         : [];
-      const activeId =
-        parsed.activeAccountId && accounts.some((a) => a.profile.id === parsed.activeAccountId)
-          ? parsed.activeAccountId
-          : null;
-      return { accounts, activeAccountId: activeId };
+      // Mandatory login screen on startup: never auto-bypass login
+      return { accounts, activeAccountId: null };
     }
 
-    // Seamless migration from v1 single-account store if present
     const rawLegacy = localStorage.getItem(STORAGE_KEY);
     if (rawLegacy) {
       const legacy = JSON.parse(rawLegacy) as Partial<SnsiStoreState> & {
@@ -114,11 +123,11 @@ export function loadMultiStore(): MultiAccountStore {
         const migratedId = 'acc_1';
         const profile: UserAccount = {
           id: migratedId,
-          firstName: legacy.userAccount?.firstName || 'SNSI',
-          lastName: legacy.userAccount?.lastName || 'Admin',
+          firstName: legacy.userAccount?.firstName || 'مدير',
+          lastName: legacy.userAccount?.lastName || 'النظام',
           username: legacy.userAccount?.username || 'admin',
           role: legacy.userAccount?.role || '',
-          avatarUrl: legacy.userAccount?.avatarUrl || 'preset:emerald',
+          avatarUrl: legacy.userAccount?.avatarUrl || 'preset:sapphire',
           passwordHash: legacy.userAccount?.passwordHash || '',
           createdAt:
             legacy.userAccount?.createdAt ||
@@ -126,14 +135,14 @@ export function loadMultiStore(): MultiAccountStore {
         };
         const migrated: MultiAccountStore = {
           accounts: [{ profile, workspace: ws }],
-          activeAccountId: migratedId,
+          activeAccountId: null,
         };
         saveMultiStore(migrated);
         return migrated;
       }
     }
   } catch {
-    // Fallback empty multi-account store
+    // Fallback empty store
   }
   return { accounts: [], activeAccountId: null };
 }
@@ -263,12 +272,13 @@ export async function compressAvatarFile(file: File): Promise<string> {
   const sx = (img.width - side) / 2;
   const sy = (img.height - side) / 2;
   ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
-  return canvas.toDataURL('image/jpeg', 0.82);
+  return canvas.toDataURL('image/jpeg', 0.84);
 }
 
 const KEY_ALIASES: Record<keyof Omit<Asset, 'id'>, string[]> = {
   serial_number: ['serial_number', 'الرقم التسلسلي', 'serial', 'sn'],
   designation: ['designation', 'التعيين', 'name', 'description'],
+  device_type: ['device_type', 'صنف الجهاز', 'category', 'type'],
   beneficiary: ['beneficiary', 'المستفيد'],
   supplier: ['supplier', 'المزود', 'vendor'],
   status: ['status', 'الحالة'],
@@ -306,6 +316,7 @@ export interface ParsedJsonImport {
   invalidCount: number;
   inFileSkipped: number;
   duplicateSerials: string[];
+  fileName?: string;
 }
 
 export function analyzeJsonImport(rawText: string, existingAssets: Asset[]): ParsedJsonImport {
@@ -328,7 +339,6 @@ export function analyzeJsonImport(rawText: string, existingAssets: Asset[]): Par
       continue;
     }
     const record = item as Record<string, unknown>;
-    // Ignore incoming `id` / `الرقم`
     const serial_number = extractField(record, 'serial_number');
     const designation = extractField(record, 'designation');
     const rawStatus = extractField(record, 'status');
@@ -347,9 +357,11 @@ export function analyzeJsonImport(rawText: string, existingAssets: Asset[]): Par
       duplicateSerials.push(serial_number);
     }
 
+    const rawType = extractField(record, 'device_type');
     validRecords.push({
       serial_number,
       designation,
+      device_type: normalizeDeviceType(rawType || DEFAULT_DEVICE_TYPE),
       beneficiary: extractField(record, 'beneficiary'),
       supplier: extractField(record, 'supplier'),
       status: normalizeStatus(rawStatus),
@@ -421,6 +433,7 @@ export function applyJsonImport(
         assetsCopy[existingIdx] = {
           ...assetsCopy[existingIdx],
           designation: rec.designation,
+          device_type: normalizeDeviceType(rec.device_type),
           beneficiary: rec.beneficiary,
           supplier: rec.supplier,
           status: rec.status as AssetStatus,
@@ -469,15 +482,28 @@ export function applyJsonImport(
   };
 }
 
-const HEADERS_AR = [
+export const HEADERS_AR = [
   'الرقم',
   'الرقم التسلسلي',
   'التعيين',
+  'صنف الجهاز',
   'المستفيد',
   'المزود',
   'الحالة',
   'تاريخ الاستلام',
   'رقم سند ال C12',
+];
+
+export const HEADERS_EN = [
+  'ID',
+  'Serial Number',
+  'Designation',
+  'Device Type',
+  'Beneficiary',
+  'Supplier',
+  'Status',
+  'Receipt Date',
+  'C12 Voucher No',
 ];
 
 export function downloadAssetsCsv(assets: Asset[]): void {
@@ -495,6 +521,7 @@ export function downloadAssetsCsv(assets: Asset[]): void {
         a.id,
         a.serial_number,
         a.designation,
+        a.device_type || DEFAULT_DEVICE_TYPE,
         a.beneficiary,
         a.supplier,
         a.status,
@@ -516,11 +543,12 @@ export function downloadAssetsExcel(assets: Asset[]): void {
     [HEADERS_AR[0]]: a.id,
     [HEADERS_AR[1]]: a.serial_number,
     [HEADERS_AR[2]]: a.designation,
-    [HEADERS_AR[3]]: a.beneficiary,
-    [HEADERS_AR[4]]: a.supplier,
-    [HEADERS_AR[5]]: a.status,
-    [HEADERS_AR[6]]: a.receipt_date,
-    [HEADERS_AR[7]]: a.c12_voucher_no,
+    [HEADERS_AR[3]]: a.device_type || DEFAULT_DEVICE_TYPE,
+    [HEADERS_AR[4]]: a.beneficiary,
+    [HEADERS_AR[5]]: a.supplier,
+    [HEADERS_AR[6]]: a.status,
+    [HEADERS_AR[7]]: a.receipt_date,
+    [HEADERS_AR[8]]: a.c12_voucher_no,
   }));
   const ws = XLSX.utils.json_to_sheet(sheetRows, { header: HEADERS_AR });
   const wb = XLSX.utils.book_new();
@@ -534,29 +562,17 @@ export function downloadAssetsPdf(
   filterSummary: string
 ): void {
   const isAr = lang === 'ar';
-  // A4 Landscape canvas at crisp 150 DPI (297mm x 210mm => 1754 x 1240 px)
   const W = 1754;
   const H = 1240;
-  const marginX = 56;
-  const marginY = 52;
-  const contentW = W - marginX * 2;
-  const rowsPerPage = 18;
+  const marginX = 48;
+  const marginY = 48;
+  const contentW = W - marginX * 2; // 1658
+  const rowsPerPage = 19;
   const totalPages = Math.max(1, Math.ceil(assets.length / rowsPerPage));
 
-  const headersAr = HEADERS_AR;
-  const headersEn = [
-    'ID',
-    'Serial Number',
-    'Designation',
-    'Beneficiary',
-    'Supplier',
-    'Status',
-    'Receipt Date',
-    'C12 Voucher',
-  ];
-  const baseHeaders = isAr ? headersAr : headersEn;
-  const baseWidths = [85, 225, 345, 235, 205, 195, 165, 187]; // Sum = 1642 == contentW
-  const colOrder = isAr ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+  const baseHeaders = isAr ? HEADERS_AR : HEADERS_EN;
+  const baseWidths = [74, 210, 290, 174, 210, 180, 170, 160, 190]; // Sum = 1658
+  const colOrder = isAr ? [8, 7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
   const pdf = new jsPDF({
     orientation: 'landscape',
@@ -566,11 +582,7 @@ export function downloadAssetsPdf(
 
   const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
 
-  const truncateFit = (
-    ctx: CanvasRenderingContext2D,
-    text: string,
-    maxW: number
-  ): string => {
+  const truncateFit = (ctx: CanvasRenderingContext2D, text: string, maxW: number): string => {
     const clean = (text || '—').trim() || '—';
     if (ctx.measureText(clean).width <= maxW) return clean;
     let lo = 0;
@@ -598,58 +610,59 @@ export function downloadAssetsPdf(
     ctx.direction = isAr ? 'rtl' : 'ltr';
     ctx.textBaseline = 'middle';
 
-    // Top Header
-    ctx.fillStyle = '#0F172A';
-    ctx.font = '700 28px "Cairo", "Segoe UI", Tahoma, sans-serif';
+    ctx.fillStyle = '#1F1F1F';
+    ctx.font = isAr
+      ? '700 26px "Calibri", "Segoe UI", Tahoma, sans-serif'
+      : '700 26px "Times New Roman", serif';
     ctx.textAlign = isAr ? 'right' : 'left';
     const title = isAr
-      ? 'SNSI Manager — قائمة جرد عتاد تقنية المعلومات (A4 عرضي)'
-      : 'SNSI Manager — IT Assets Inventory List (A4 Landscape)';
+      ? 'SNSI Manager — سجل جرد العتاد المعلوماتي (A4 عرضي)'
+      : 'SNSI Manager — IT Assets Inventory Registry (A4 Landscape)';
     ctx.fillText(title, isAr ? W - marginX : marginX, marginY + 18);
 
-    ctx.fillStyle = '#475569';
-    ctx.font = '500 17px "Cairo", "Segoe UI", Tahoma, sans-serif';
+    ctx.fillStyle = '#605E5C';
+    ctx.font = '400 17px "Calibri", "Segoe UI", Tahoma, sans-serif';
     const metaText = isAr
-      ? `التاريخ: ${stamp}  |  إجمالي السجلات: ${assets.length}${filterSummary ? `  |  ${filterSummary}` : ''}`
+      ? `التاريخ: ${stamp}  |  عدد السجلات: ${assets.length}${filterSummary ? `  |  ${filterSummary}` : ''}`
       : `Generated: ${stamp}  |  Records: ${assets.length}${filterSummary ? `  |  ${filterSummary}` : ''}`;
-    ctx.fillText(metaText, isAr ? W - marginX : marginX, marginY + 52);
+    ctx.fillText(metaText, isAr ? W - marginX : marginX, marginY + 50);
 
-    // Accent divider line
-    ctx.fillStyle = '#0F766E';
-    ctx.fillRect(marginX, marginY + 74, contentW, 3);
+    ctx.fillStyle = '#0078D4';
+    ctx.fillRect(marginX, marginY + 72, contentW, 2);
 
-    // Table Header
-    const tableTop = marginY + 94;
-    const headerH = 50;
-    const rowH = 49;
+    const tableTop = marginY + 90;
+    const headerH = 46;
+    const rowH = 47;
 
-    ctx.fillStyle = '#0F766E';
+    ctx.fillStyle = '#F3F3F3';
     ctx.fillRect(marginX, tableTop, contentW, headerH);
 
     let curX = marginX;
-    ctx.font = '700 17px "Cairo", "Segoe UI", Tahoma, sans-serif';
+    ctx.font = isAr
+      ? '700 16px "Calibri", "Segoe UI", Tahoma, sans-serif'
+      : '700 16px "Times New Roman", serif';
     ctx.textAlign = 'center';
     for (const colIdx of colOrder) {
       const cw = baseWidths[colIdx];
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = '#1F1F1F';
       ctx.fillText(baseHeaders[colIdx], curX + cw / 2, tableTop + headerH / 2);
-      ctx.strokeStyle = '#115E59';
+      ctx.strokeStyle = '#D9D9D9';
       ctx.lineWidth = 1;
       ctx.strokeRect(curX, tableTop, cw, headerH);
       curX += cw;
     }
 
-    // Table Body
     const slice = assets.slice(pageIdx * rowsPerPage, (pageIdx + 1) * rowsPerPage);
     slice.forEach((a, idx) => {
       const y = tableTop + headerH + idx * rowH;
-      ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC';
+      ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#FAFAFA';
       ctx.fillRect(marginX, y, contentW, rowH);
 
       const vals = [
         String(a.id),
         a.serial_number,
         a.designation,
+        a.device_type || DEFAULT_DEVICE_TYPE,
         a.beneficiary || '—',
         a.supplier || '—',
         formatStatus(a.status, lang),
@@ -658,32 +671,31 @@ export function downloadAssetsPdf(
       ];
 
       let cx = marginX;
-      ctx.font = '500 16px "Cairo", "Segoe UI", Tahoma, sans-serif';
+      ctx.font = '400 15px "Calibri", "Times New Roman", sans-serif';
       for (const colIdx of colOrder) {
         const cw = baseWidths[colIdx];
-        ctx.fillStyle = '#0F172A';
-        const fitted = truncateFit(ctx, vals[colIdx], cw - 14);
-        ctx.fillText(fitted, cx + cw / 2, y + rowH / 2);
-        ctx.strokeStyle = '#CBD5E1';
+        ctx.fillStyle = '#1F1F1F';
+        ctx.fillText(truncateFit(ctx, vals[colIdx], cw - 12), cx + cw / 2, y + rowH / 2);
+        ctx.strokeStyle = '#E1E1E1';
         ctx.lineWidth = 1;
         ctx.strokeRect(cx, y, cw, rowH);
         cx += cw;
       }
     });
 
-    // Footer
-    ctx.fillStyle = '#64748B';
-    ctx.font = '500 15px "Cairo", "Segoe UI", Tahoma, sans-serif';
+    ctx.fillStyle = '#605E5C';
+    ctx.font = '400 14px "Calibri", "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    const footerTxt = isAr
-      ? `صفحة ${pageIdx + 1} من ${totalPages} — SNSI Manager`
-      : `Page ${pageIdx + 1} of ${totalPages} — SNSI Manager`;
-    ctx.fillText(footerTxt, W / 2, H - 28);
+    ctx.fillText(
+      isAr
+        ? `صفحة ${pageIdx + 1} من ${totalPages} — SNSI Manager`
+        : `Page ${pageIdx + 1} of ${totalPages} — SNSI Manager`,
+      W / 2,
+      H - 26
+    );
 
     const imgData = canvas.toDataURL('image/png');
-    if (pageIdx > 0) {
-      pdf.addPage('a4', 'landscape');
-    }
+    if (pageIdx > 0) pdf.addPage('a4', 'landscape');
     pdf.addImage(imgData, 'PNG', 0, 0, 297, 210);
   }
 

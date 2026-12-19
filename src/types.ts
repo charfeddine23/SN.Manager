@@ -4,14 +4,84 @@ export type AssetStatus =
   | 'قيد الصيانة'
   | 'خارج الخدمة';
 
+export type DeviceType =
+  | 'شاشة'
+  | 'وحدة مركزية'
+  | 'طابعة'
+  | 'لوحة مفاتيح'
+  | 'فأرة'
+  | 'ماسح ضوئي'
+  | 'Switch'
+  | 'قرص صلب'
+  | 'Flash disque';
+
 export type MaintenanceStatus = 'مفتوح' | 'منجز';
 
 export type Language = 'ar' | 'en';
-export type ThemeMode = 'dark' | 'light';
-export type ThemePreset = 'emerald' | 'sapphire' | 'graphite';
-export type RouteKey = 'dashboard' | 'assets' | 'beneficiaries' | 'maintenance' | 'settings';
+export type ThemeMode = 'light' | 'dark';
+export type ThemePreset = 'fluent_blue' | 'excel_green';
+export type RouteKey = 'assets' | 'dashboard' | 'beneficiaries' | 'maintenance' | 'settings';
 
 export const MAX_ACCOUNTS = 4;
+export const DEFAULT_DEVICE_TYPE: DeviceType = 'وحدة مركزية';
+
+export const DEVICE_TYPES: DeviceType[] = [
+  'شاشة',
+  'وحدة مركزية',
+  'طابعة',
+  'لوحة مفاتيح',
+  'فأرة',
+  'ماسح ضوئي',
+  'Switch',
+  'قرص صلب',
+  'Flash disque',
+];
+
+export const DEVICE_TYPE_NORMALIZE_MAP: Record<string, string> = {
+  'شاشة': 'شاشة',
+  monitor: 'شاشة',
+  screen: 'شاشة',
+  display: 'شاشة',
+  ecran: 'شاشة',
+  'وحدة مركزية': 'وحدة مركزية',
+  uc: 'وحدة مركزية',
+  pc: 'وحدة مركزية',
+  desktop: 'وحدة مركزية',
+  computer: 'وحدة مركزية',
+  'unite centrale': 'وحدة مركزية',
+  'طابعة': 'طابعة',
+  printer: 'طابعة',
+  imprimante: 'طابعة',
+  'لوحة مفاتيح': 'لوحة مفاتيح',
+  keyboard: 'لوحة مفاتيح',
+  clavier: 'لوحة مفاتيح',
+  'فأرة': 'فأرة',
+  'فارة': 'فأرة',
+  mouse: 'فأرة',
+  souris: 'فأرة',
+  'ماسح ضوئي': 'ماسح ضوئي',
+  scanner: 'ماسح ضوئي',
+  switch: 'Switch',
+  'سويتش': 'Switch',
+  'قرص صلب': 'قرص صلب',
+  hdd: 'قرص صلب',
+  ssd: 'قرص صلب',
+  'hard drive': 'قرص صلب',
+  'hard disk': 'قرص صلب',
+  'disque dur': 'قرص صلب',
+  'flash disque': 'Flash disque',
+  'flash disk': 'Flash disque',
+  usb: 'Flash disque',
+  flash: 'Flash disque',
+  'فلاش ديسك': 'Flash disque',
+};
+
+export function normalizeDeviceType(raw?: string): string {
+  const cleaned = (raw ?? '').trim();
+  if (!cleaned) return DEFAULT_DEVICE_TYPE;
+  if (DEVICE_TYPES.includes(cleaned as DeviceType)) return cleaned;
+  return DEVICE_TYPE_NORMALIZE_MAP[cleaned.toLowerCase()] ?? cleaned;
+}
 
 export interface Beneficiary {
   id: number;
@@ -19,6 +89,7 @@ export interface Beneficiary {
   department: string;
   phone: string;
   notes: string;
+  asset_count?: number;
 }
 
 export interface Asset {
@@ -30,6 +101,7 @@ export interface Asset {
   status: AssetStatus;
   receipt_date: string;
   c12_voucher_no: string;
+  device_type: string;
 }
 
 export interface BeneficiaryHistoryEntry {
@@ -38,11 +110,17 @@ export interface BeneficiaryHistoryEntry {
   beneficiary_name: string;
   assigned_at: string;
   unassigned_at: string;
+  note?: string;
 }
 
 export interface MaintenanceLog {
   id: number;
   asset_id: number;
+  serial_number?: string;
+  designation?: string;
+  device_type?: string;
+  beneficiary?: string;
+  asset_status?: string;
   issue_date: string;
   resolved_date?: string;
   description: string;
@@ -60,6 +138,7 @@ export interface UserAccount {
   avatarUrl: string;
   passwordHash: string;
   createdAt: string;
+  assetCount?: number;
 }
 
 export interface AppSettings {
@@ -97,6 +176,27 @@ export interface ImportSummary {
   updated: number;
   skipped: number;
   invalid: number;
+}
+
+export interface DesktopFilterOptions {
+  beneficiaries: string[];
+  designations: string[];
+  suppliers: string[];
+  c12_numbers: string[];
+  device_types: string[];
+}
+
+export interface DesktopWorkspaceSnapshot {
+  kpis: {
+    total: number;
+    assigned: number;
+    in_stock: number;
+    maintenance: number;
+  };
+  assets: Asset[];
+  beneficiaries: Beneficiary[];
+  maintenance_logs: MaintenanceLog[];
+  filter_options: DesktopFilterOptions;
 }
 
 export const ASSET_STATUSES: AssetStatus[] = [
@@ -138,5 +238,9 @@ export function normalizeStatus(raw: string): AssetStatus {
 }
 
 export function formatStatus(status: AssetStatus, lang: Language): string {
-  return lang === 'ar' ? status : STATUS_EN[status];
+  return lang === 'ar' ? status : STATUS_EN[status] ?? status;
+}
+
+export function hasArabic(text: string): boolean {
+  return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(text || '');
 }

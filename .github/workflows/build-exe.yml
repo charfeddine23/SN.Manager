@@ -112,6 +112,17 @@ jobs:
           Add-Content -Path $env:GITHUB_OUTPUT -Value "exe_name=$exeName" -Encoding utf8
           Write-Host "Resolved app_name='$safeAppName', tag='$tag', exe_name='$exeName'"
 
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Build Fluent UI web bundle
+        run: |
+          npm ci
+          npm run build
+
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
@@ -141,7 +152,17 @@ jobs:
         shell: pwsh
         run: |
           $exeName = "${{ steps.version.outputs.exe_name }}"
-          pyinstaller --noconsole --onefile --name="SNSI_Manager" --collect-all customtkinter --collect-all reportlab --collect-submodules snsi_app --hidden-import=openpyxl --hidden-import=arabic_reshaper --hidden-import=bidi --hidden-import=bidi.algorithm --hidden-import=PIL --hidden-import=PIL.ImageTk --hidden-import=PIL._tkinter_finder --hidden-import=darkdetect --clean main.py
+          if (-Not (Test-Path "dist/index.html")) {
+            Write-Error "Frontend bundle missing: dist/index.html was not built."
+            exit 1
+          }
+          # Preserve built frontend assets before PyInstaller writes into dist/
+          Remove-Item -Recurse -Force "web_dist" -ErrorAction SilentlyContinue
+          Copy-Item -Recurse -Force "dist" "web_dist"
+
+          pyinstaller --noconsole --onefile --name="SNSI_Manager" --add-data "web_dist;dist" --collect-all webview --collect-all pythonnet --collect-all clr_loader --collect-all reportlab --collect-submodules snsi_app --hidden-import=openpyxl --hidden-import=arabic_reshaper --hidden-import=bidi --hidden-import=bidi.algorithm --hidden-import=PIL --clean main.py
+          Remove-Item -Recurse -Force "web_dist" -ErrorAction SilentlyContinue
+
           if (-Not (Test-Path "dist/SNSI_Manager.exe")) {
             Write-Error "Build failed: dist/SNSI_Manager.exe was not generated."
             exit 1
