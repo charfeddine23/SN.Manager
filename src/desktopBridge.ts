@@ -41,6 +41,7 @@ export interface DesktopBootstrapDTO {
   device_types: string[];
   accounts: DesktopAccountDTO[];
   active_account_id: string | null;
+  workspace?: DesktopWorkspaceSnapshot | null;
   has_default_admin_notice: boolean;
   default_admin_username: string;
   is_fullscreen: boolean;

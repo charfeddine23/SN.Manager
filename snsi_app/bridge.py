@@ -159,7 +159,19 @@ class SNSIDesktopBridge:
     # ------------------------------------------------------------------
     def get_bootstrap(self) -> Dict[str, Any]:
         def _run() -> Dict[str, Any]:
-            accounts = [self._serialize_account(a) for a in self._db.list_user_accounts()]
+            raw_accounts = self._db.list_user_accounts()
+            accounts = [self._serialize_account(a) for a in raw_accounts]
+            workspace = None
+            active_id: Optional[str] = None
+            if raw_accounts:
+                target_aid = self._db.active_account_id
+                valid_ids = {int(a["id"]) for a in raw_accounts}
+                if target_aid not in valid_ids:
+                    target_aid = int(raw_accounts[0]["id"])
+                self._db.set_active_account(target_aid)
+                self._authenticated = True
+                active_id = str(target_aid)
+                workspace = self._workspace_snapshot()
             return {
                 "app_name": APP_NAME,
                 "version": APP_VERSION,
@@ -170,7 +182,8 @@ class SNSIDesktopBridge:
                 "max_accounts": MAX_ACCOUNTS,
                 "device_types": DEVICE_TYPES,
                 "accounts": accounts,
-                "active_account_id": str(self._db.active_account_id) if self._authenticated else None,
+                "active_account_id": active_id,
+                "workspace": workspace,
                 "has_default_admin_notice": self._db.has_default_admin_notice(),
                 "default_admin_username": DEFAULT_ADMIN_USERNAME,
                 "is_fullscreen": self._is_fullscreen,

@@ -104,8 +104,10 @@ export function loadMultiStore(): MultiAccountStore {
             workspace: sanitizeWorkspace(entry.workspace),
           }))
         : [];
-      // Mandatory login screen on startup: never auto-bypass login
-      return { accounts, activeAccountId: null };
+      return {
+        accounts,
+        activeAccountId: accounts.length > 0 ? accounts[0].profile.id : null,
+      };
     }
 
     const rawLegacy = localStorage.getItem(STORAGE_KEY);
@@ -135,16 +137,29 @@ export function loadMultiStore(): MultiAccountStore {
         };
         const migrated: MultiAccountStore = {
           accounts: [{ profile, workspace: ws }],
-          activeAccountId: null,
+          activeAccountId: migratedId,
         };
         saveMultiStore(migrated);
         return migrated;
       }
     }
   } catch {
-    // Fallback empty store
+    // Fallback default direct-entry store
   }
-  return { accounts: [], activeAccountId: null };
+  const defaultProfile: UserAccount = {
+    id: 'acc_1',
+    firstName: 'مدير',
+    lastName: 'النظام',
+    username: 'admin',
+    role: 'مسؤول الحظيرة المعلوماتية',
+    avatarUrl: 'preset:sapphire',
+    passwordHash: '',
+    createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+  };
+  return {
+    accounts: [{ profile: defaultProfile, workspace: createEmptyWorkspace('ar', 'light', 'fluent_blue') }],
+    activeAccountId: defaultProfile.id,
+  };
 }
 
 export function saveMultiStore(store: MultiAccountStore): void {

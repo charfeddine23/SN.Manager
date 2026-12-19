@@ -33,12 +33,12 @@ export function AvatarBadge({
 }) {
   const sizeClass =
     size === 'sm'
-      ? 'h-8 w-8 text-xs'
+      ? 'h-9 w-9 text-sm'
       : size === 'lg'
-        ? 'h-14 w-14 text-lg'
+        ? 'h-16 w-16 text-xl'
         : size === 'xl'
-          ? 'h-16 w-16 text-xl'
-          : 'h-11 w-11 text-sm';
+          ? 'h-20 w-20 text-2xl'
+          : 'h-12 w-12 text-base';
 
   const isPhoto = Boolean(avatarUrl && avatarUrl.startsWith('data:image/'));
   const gradient = AVATAR_GRADIENTS[avatarUrl] ?? AVATAR_GRADIENTS['preset:sapphire'];
@@ -48,14 +48,14 @@ export function AvatarBadge({
       <img
         src={avatarUrl}
         alt={`${firstName} ${lastName}`.trim() || 'Profile'}
-        className={`${sizeClass} shrink-0 rounded-full border border-[#D9D9D9] object-cover dark:border-[#3D3D3D] ${className}`}
+        className={`${sizeClass} shrink-0 rounded-full border border-[#DCE3EC] object-cover dark:border-[#2C333E] ${className}`}
       />
     );
   }
 
   return (
     <div
-      className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${gradient} font-semibold text-white select-none ${className}`}
+      className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${gradient} font-bold text-white shadow-sm select-none ${className}`}
     >
       {getInitials(firstName, lastName)}
     </div>
