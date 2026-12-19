@@ -331,6 +331,47 @@ class DatabaseManager:
                 (key, value),
             )
 
+    def default_backup_dir(self) -> Path:
+        return self.db_path.parent / "backups"
+
+    def get_backup_dir(self) -> Path:
+        raw = self.get_setting("backup_dir", "").strip()
+        if raw:
+            return Path(raw)
+        return self.default_backup_dir()
+
+    def set_backup_dir(self, raw_path: str) -> Path:
+        cleaned = (raw_path or "").strip()
+        if not cleaned:
+            self.set_setting("backup_dir", "")
+            target = self.default_backup_dir()
+        else:
+            target = Path(cleaned)
+            # Validate directory creation/writability
+            target.mkdir(parents=True, exist_ok=True)
+            self.set_setting("backup_dir", str(target))
+        target.mkdir(parents=True, exist_ok=True)
+        return target
+
+    def is_auto_backup_enabled(self) -> bool:
+        return self.get_setting("auto_backup_enabled", "1") != "0"
+
+    def set_auto_backup_enabled(self, enabled: bool) -> None:
+        self.set_setting("auto_backup_enabled", "1" if enabled else "0")
+
+    def get_all_app_settings(self) -> Dict[str, Any]:
+        return {
+            "backup_dir": str(self.get_backup_dir()),
+            "default_backup_dir": str(self.default_backup_dir()),
+            "auto_backup_enabled": self.is_auto_backup_enabled(),
+            "last_backup_at": self.get_setting("last_backup_at", ""),
+            "last_backup_path": self.get_setting("last_backup_path", ""),
+            "sidebar_open": self.get_setting("sidebar_open", "1") != "0",
+            "language": self.get_setting("ui_language", "ar"),
+            "theme": self.get_setting("ui_theme", "light"),
+            "preset": self.get_setting("ui_preset", "fluent_blue"),
+        }
+
     # ------------------------------------------------------------------
     # User Accounts & Salted Password Authentication (Up to 4 Accounts)
     # ------------------------------------------------------------------
@@ -533,15 +574,18 @@ class DatabaseManager:
     ) -> None:
         fields: List[str] = []
         params: List[Any] = []
-        if language in ("ar", "en"):
+        if language in ("ar", "en", "fr"):
             fields.append("language = ?")
             params.append(language)
+            self.set_setting("ui_language", language)
         if theme in ("dark", "light"):
             fields.append("theme = ?")
             params.append(theme)
+            self.set_setting("ui_theme", theme)
         if theme_preset:
             fields.append("theme_preset = ?")
             params.append(theme_preset)
+            self.set_setting("ui_preset", theme_preset)
         if motion_mode in (MOTION_90FPS, MOTION_60FPS, MOTION_OFF):
             fields.append("motion_mode = ?")
             params.append(motion_mode)
@@ -1357,19 +1401,76 @@ class DatabaseManager:
     # ------------------------------------------------------------------
     # Backup
     # ------------------------------------------------------------------
-    def backup_to_directory(self, target_dir: Path) -> Path:
-        """Create a consistent SQLite snapshot in target_dir with timestamp."""
+    def backup_to_directory(self, target_dir: Path, filename: Optional[str] = None) -> Path:
+        """Create a consistent atomic SQLite snapshot in target_dir with timestamp."""
         dest_dir = Path(target_dir)
         dest_dir.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        backup_file = dest_dir / f"it_assets_backup_{stamp}.db"
-        dest_conn = sqlite3.connect(str(backup_file))
+        backup_file = dest_dir / (filename or f"it_assets_backup_{stamp}.db")
+        tmp_file = dest_dir / f".{backup_file.name}.tmp"
+        dest_conn = sqlite3.connect(str(tmp_file))
         try:
             with dest_conn:
                 self._conn.backup(dest_conn)
         finally:
             dest_conn.close()
+        tmp_file.replace(backup_file)
+        now_label = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        self.set_setting("last_backup_at", now_label)
+        self.set_setting("last_backup_path", str(backup_file))
         return backup_file
+
+    def perform_auto_backup(self, max_history: int = 20) -> Dict[str, Any]:
+        """Immediately snapshot the DB into the configured backup dir (latest + rolling history)."""
+        if not self.is_auto_backup_enabled():
+            return {"ok": True, "skipped": True}
+        try:
+            dest_dir = self.get_backup_dir()
+            dest_dir.mkdir(parents=True, exist_ok=True)
+            latest_file = dest_dir / "it_assets_auto_latest.db"
+            tmp_latest = dest_dir / ".it_assets_auto_latest.db.tmp"
+            dest_conn = sqlite3.connect(str(tmp_latest))
+            try:
+                with dest_conn:
+                    self._conn.backup(dest_conn)
+            finally:
+                dest_conn.close()
+            tmp_latest.replace(latest_file)
+
+            # Rolling timestamped snapshot (max 1 per second avoided cleanly by overwriting same second)
+            stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            hist_file = dest_dir / f"it_assets_auto_{stamp}.db"
+            tmp_hist = dest_dir / f".{hist_file.name}.tmp"
+            hist_conn = sqlite3.connect(str(tmp_hist))
+            try:
+                with hist_conn:
+                    self._conn.backup(hist_conn)
+            finally:
+                hist_conn.close()
+            tmp_hist.replace(hist_file)
+
+            # Prune old auto snapshots cleanly
+            old_files = sorted(
+                dest_dir.glob("it_assets_auto_????????_??????.db"),
+                key=lambda p: p.stat().st_mtime,
+                reverse=True,
+            )
+            for stale in old_files[max_history:]:
+                try:
+                    stale.unlink()
+                except OSError:
+                    pass
+
+            now_label = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            self.set_setting("last_backup_at", now_label)
+            self.set_setting("last_backup_path", str(latest_file))
+            return {
+                "ok": True,
+                "last_backup_at": now_label,
+                "last_backup_path": str(latest_file),
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
 
     def restore_from_backup(self, backup_file: Path) -> None:
         """Validate a SQLite backup file and restore its contents cleanly into the active database."""
@@ -1384,7 +1485,7 @@ class DatabaseManager:
                 for r in src_conn.execute("SELECT name FROM sqlite_master WHERE type = 'table';").fetchall()
             }
             if not {"assets", "user_accounts"}.issubset(tables):
-                raise ValueError("Selected file is not a valid SNSI Manager backup database.")
+                raise ValueError("Selected file is not a valid S Manager backup database.")
             src_conn.backup(self._conn)
         finally:
             src_conn.close()

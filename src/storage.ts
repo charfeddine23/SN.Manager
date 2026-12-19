@@ -19,9 +19,88 @@ import {
 
 const STORAGE_KEY = 'snsi_manager_local_db_v1';
 const MULTI_STORAGE_KEY = 'snsi_manager_accounts_db_v2';
+const PREFS_STORAGE_KEY = 's_manager_prefs_v1';
+const AUTO_BACKUP_STORAGE_KEY = 's_manager_auto_backup_latest';
 
 export const APP_VERSION_LABEL = 'v1.0.0';
 export const DEFAULT_DB_DISPLAY_PATH = 'C:\\IT_Asset_Manager\\it_assets.db';
+export const DEFAULT_BACKUP_DISPLAY_DIR = 'C:\\IT_Asset_Manager\\backups';
+
+export interface PersistedPrefs {
+  language: Language;
+  theme: 'light' | 'dark';
+  preset: ThemePreset;
+  sidebarOpen: boolean;
+  backupDir: string;
+  autoBackupEnabled: boolean;
+  lastBackupAt: string;
+  lastBackupPath: string;
+}
+
+export function loadPersistedPrefs(): PersistedPrefs {
+  const defaults: PersistedPrefs = {
+    language: 'ar',
+    theme: 'light',
+    preset: 'fluent_blue',
+    sidebarOpen: true,
+    backupDir: DEFAULT_BACKUP_DISPLAY_DIR,
+    autoBackupEnabled: true,
+    lastBackupAt: '',
+    lastBackupPath: '',
+  };
+  try {
+    const raw = localStorage.getItem(PREFS_STORAGE_KEY);
+    if (!raw) return defaults;
+    const p = JSON.parse(raw) as Partial<PersistedPrefs>;
+    const lang: Language = p.language === 'en' ? 'en' : p.language === 'fr' ? 'fr' : 'ar';
+    return {
+      language: lang,
+      theme: p.theme === 'dark' ? 'dark' : 'light',
+      preset: normalizePreset(p.preset),
+      sidebarOpen: typeof p.sidebarOpen === 'boolean' ? p.sidebarOpen : true,
+      backupDir: typeof p.backupDir === 'string' && p.backupDir.trim() ? p.backupDir.trim() : DEFAULT_BACKUP_DISPLAY_DIR,
+      autoBackupEnabled: typeof p.autoBackupEnabled === 'boolean' ? p.autoBackupEnabled : true,
+      lastBackupAt: typeof p.lastBackupAt === 'string' ? p.lastBackupAt : '',
+      lastBackupPath: typeof p.lastBackupPath === 'string' ? p.lastBackupPath : '',
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export function savePersistedPrefs(partial: Partial<PersistedPrefs>): PersistedPrefs {
+  const next: PersistedPrefs = { ...loadPersistedPrefs(), ...partial };
+  try {
+    localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage quota errors
+  }
+  return next;
+}
+
+export function writeWebAutoBackupSnapshot(
+  workspace: SnsiStoreState,
+  backupDir: string
+): { lastBackupAt: string; lastBackupPath: string } {
+  const now = new Date();
+  const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate()
+  ).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(
+    now.getMinutes()
+  ).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+  const cleanDir = (backupDir || DEFAULT_BACKUP_DISPLAY_DIR).replace(/[\\/]+$/, '');
+  const path = `${cleanDir}\\s_manager_auto_latest.json`;
+  try {
+    localStorage.setItem(
+      AUTO_BACKUP_STORAGE_KEY,
+      JSON.stringify({ savedAt: stamp, backupPath: path, workspace })
+    );
+  } catch {
+    // ignore quota errors
+  }
+  savePersistedPrefs({ lastBackupAt: stamp, lastBackupPath: path });
+  return { lastBackupAt: stamp, lastBackupPath: path };
+}
 
 export const DEFAULT_WORKSPACE: SnsiStoreState = {
   nextAssetId: 1,
@@ -82,8 +161,18 @@ function sanitizeWorkspace(raw?: Partial<SnsiStoreState>): SnsiStoreState {
     settings: {
       theme: raw?.settings?.theme === 'dark' ? 'dark' : 'light',
       preset: normalizePreset(raw?.settings?.preset),
-      language: raw?.settings?.language === 'en' ? 'en' : 'ar',
+      language:
+        raw?.settings?.language === 'en'
+          ? 'en'
+          : raw?.settings?.language === 'fr'
+            ? 'fr'
+            : 'ar',
       breathingEnabled: false,
+      sidebarOpen: raw?.settings?.sidebarOpen,
+      backupDir: raw?.settings?.backupDir,
+      autoBackupEnabled: raw?.settings?.autoBackupEnabled,
+      lastBackupAt: raw?.settings?.lastBackupAt,
+      lastBackupPath: raw?.settings?.lastBackupPath,
     },
   };
 }
@@ -546,6 +635,18 @@ export const HEADERS_EN = [
   'C12 Voucher No',
 ];
 
+export const HEADERS_FR = [
+  'ID',
+  'N° de série',
+  'Désignation',
+  'Type d’appareil',
+  'Bénéficiaire',
+  'Fournisseur',
+  'Statut',
+  'Date de réception',
+  'N° Bon C12',
+];
+
 export function downloadAssetsCsv(assets: Asset[]): void {
   const escape = (v: string | number) => {
     const s = String(v ?? '');
@@ -602,6 +703,7 @@ export function downloadAssetsPdf(
   filterSummary: string
 ): void {
   const isAr = lang === 'ar';
+  const isFr = lang === 'fr';
   const W = 1754;
   const H = 1240;
   const marginX = 48;
@@ -610,7 +712,7 @@ export function downloadAssetsPdf(
   const rowsPerPage = 19;
   const totalPages = Math.max(1, Math.ceil(assets.length / rowsPerPage));
 
-  const baseHeaders = isAr ? HEADERS_AR : HEADERS_EN;
+  const baseHeaders = isAr ? HEADERS_AR : isFr ? HEADERS_FR : HEADERS_EN;
   const baseWidths = [74, 210, 290, 174, 210, 180, 170, 160, 190]; // Sum = 1658
   const colOrder = isAr ? [8, 7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -654,15 +756,19 @@ export function downloadAssetsPdf(
     ctx.font = '700 26px "Arial", "Segoe UI", Tahoma, sans-serif';
     ctx.textAlign = isAr ? 'right' : 'left';
     const title = isAr
-      ? 'SNSI Manager — سجل جرد العتاد المعلوماتي (A4 عرضي)'
-      : 'SNSI Manager — IT Assets Inventory Registry (A4 Landscape)';
+      ? 'S Manager — سجل جرد عتاد الإعلام الآلي (A4 عرضي)'
+      : isFr
+        ? 'S Manager — Registre d’inventaire du matériel (A4 Paysage)'
+        : 'S Manager — IT Assets Inventory Registry (A4 Landscape)';
     ctx.fillText(title, isAr ? W - marginX : marginX, marginY + 18);
 
     ctx.fillStyle = '#605E5C';
     ctx.font = '400 17px "Arial", "Segoe UI", Tahoma, sans-serif';
     const metaText = isAr
       ? `التاريخ: ${stamp}  |  عدد السجلات: ${assets.length}${filterSummary ? `  |  ${filterSummary}` : ''}`
-      : `Generated: ${stamp}  |  Records: ${assets.length}${filterSummary ? `  |  ${filterSummary}` : ''}`;
+      : isFr
+        ? `Généré le : ${stamp}  |  Équipements : ${assets.length}${filterSummary ? `  |  ${filterSummary}` : ''}`
+        : `Generated: ${stamp}  |  Records: ${assets.length}${filterSummary ? `  |  ${filterSummary}` : ''}`;
     ctx.fillText(metaText, isAr ? W - marginX : marginX, marginY + 50);
 
     ctx.fillStyle = '#0078D4';
@@ -724,8 +830,10 @@ export function downloadAssetsPdf(
     ctx.textAlign = 'center';
     ctx.fillText(
       isAr
-        ? `صفحة ${pageIdx + 1} من ${totalPages} — SNSI Manager`
-        : `Page ${pageIdx + 1} of ${totalPages} — SNSI Manager`,
+        ? `صفحة ${pageIdx + 1} من ${totalPages} — S Manager`
+        : isFr
+          ? `Page ${pageIdx + 1} sur ${totalPages} — S Manager`
+          : `Page ${pageIdx + 1} of ${totalPages} — S Manager`,
       W / 2,
       H - 26
     );
@@ -743,7 +851,7 @@ export function downloadDatabaseBackup(store: SnsiStoreState): void {
   const blob = new Blob([JSON.stringify(store, null, 2)], {
     type: 'application/json;charset=utf-8',
   });
-  triggerDownload(blob, `snsi_manager_backup_${stamp}.json`);
+  triggerDownload(blob, `s_manager_backup_${stamp}.json`);
 }
 
 function triggerDownload(blob: Blob, filename: string): void {

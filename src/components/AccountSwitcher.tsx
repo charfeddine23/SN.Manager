@@ -87,7 +87,7 @@ export default function AccountSwitcher({
           <span className="office-accent-bg inline-flex h-7 w-7 items-center justify-center rounded-[3px] text-sm font-bold">
             S
           </span>
-          <span className="font-latin tracking-wide">SNSI Manager</span>
+          <span className="font-latin tracking-wide">S Manager</span>
           <span className="text-[#605E5C] dark:text-[#B0B0B0]">|</span>
           <span className="text-[#605E5C] dark:text-[#B0B0B0]">
             {isAr ? 'تسجيل الدخول إلى مساحة العمل' : 'Workspace Sign-In'}

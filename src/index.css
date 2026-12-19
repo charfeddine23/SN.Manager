@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* SNSI Manager — Luxury Enterprise Fluent Design System */
+/* S Manager — Luxury Enterprise Fluent Design System */
 :root {
   --office-accent: #0b63b8;
   --office-accent-hover: #084f94;

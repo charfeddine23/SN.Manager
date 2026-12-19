@@ -190,6 +190,18 @@ EXPORT_HEADERS_EN = [
     "C12 Voucher No",
 ]
 
+EXPORT_HEADERS_FR = [
+    "ID",
+    "N° de série",
+    "Désignation",
+    "Type d'appareil",
+    "Bénéficiaire",
+    "Fournisseur",
+    "Statut",
+    "Date de réception",
+    "N° Bon C12",
+]
+
 
 def _asset_row_values(row: Dict[str, Any], dash_empty: bool = False) -> List[Any]:
     empty = "—" if dash_empty else ""
@@ -344,7 +356,7 @@ def export_assets_to_pdf(
         rightMargin=10 * mm,
         topMargin=12 * mm,
         bottomMargin=12 * mm,
-        title="SNSI Manager - IT Assets A4 Landscape",
+        title="S Manager - IT Assets A4 Landscape",
     )
 
     title_style = ParagraphStyle(
@@ -388,16 +400,25 @@ def export_assets_to_pdf(
         textColor=colors.white,
     )
 
+    is_fr = lang == "fr"
     title_raw = (
-        "SNSI Manager — قائمة جرد عتاد تقنية المعلومات"
+        "S Manager — قائمة جرد عتاد الإعلام الآلي"
         if is_ar
-        else "SNSI Manager — IT Assets Inventory Registry"
+        else (
+            "S Manager — Registre d'inventaire du matériel informatique"
+            if is_fr
+            else "S Manager — IT Assets Inventory Registry"
+        )
     )
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
     meta_raw = (
         f"تاريخ الطباعة: {stamp} | إجمالي السجلات: {len(assets)}"
         if is_ar
-        else f"Generated: {stamp} | Total Assets: {len(assets)}"
+        else (
+            f"Généré le : {stamp} | Total des équipements : {len(assets)}"
+            if is_fr
+            else f"Generated: {stamp} | Total Assets: {len(assets)}"
+        )
     )
     if filter_summary.strip():
         meta_raw += f" | {filter_summary.strip()}"
@@ -413,7 +434,7 @@ def export_assets_to_pdf(
     if is_ar:
         cols_order = list(reversed(cols_order))
 
-    raw_headers = EXPORT_HEADERS_AR if is_ar else EXPORT_HEADERS_EN
+    raw_headers = EXPORT_HEADERS_AR if is_ar else (EXPORT_HEADERS_FR if is_fr else EXPORT_HEADERS_EN)
     table_rows: List[List[Any]] = [
         [Paragraph(_shape_rtl_text(raw_headers[i]), header_cell_style) for i in cols_order]
     ]
@@ -469,12 +490,17 @@ def export_assets_to_printable_html(
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     is_ar = lang == "ar"
+    is_fr = lang == "fr"
     direction = "rtl" if is_ar else "ltr"
-    headers = EXPORT_HEADERS_AR if is_ar else EXPORT_HEADERS_EN
+    headers = EXPORT_HEADERS_AR if is_ar else (EXPORT_HEADERS_FR if is_fr else EXPORT_HEADERS_EN)
     title = (
-        "SNSI Manager — قائمة العتاد (A4 ورقة عريضة)"
+        "S Manager — قائمة العتاد (A4 ورقة عريضة)"
         if is_ar
-        else "SNSI Manager — IT Assets List (A4 Landscape)"
+        else (
+            "S Manager — Liste du matériel informatique (A4 Paysage)"
+            if is_fr
+            else "S Manager — IT Assets List (A4 Landscape)"
+        )
     )
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
 

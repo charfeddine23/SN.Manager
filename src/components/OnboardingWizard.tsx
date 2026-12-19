@@ -129,7 +129,7 @@ export default function OnboardingWizard({
           <span className="office-accent-bg inline-flex h-7 w-7 items-center justify-center rounded-[3px] text-sm font-bold">
             S
           </span>
-          <span className="font-latin">SNSI Manager</span>
+          <span className="font-latin">S Manager</span>
           <span className="text-[#605E5C] dark:text-[#B0B0B0]">|</span>
           <span className="text-[#605E5C] dark:text-[#B0B0B0]">
             {isAr ? 'إعداد حساب محلي جديد' : 'Create Local Workspace Account'}

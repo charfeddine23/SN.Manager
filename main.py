@@ -1,4 +1,4 @@
-"""Entry point for SNSI Manager — PyWebView (Edge WebView2) Desktop App with crisp Fluent UI."""
+"""Entry point for S Manager — PyWebView (Edge WebView2) Desktop App with crisp Fluent UI."""
 
 from __future__ import annotations
 
@@ -94,12 +94,30 @@ def _run_webview() -> None:
     except Exception:
         pass
 
-    start_kwargs = {"http_server": True, "debug": False}
+    icon_path: Path | None = None
+    for candidate in (
+        get_resource_path("snsi_app/assets/s_manager.ico"),
+        get_resource_path("dist/assets/s_manager_icon.png"),
+        Path(__file__).resolve().parent / "snsi_app" / "assets" / "s_manager.ico",
+    ):
+        if candidate.is_file():
+            icon_path = candidate.resolve()
+            break
+
+    start_kwargs: dict = {"http_server": True, "debug": False}
     if os.name == "nt":
         start_kwargs["gui"] = "edgechromium"
+    if icon_path is not None:
+        start_kwargs["icon"] = str(icon_path)
 
     try:
         webview.start(**start_kwargs)
+    except TypeError:
+        start_kwargs.pop("icon", None)
+        try:
+            webview.start(**start_kwargs)
+        except Exception:
+            webview.start(http_server=True, debug=False)
     except Exception:
         # Retry with platform default GUI backend if edgechromium is unavailable
         webview.start(http_server=True, debug=False)

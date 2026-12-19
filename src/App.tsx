@@ -6,6 +6,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  Clock,
   Copy,
   Database,
   Eye,
@@ -13,6 +14,7 @@ import {
   FileJson,
   FileSpreadsheet,
   FileText,
+  FolderOpen,
   Globe,
   History,
   KeyRound,
@@ -28,10 +30,10 @@ import {
   Save,
   Search,
   Settings,
+  ShieldCheck,
   Sun,
   Table2,
   Trash2,
-  UserCog,
   Users,
   Wrench,
   X,
@@ -42,7 +44,6 @@ import {
   BeneficiaryModal,
   ConfirmDialog,
   DeviceHistoryModal,
-  EditProfileModal,
   ModalShell,
   OpenTicketModal,
   ResolveTicketModal,
@@ -55,7 +56,9 @@ import {
   statusChipClass,
 } from './components/WorldClassUI';
 import {
+  BackupMetaDTO,
   DesktopAccountDTO,
+  DesktopAppSettingsDTO,
   DesktopBootstrapDTO,
   DesktopJsonAnalysisDTO,
   PyWebViewApi,
@@ -63,6 +66,7 @@ import {
 } from './desktopBridge';
 import {
   APP_VERSION_LABEL,
+  DEFAULT_BACKUP_DISPLAY_DIR,
   DEFAULT_DB_DISPLAY_PATH,
   ParsedJsonImport,
   analyzeJsonImport,
@@ -73,7 +77,10 @@ import {
   downloadAssetsPdf,
   downloadDatabaseBackup,
   loadMultiStore,
+  loadPersistedPrefs,
   saveMultiStore,
+  savePersistedPrefs,
+  writeWebAutoBackupSnapshot,
 } from './storage';
 import {
   ASSET_STATUSES,
@@ -93,9 +100,9 @@ import {
   Supplier,
   ThemeMode,
   ThemePreset,
-  UserAccount,
   formatStatus,
   hasArabic,
+  tr,
 } from './types';
 
 type SortKey =
@@ -138,15 +145,24 @@ export default function App() {
   const [bootReady, setBootReady] = useState(false);
   const [bootstrap, setBootstrap] = useState<DesktopBootstrapDTO | null>(null);
 
+  const [initialPrefs] = useState(() => loadPersistedPrefs());
   const [multiStore, setMultiStore] = useState<MultiAccountStore>(() => loadMultiStore());
-  const [guestLang, setGuestLang] = useState<Language>('ar');
-  const [guestTheme, setGuestTheme] = useState<ThemeMode>('light');
-  const [guestPreset, setGuestPreset] = useState<ThemePreset>('fluent_blue');
+  const [guestLang, setGuestLang] = useState<Language>(initialPrefs.language);
+  const [guestTheme, setGuestTheme] = useState<ThemeMode>(initialPrefs.theme);
+  const [guestPreset, setGuestPreset] = useState<ThemePreset>(initialPrefs.preset);
 
   const [route, setRoute] = useState<RouteKey>('assets');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+    typeof window !== 'undefined' && window.innerWidth < 1024 ? false : initialPrefs.sidebarOpen
   );
+  const [backupDir, setBackupDir] = useState<string>(initialPrefs.backupDir);
+  const [defaultBackupDir, setDefaultBackupDir] = useState<string>(DEFAULT_BACKUP_DISPLAY_DIR);
+  const [backupDirDraft, setBackupDirDraft] = useState<string>(initialPrefs.backupDir);
+  const [autoBackupEnabled, setAutoBackupEnabled] = useState<boolean>(
+    initialPrefs.autoBackupEnabled
+  );
+  const [lastBackupAt, setLastBackupAt] = useState<string>(initialPrefs.lastBackupAt);
+  const [lastBackupPath, setLastBackupPath] = useState<string>(initialPrefs.lastBackupPath);
   const [toast, setToast] = useState<{ msg: string; kind: 'ok' | 'err' } | null>(null);
 
   // Filters & Search
@@ -187,7 +203,6 @@ export default function App() {
   } | null>(null);
   const [openTicketModal, setOpenTicketModal] = useState(false);
   const [resolveTicketTarget, setResolveTicketTarget] = useState<MaintenanceLog | null>(null);
-  const [editProfileOpen, setEditProfileOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
@@ -233,6 +248,47 @@ export default function App() {
     }, 3200);
   }, []);
 
+  const applyDesktopSettings = useCallback((s?: DesktopAppSettingsDTO) => {
+    if (!s) return;
+    setBackupDir(s.backup_dir);
+    setBackupDirDraft(s.backup_dir);
+    if (s.default_backup_dir) setDefaultBackupDir(s.default_backup_dir);
+    setAutoBackupEnabled(Boolean(s.auto_backup_enabled));
+    setLastBackupAt(s.last_backup_at || '');
+    setLastBackupPath(s.last_backup_path || '');
+    if (typeof window === 'undefined' || window.innerWidth >= 1024) {
+      setSidebarOpen(Boolean(s.sidebar_open));
+    }
+    savePersistedPrefs({
+      language: s.language,
+      theme: s.theme,
+      preset: s.preset,
+      sidebarOpen: Boolean(s.sidebar_open),
+      backupDir: s.backup_dir,
+      autoBackupEnabled: Boolean(s.auto_backup_enabled),
+      lastBackupAt: s.last_backup_at || '',
+      lastBackupPath: s.last_backup_path || '',
+    });
+  }, []);
+
+  const syncBackupMeta = useCallback(
+    (meta?: BackupMetaDTO) => {
+      if (!meta) return;
+      if (meta.last_backup_at) {
+        setLastBackupAt(meta.last_backup_at);
+        savePersistedPrefs({ lastBackupAt: meta.last_backup_at });
+      }
+      if (meta.last_backup_path) {
+        setLastBackupPath(meta.last_backup_path);
+        savePersistedPrefs({ lastBackupPath: meta.last_backup_path });
+      }
+      if (meta.auto_backup_error) {
+        showToast(meta.auto_backup_error, 'err');
+      }
+    },
+    [showToast]
+  );
+
   // Boot: Detect PyWebView desktop API or use localStorage preview fallback
   useEffect(() => {
     let mounted = true;
@@ -244,6 +300,9 @@ export default function App() {
           const res = await api.get_bootstrap();
           if (res.ok && res.data && mounted) {
             setBootstrap(res.data);
+            if (res.data.settings) {
+              applyDesktopSettings(res.data.settings);
+            }
             const accounts = res.data.accounts.map(dtoToAccountEntry);
             const activeId = res.data.active_account_id || accounts[0]?.profile.id || null;
             let ws = res.data.workspace ?? null;
@@ -253,21 +312,31 @@ export default function App() {
                 ws = wsRes.data;
               }
             }
-            const hydratedAccounts = accounts.map((acc) =>
-              acc.profile.id === activeId && ws
+            const sLang = res.data.settings?.language;
+            const sTheme = res.data.settings?.theme;
+            const sPreset = res.data.settings?.preset;
+            const hydratedAccounts = accounts.map((acc) => {
+              const nextSettings = {
+                ...acc.workspace.settings,
+                ...(sLang ? { language: sLang } : {}),
+                ...(sTheme ? { theme: sTheme } : {}),
+                ...(sPreset ? { preset: sPreset } : {}),
+              };
+              return acc.profile.id === activeId && ws
                 ? {
                     ...acc,
                     profile: { ...acc.profile, assetCount: ws.assets.length },
                     workspace: {
                       ...acc.workspace,
+                      settings: nextSettings,
                       assets: ws.assets,
                       beneficiaries: ws.beneficiaries,
                       suppliers: ws.suppliers ?? acc.workspace.suppliers ?? [],
                       maintenanceLogs: ws.maintenance_logs,
                     },
                   }
-                : acc
-            );
+                : { ...acc, workspace: { ...acc.workspace, settings: nextSettings } };
+            });
             if (activeId && hydratedAccounts.length > 0) {
               setMultiStore({ accounts: hydratedAccounts, activeAccountId: activeId });
             }
@@ -275,13 +344,36 @@ export default function App() {
         } catch {
           // Keep safe fallback state
         }
+      } else if (mounted) {
+        // Hydrate web preview store settings from persisted prefs
+        const prefs = loadPersistedPrefs();
+        setMultiStore((prev) => ({
+          ...prev,
+          accounts: prev.accounts.map((acc) => ({
+            ...acc,
+            workspace: {
+              ...acc.workspace,
+              settings: {
+                ...acc.workspace.settings,
+                language: prefs.language,
+                theme: prefs.theme,
+                preset: prefs.preset,
+                sidebarOpen: prefs.sidebarOpen,
+                backupDir: prefs.backupDir,
+                autoBackupEnabled: prefs.autoBackupEnabled,
+                lastBackupAt: prefs.lastBackupAt,
+                lastBackupPath: prefs.lastBackupPath,
+              },
+            },
+          })),
+        }));
       }
       if (mounted) setBootReady(true);
     });
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [applyDesktopSettings]);
 
   // Persist localStorage in web preview mode only
   useEffect(() => {
@@ -337,20 +429,33 @@ export default function App() {
   );
 
   const updateActiveWorkspace = useCallback(
-    (updater: (ws: SnsiStoreState) => SnsiStoreState) => {
+    (updater: (ws: SnsiStoreState) => SnsiStoreState, triggerAutoBackup = false) => {
+      let snapshotForBackup: SnsiStoreState | null = null;
       setMultiStore((prev) => {
         if (!prev.activeAccountId) return prev;
         return {
           ...prev,
-          accounts: prev.accounts.map((acc) =>
-            acc.profile.id === prev.activeAccountId
-              ? { ...acc, workspace: updater(acc.workspace) }
-              : acc
-          ),
+          accounts: prev.accounts.map((acc) => {
+            if (acc.profile.id !== prev.activeAccountId) return acc;
+            const nextWs = updater(acc.workspace);
+            if (triggerAutoBackup) {
+              snapshotForBackup = nextWs;
+            }
+            return { ...acc, workspace: nextWs };
+          }),
         };
       });
+      if (triggerAutoBackup && autoBackupEnabled && !desktopMode) {
+        window.setTimeout(() => {
+          if (snapshotForBackup) {
+            const meta = writeWebAutoBackupSnapshot(snapshotForBackup, backupDir);
+            setLastBackupAt(meta.lastBackupAt);
+            setLastBackupPath(meta.lastBackupPath);
+          }
+        }, 0);
+      }
     },
-    []
+    [autoBackupEnabled, backupDir, desktopMode]
   );
 
   const assets = activeEntry?.workspace.assets ?? [];
@@ -398,14 +503,16 @@ export default function App() {
       if (sortKey === 'id') {
         cmp = a.id - b.id;
       } else {
-        cmp = String(a[sortKey] || '').localeCompare(String(b[sortKey] || ''), isAr ? 'ar' : 'en', {
-          numeric: true,
-        });
+        cmp = String(a[sortKey] || '').localeCompare(
+          String(b[sortKey] || ''),
+          activeLang === 'ar' ? 'ar' : activeLang === 'fr' ? 'fr' : 'en',
+          { numeric: true }
+        );
       }
       return sortDir === 'asc' ? cmp : -cmp;
     });
     return sorted;
-  }, [assets, searchQuery, statusFilter, deviceTypeFilter, beneficiaryFilter, supplierFilter, sortKey, sortDir, isAr]);
+  }, [assets, searchQuery, statusFilter, deviceTypeFilter, beneficiaryFilter, supplierFilter, sortKey, sortDir, activeLang]);
 
   const selectedAsset = useMemo(
     () => filteredAssets.find((a) => a.id === selectedAssetId) ?? null,
@@ -478,9 +585,16 @@ export default function App() {
       if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(text).catch(() => {});
       }
-      showToast(isAr ? `تم نسخ ${label}: ${text}` : `Copied ${label}: ${text}`);
+      showToast(
+        tr(
+          activeLang,
+          `تم نسخ ${label}: ${text}`,
+          `Copied ${label}: ${text}`,
+          `Copié ${label} : ${text}`
+        )
+      );
     },
-    [isAr, showToast]
+    [activeLang, showToast]
   );
 
   // Close export dropdown on outside click
@@ -546,10 +660,6 @@ export default function App() {
         }
         if (resolveTicketTarget) {
           setResolveTicketTarget(null);
-          return;
-        }
-        if (editProfileOpen) {
-          setEditProfileOpen(false);
           return;
         }
         if (drawerOpen) {
@@ -619,7 +729,6 @@ export default function App() {
     historyData,
     openTicketModal,
     resolveTicketTarget,
-    editProfileOpen,
     commandOpen,
     exportMenuOpen,
     drawerOpen,
@@ -634,9 +743,20 @@ export default function App() {
     supplier_filter: supplierFilter,
   });
 
-  // Preferences updates
-  const handleToggleLanguage = async () => {
-    const next: Language = activeLang === 'ar' ? 'en' : 'ar';
+  // Preferences updates (always persisted in localStorage + desktop SQLite)
+  const handleToggleSidebar = async () => {
+    const next = !sidebarOpen;
+    setSidebarOpen(next);
+    if (typeof window === 'undefined' || window.innerWidth >= 1024) {
+      savePersistedPrefs({ sidebarOpen: next });
+      if (desktopApi) {
+        await desktopApi.update_preferences({ sidebarOpen: next });
+      }
+    }
+  };
+
+  const handleSetLanguage = async (next: Language) => {
+    savePersistedPrefs({ language: next });
     if (!activeEntry) {
       setGuestLang(next);
       return;
@@ -647,8 +767,14 @@ export default function App() {
     }
   };
 
+  const handleToggleLanguage = async () => {
+    const next: Language = activeLang === 'ar' ? 'fr' : activeLang === 'fr' ? 'en' : 'ar';
+    await handleSetLanguage(next);
+  };
+
   const handleToggleTheme = async () => {
     const next: ThemeMode = activeTheme === 'dark' ? 'light' : 'dark';
+    savePersistedPrefs({ theme: next });
     if (!activeEntry) {
       setGuestTheme(next);
       return;
@@ -660,6 +786,7 @@ export default function App() {
   };
 
   const handleSetPreset = async (preset: ThemePreset) => {
+    savePersistedPrefs({ preset });
     if (!activeEntry) {
       setGuestPreset(preset);
       return;
@@ -668,6 +795,123 @@ export default function App() {
     if (desktopApi) {
       await desktopApi.update_preferences({ preset });
     }
+  };
+
+  const handleSaveBackupDir = async (dirToSave?: string) => {
+    const trimmed = (dirToSave ?? backupDirDraft).trim();
+    if (!trimmed) {
+      showToast(
+        tr(
+          activeLang,
+          'يرجى إدخال مسار مجلد صالح.',
+          'Please enter a valid folder path.',
+          'Veuillez saisir un chemin de dossier valide.'
+        ),
+        'err'
+      );
+      return;
+    }
+    if (desktopApi) {
+      const res = await desktopApi.set_backup_dir(trimmed);
+      if (res.ok && res.data) {
+        if (res.data.settings) {
+          applyDesktopSettings(res.data.settings);
+        } else {
+          setBackupDir(res.data.backup_dir);
+          setBackupDirDraft(res.data.backup_dir);
+          savePersistedPrefs({ backupDir: res.data.backup_dir });
+        }
+        showToast(
+          tr(
+            activeLang,
+            'تم حفظ مكان النسخ الاحتياطي بنجاح.',
+            'Backup location updated.',
+            'Emplacement de sauvegarde enregistré.'
+          )
+        );
+      } else {
+        showToast(res.error || 'Error', 'err');
+      }
+      return;
+    }
+    setBackupDir(trimmed);
+    setBackupDirDraft(trimmed);
+    savePersistedPrefs({ backupDir: trimmed });
+    updateActiveWorkspace((ws) => ({
+      ...ws,
+      settings: { ...ws.settings, backupDir: trimmed },
+    }));
+    showToast(
+      tr(
+        activeLang,
+        'تم حفظ مكان النسخ الاحتياطي بنجاح.',
+        'Backup location updated.',
+        'Emplacement de sauvegarde enregistré.'
+      )
+    );
+  };
+
+  const handleBrowseBackupDir = async () => {
+    if (!desktopApi) return;
+    const res = await desktopApi.choose_backup_dir();
+    if (res.ok && res.data && !res.data.cancelled) {
+      if (res.data.settings) {
+        applyDesktopSettings(res.data.settings);
+      } else if (res.data.backup_dir) {
+        setBackupDir(res.data.backup_dir);
+        setBackupDirDraft(res.data.backup_dir);
+        savePersistedPrefs({ backupDir: res.data.backup_dir });
+      }
+      showToast(
+        tr(
+          activeLang,
+          'تم تحديث مجلد النسخ الاحتياطي.',
+          'Backup folder updated.',
+          'Dossier de sauvegarde mis à jour.'
+        )
+      );
+    } else if (!res.ok) {
+      showToast(res.error || 'Error', 'err');
+    }
+  };
+
+  const handleOpenBackupDir = async () => {
+    if (!desktopApi) return;
+    const res = await desktopApi.open_backup_dir();
+    if (!res.ok) {
+      showToast(res.error || 'Error', 'err');
+    }
+  };
+
+  const handleToggleAutoBackup = async () => {
+    const next = !autoBackupEnabled;
+    setAutoBackupEnabled(next);
+    savePersistedPrefs({ autoBackupEnabled: next });
+    updateActiveWorkspace((ws) => ({
+      ...ws,
+      settings: { ...ws.settings, autoBackupEnabled: next },
+    }));
+    if (desktopApi) {
+      const res = await desktopApi.set_auto_backup_enabled(next);
+      if (res.ok && res.data?.settings) {
+        applyDesktopSettings(res.data.settings);
+      }
+    }
+    showToast(
+      next
+        ? tr(
+            activeLang,
+            'تم تفعيل النسخ الاحتياطي التلقائي الفوري.',
+            'Instant auto-backup enabled.',
+            'Sauvegarde automatique instantanée activée.'
+          )
+        : tr(
+            activeLang,
+            'تم إيقاف النسخ الاحتياطي التلقائي.',
+            'Auto-backup paused.',
+            'Sauvegarde automatique désactivée.'
+          )
+    );
   };
 
   // CRUD Handlers
@@ -683,16 +927,31 @@ export default function App() {
         return res.error || (isAr ? 'حدث خطأ أثناء الحفظ.' : 'Save failed.');
       }
       applyDesktopWorkspace(activeEntry.profile.id, res.data.workspace);
+      syncBackupMeta(res.data.backup_meta);
       setAssetModal({ open: false, editing: null });
-      showToast(editing ? (isAr ? 'تم تحديث الجهاز.' : 'Asset updated.') : isAr ? 'تمت إضافة الجهاز.' : 'Asset added.');
+      showToast(
+        editing
+          ? tr(activeLang, 'تم تحديث الجهاز.', 'Asset updated.', 'Équipement mis à jour.')
+          : tr(activeLang, 'تمت إضافة الجهاز.', 'Asset added.', 'Équipement ajouté.')
+      );
       return null;
     }
 
     if (!editing && assets.some((a) => a.serial_number === payload.serial_number)) {
-      return isAr ? 'الرقم التسلسلي موجود مسبقاً.' : 'Serial number already exists.';
+      return tr(
+        activeLang,
+        'الرقم التسلسلي موجود مسبقاً.',
+        'Serial number already exists.',
+        'Ce numéro de série existe déjà.'
+      );
     }
     if (editing && assets.some((a) => a.id !== editing.id && a.serial_number === payload.serial_number)) {
-      return isAr ? 'الرقم التسلسلي موجود لجهاز آخر.' : 'Serial number already used by another asset.';
+      return tr(
+        activeLang,
+        'الرقم التسلسلي موجود لجهاز آخر.',
+        'Serial number already used by another asset.',
+        'Numéro de série déjà utilisé par un autre équipement.'
+      );
     }
 
     const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
@@ -758,9 +1017,13 @@ export default function App() {
         beneficiaryHistory: nextHist,
         assets: [created, ...ws.assets],
       };
-    });
+    }, true);
     setAssetModal({ open: false, editing: null });
-    showToast(editing ? (isAr ? 'تم تحديث الجهاز.' : 'Asset updated.') : isAr ? 'تمت إضافة الجهاز.' : 'Asset added.');
+    showToast(
+      editing
+        ? tr(activeLang, 'تم تحديث الجهاز.', 'Asset updated.', 'Équipement mis à jour.')
+        : tr(activeLang, 'تمت إضافة الجهاز.', 'Asset added.', 'Équipement ajouté.')
+    );
     return null;
   };
 
@@ -770,19 +1033,23 @@ export default function App() {
       const res = await desktopApi.delete_asset(deleteTarget.id);
       if (res.ok && res.data) {
         applyDesktopWorkspace(activeEntry.profile.id, res.data.workspace);
+        syncBackupMeta(res.data.backup_meta);
       } else {
         showToast(res.error || 'Error', 'err');
       }
     } else {
-      updateActiveWorkspace((ws) => ({
-        ...ws,
-        assets: ws.assets.filter((a) => a.id !== deleteTarget.id),
-        maintenanceLogs: ws.maintenanceLogs.filter((m) => m.asset_id !== deleteTarget.id),
-      }));
+      updateActiveWorkspace(
+        (ws) => ({
+          ...ws,
+          assets: ws.assets.filter((a) => a.id !== deleteTarget.id),
+          maintenanceLogs: ws.maintenanceLogs.filter((m) => m.asset_id !== deleteTarget.id),
+        }),
+        true
+      );
     }
     if (selectedAssetId === deleteTarget.id) setSelectedAssetId(null);
     setDeleteTarget(null);
-    showToast(isAr ? 'تم حذف الجهاز.' : 'Asset deleted.');
+    showToast(tr(activeLang, 'تم حذف الجهاز.', 'Asset deleted.', 'Équipement supprimé.'));
   };
 
   const handleViewHistory = async (asset: Asset) => {
@@ -817,6 +1084,7 @@ export default function App() {
       });
       if (res.ok && res.data) {
         applyDesktopWorkspace(activeEntry.profile.id, res.data.workspace);
+        syncBackupMeta(res.data.backup_meta);
       }
       return;
     }
@@ -830,7 +1098,7 @@ export default function App() {
           { id: ws.nextBeneficiaryId, name, department: '', phone: '', notes: '' },
         ],
       };
-    });
+    }, true);
   };
 
   const handleSaveBeneficiary = async (payload: {
@@ -846,11 +1114,12 @@ export default function App() {
         ? await desktopApi.update_beneficiary(editing.id, payload)
         : await desktopApi.create_beneficiary(payload);
       if (!res.ok || !res.data) {
-        return res.error || (isAr ? 'تعذر الحفظ.' : 'Save failed.');
+        return res.error || tr(activeLang, 'تعذر الحفظ.', 'Save failed.', 'Échec de l’enregistrement.');
       }
       applyDesktopWorkspace(activeEntry.profile.id, res.data.workspace);
+      syncBackupMeta(res.data.backup_meta);
       setBeneficiaryModal({ open: false, editing: null });
-      showToast(isAr ? 'تم حفظ المستفيد.' : 'Beneficiary saved.');
+      showToast(tr(activeLang, 'تم حفظ المستفيد.', 'Beneficiary saved.', 'Bénéficiaire enregistré.'));
       return null;
     }
     updateActiveWorkspace((ws) => {
@@ -871,9 +1140,9 @@ export default function App() {
         nextBeneficiaryId: ws.nextBeneficiaryId + 1,
         beneficiaries: [...ws.beneficiaries, { id: ws.nextBeneficiaryId, ...payload }],
       };
-    });
+    }, true);
     setBeneficiaryModal({ open: false, editing: null });
-    showToast(isAr ? 'تم حفظ المستفيد.' : 'Beneficiary saved.');
+    showToast(tr(activeLang, 'تم حفظ المستفيد.', 'Beneficiary saved.', 'Bénéficiaire enregistré.'));
     return null;
   };
 
@@ -883,15 +1152,19 @@ export default function App() {
       const res = await desktopApi.delete_beneficiary(deleteBenTarget.id);
       if (res.ok && res.data) {
         applyDesktopWorkspace(activeEntry.profile.id, res.data.workspace);
+        syncBackupMeta(res.data.backup_meta);
       }
     } else {
-      updateActiveWorkspace((ws) => ({
-        ...ws,
-        beneficiaries: ws.beneficiaries.filter((b) => b.id !== deleteBenTarget.id),
-      }));
+      updateActiveWorkspace(
+        (ws) => ({
+          ...ws,
+          beneficiaries: ws.beneficiaries.filter((b) => b.id !== deleteBenTarget.id),
+        }),
+        true
+      );
     }
     setDeleteBenTarget(null);
-    showToast(isAr ? 'تم حذف المستفيد.' : 'Beneficiary deleted.');
+    showToast(tr(activeLang, 'تم حذف المستفيد.', 'Beneficiary deleted.', 'Bénéficiaire supprimé.'));
   };
 
   const handleQuickAddSupplier = async (name: string) => {
@@ -905,6 +1178,7 @@ export default function App() {
       });
       if (res.ok && res.data) {
         applyDesktopWorkspace(activeEntry.profile.id, res.data.workspace);
+        syncBackupMeta(res.data.backup_meta);
       }
       return;
     }
@@ -917,7 +1191,7 @@ export default function App() {
         nextSupplierId: nextId + 1,
         suppliers: [...list, { id: nextId, name, contact_info: '', phone: '', notes: '' }],
       };
-    });
+    }, true);
   };
 
   const handleSaveSupplier = async (payload: {
@@ -933,11 +1207,12 @@ export default function App() {
         ? await desktopApi.update_supplier(editing.id, payload)
         : await desktopApi.create_supplier(payload);
       if (!res.ok || !res.data) {
-        return res.error || (isAr ? 'تعذر الحفظ.' : 'Save failed.');
+        return res.error || tr(activeLang, 'تعذر الحفظ.', 'Save failed.', 'Échec de l’enregistrement.');
       }
       applyDesktopWorkspace(activeEntry.profile.id, res.data.workspace);
+      syncBackupMeta(res.data.backup_meta);
       setSupplierModal({ open: false, editing: null });
-      showToast(isAr ? 'تم حفظ المزود.' : 'Supplier saved.');
+      showToast(tr(activeLang, 'تم حفظ المزود.', 'Supplier saved.', 'Fournisseur enregistré.'));
       return null;
     }
     updateActiveWorkspace((ws) => {
@@ -958,9 +1233,9 @@ export default function App() {
         nextSupplierId: nextId + 1,
         suppliers: [...list, { id: nextId, ...payload }],
       };
-    });
+    }, true);
     setSupplierModal({ open: false, editing: null });
-    showToast(isAr ? 'تم حفظ المزود.' : 'Supplier saved.');
+    showToast(tr(activeLang, 'تم حفظ المزود.', 'Supplier saved.', 'Fournisseur enregistré.'));
     return null;
   };
 
@@ -970,15 +1245,19 @@ export default function App() {
       const res = await desktopApi.delete_supplier(deleteSupTarget.id);
       if (res.ok && res.data) {
         applyDesktopWorkspace(activeEntry.profile.id, res.data.workspace);
+        syncBackupMeta(res.data.backup_meta);
       }
     } else {
-      updateActiveWorkspace((ws) => ({
-        ...ws,
-        suppliers: (ws.suppliers ?? []).filter((s) => s.id !== deleteSupTarget.id),
-      }));
+      updateActiveWorkspace(
+        (ws) => ({
+          ...ws,
+          suppliers: (ws.suppliers ?? []).filter((s) => s.id !== deleteSupTarget.id),
+        }),
+        true
+      );
     }
     setDeleteSupTarget(null);
-    showToast(isAr ? 'تم حذف المزود.' : 'Supplier deleted.');
+    showToast(tr(activeLang, 'تم حذف المزود.', 'Supplier deleted.', 'Fournisseur supprimé.'));
   };
 
   const handleOpenTicket = async (payload: {
@@ -993,8 +1272,9 @@ export default function App() {
       const res = await desktopApi.open_maintenance_ticket(payload);
       if (!res.ok || !res.data) return res.error || 'Error';
       applyDesktopWorkspace(activeEntry.profile.id, res.data.workspace);
+      syncBackupMeta(res.data.backup_meta);
       setOpenTicketModal(false);
-      showToast(isAr ? 'تم فتح تذكرة الصيانة.' : 'Ticket opened.');
+      showToast(tr(activeLang, 'تم فتح تذكرة الصيانة.', 'Ticket opened.', 'Ticket de maintenance ouvert.'));
       return null;
     }
     updateActiveWorkspace((ws) => {
@@ -1023,9 +1303,9 @@ export default function App() {
           ...ws.maintenanceLogs,
         ],
       };
-    });
+    }, true);
     setOpenTicketModal(false);
-    showToast(isAr ? 'تم فتح تذكرة الصيانة.' : 'Ticket opened.');
+    showToast(tr(activeLang, 'تم فتح تذكرة الصيانة.', 'Ticket opened.', 'Ticket de maintenance ouvert.'));
     return null;
   };
 
@@ -1039,8 +1319,16 @@ export default function App() {
       const res = await desktopApi.resolve_maintenance_ticket(payload);
       if (!res.ok || !res.data) return res.error || 'Error';
       applyDesktopWorkspace(activeEntry.profile.id, res.data.workspace);
+      syncBackupMeta(res.data.backup_meta);
       setResolveTicketTarget(null);
-      showToast(isAr ? 'تم إغلاق التذكرة واستعادة حالة الجهاز.' : 'Ticket resolved.');
+      showToast(
+        tr(
+          activeLang,
+          'تم إغلاق التذكرة واستعادة حالة الجهاز.',
+          'Ticket resolved.',
+          'Ticket résolu et statut restauré.'
+        )
+      );
       return null;
     }
     updateActiveWorkspace((ws) => {
@@ -1077,9 +1365,9 @@ export default function App() {
         previousStatusMap: nextMap,
         assets: nextAssets,
       };
-    });
+    }, true);
     setResolveTicketTarget(null);
-    showToast(isAr ? 'تم إغلاق التذكرة.' : 'Ticket resolved.');
+    showToast(tr(activeLang, 'تم إغلاق التذكرة.', 'Ticket resolved.', 'Ticket résolu.'));
     return null;
   };
 
@@ -1088,7 +1376,10 @@ export default function App() {
     if (desktopApi) {
       const res = await desktopApi.analyze_json_file();
       if (!res.ok) {
-        showToast(res.error || (isAr ? 'ملف JSON غير صالح.' : 'Invalid JSON file.'), 'err');
+        showToast(
+          res.error || tr(activeLang, 'ملف JSON غير صالح.', 'Invalid JSON file.', 'Fichier JSON invalide.'),
+          'err'
+        );
         return;
       }
       if (!res.data || res.data.cancelled) return;
@@ -1098,6 +1389,7 @@ export default function App() {
         const applied = await desktopApi.apply_json_import('skip');
         if (applied.ok && applied.data && activeEntry) {
           applyDesktopWorkspace(activeEntry.profile.id, applied.data.workspace);
+          syncBackupMeta(applied.data.backup_meta);
           setImportSummary(applied.data.summary);
         } else {
           showToast(applied.error || 'Import failed', 'err');
@@ -1120,7 +1412,7 @@ export default function App() {
         setPendingWebImport(analysis);
       } else {
         const { nextStore, summary } = applyJsonImport(activeEntry.workspace, analysis, 'skip');
-        updateActiveWorkspace(() => nextStore);
+        updateActiveWorkspace(() => nextStore, true);
         setImportSummary(summary);
       }
     } catch (err) {
@@ -1134,6 +1426,7 @@ export default function App() {
       setPendingDesktopImport(null);
       if (res.ok && res.data) {
         applyDesktopWorkspace(activeEntry.profile.id, res.data.workspace);
+        syncBackupMeta(res.data.backup_meta);
         setImportSummary(res.data.summary);
       } else {
         showToast(res.error || 'Import failed', 'err');
@@ -1142,7 +1435,7 @@ export default function App() {
     }
     if (pendingWebImport && activeEntry) {
       const { nextStore, summary } = applyJsonImport(activeEntry.workspace, pendingWebImport, policy);
-      updateActiveWorkspace(() => nextStore);
+      updateActiveWorkspace(() => nextStore, true);
       setPendingWebImport(null);
       setImportSummary(summary);
     }
@@ -1152,28 +1445,28 @@ export default function App() {
     if (desktopApi) {
       const res = await desktopApi.export_excel(getCurrentFilterPayload());
       if (res.ok && res.data && !res.data.cancelled) {
-        showToast(isAr ? 'تم تصدير ملف Excel بنجاح.' : 'Excel exported.');
+        showToast(tr(activeLang, 'تم تصدير ملف Excel بنجاح.', 'Excel exported.', 'Export Excel réussi.'));
       } else if (!res.ok) {
         showToast(res.error || 'Export failed', 'err');
       }
       return;
     }
     downloadAssetsExcel(filteredAssets);
-    showToast(isAr ? 'تم تصدير ملف Excel.' : 'Excel exported.');
+    showToast(tr(activeLang, 'تم تصدير ملف Excel.', 'Excel exported.', 'Export Excel réussi.'));
   };
 
   const handleExportCsv = async () => {
     if (desktopApi) {
       const res = await desktopApi.export_csv(getCurrentFilterPayload());
       if (res.ok && res.data && !res.data.cancelled) {
-        showToast(isAr ? 'تم تصدير ملف CSV بنجاح.' : 'CSV exported.');
+        showToast(tr(activeLang, 'تم تصدير ملف CSV بنجاح.', 'CSV exported.', 'Export CSV réussi.'));
       } else if (!res.ok) {
         showToast(res.error || 'Export failed', 'err');
       }
       return;
     }
     downloadAssetsCsv(filteredAssets);
-    showToast(isAr ? 'تم تصدير ملف CSV.' : 'CSV exported.');
+    showToast(tr(activeLang, 'تم تصدير ملف CSV.', 'CSV exported.', 'Export CSV réussi.'));
   };
 
   const handleExportPdf = async () => {
@@ -1183,14 +1476,14 @@ export default function App() {
     if (desktopApi) {
       const res = await desktopApi.export_pdf(getCurrentFilterPayload(), activeLang, filterSummary);
       if (res.ok && res.data && !res.data.cancelled) {
-        showToast(isAr ? 'تم تصدير ملف PDF بنجاح.' : 'PDF exported.');
+        showToast(tr(activeLang, 'تم تصدير ملف PDF بنجاح.', 'PDF exported.', 'Export PDF réussi.'));
       } else if (!res.ok) {
         showToast(res.error || 'PDF export failed', 'err');
       }
       return;
     }
     downloadAssetsPdf(filteredAssets, activeLang, filterSummary);
-    showToast(isAr ? 'تم تصدير ملف PDF.' : 'PDF exported.');
+    showToast(tr(activeLang, 'تم تصدير ملف PDF.', 'PDF exported.', 'Export PDF réussi.'));
   };
 
   const handlePrintA4 = async () => {
@@ -1200,7 +1493,9 @@ export default function App() {
     if (desktopApi) {
       const res = await desktopApi.print_a4(getCurrentFilterPayload(), activeLang, filterSummary);
       if (res.ok) {
-        showToast(isAr ? 'تم إرسال التقرير للطباعة A4.' : 'Sent to A4 print.');
+        showToast(
+          tr(activeLang, 'تم إرسال التقرير للطباعة A4.', 'Sent to A4 print.', 'Rapport envoyé vers l’impression A4.')
+        );
       } else {
         showToast(res.error || 'Print failed', 'err');
       }
@@ -1211,9 +1506,12 @@ export default function App() {
 
   const handleBackup = async () => {
     if (desktopApi) {
-      const res = await desktopApi.backup_db();
+      const res = await desktopApi.backup_db(backupDir);
       if (res.ok && res.data && !res.data.cancelled) {
-        showToast(isAr ? 'تم إنشاء النسخة الاحتياطية بنجاح.' : 'Backup created.');
+        if (res.data.settings) {
+          applyDesktopSettings(res.data.settings);
+        }
+        showToast(tr(activeLang, 'تم إنشاء النسخة الاحتياطية بنجاح.', 'Backup created.', 'Sauvegarde créée avec succès.'));
       } else if (!res.ok) {
         showToast(res.error || 'Backup failed', 'err');
       }
@@ -1221,7 +1519,10 @@ export default function App() {
     }
     if (activeEntry) {
       downloadDatabaseBackup(activeEntry.workspace);
-      showToast(isAr ? 'تم تنزيل نسخة احتياطية JSON.' : 'Backup downloaded.');
+      const meta = writeWebAutoBackupSnapshot(activeEntry.workspace, backupDir);
+      setLastBackupAt(meta.lastBackupAt);
+      setLastBackupPath(meta.lastBackupPath);
+      showToast(tr(activeLang, 'تم تنزيل نسخة احتياطية JSON.', 'Backup downloaded.', 'Sauvegarde JSON téléchargée.'));
     }
   };
 
@@ -1230,7 +1531,11 @@ export default function App() {
       const res = await desktopApi.restore_db();
       if (res.ok && res.data && !res.data.cancelled && res.data.workspace && activeEntry) {
         applyDesktopWorkspace(activeEntry.profile.id, res.data.workspace);
-        showToast(isAr ? 'تمت استعادة قاعدة البيانات بنجاح.' : 'Database restored.');
+        if (res.data.settings) applyDesktopSettings(res.data.settings);
+        syncBackupMeta(res.data.backup_meta);
+        showToast(
+          tr(activeLang, 'تمت استعادة قاعدة البيانات بنجاح.', 'Database restored.', 'Base de données restaurée.')
+        );
       } else if (!res.ok) {
         showToast(res.error || 'Restore failed', 'err');
       }
@@ -1246,43 +1551,11 @@ export default function App() {
     try {
       const parsed = JSON.parse(await file.text()) as SnsiStoreState;
       if (!Array.isArray(parsed.assets)) throw new Error('Invalid backup file.');
-      updateActiveWorkspace(() => parsed);
-      showToast(isAr ? 'تمت الاستعادة بنجاح.' : 'Backup restored.');
+      updateActiveWorkspace(() => parsed, true);
+      showToast(tr(activeLang, 'تمت الاستعادة بنجاح.', 'Backup restored.', 'Sauvegarde restaurée.'));
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Restore failed', 'err');
     }
-  };
-
-  const handleUpdateProfile = async (payload: {
-    firstName: string;
-    lastName: string;
-    role: string;
-    avatarUrl: string;
-  }): Promise<string | null> => {
-    if (!activeEntry) return null;
-    if (desktopApi) {
-      const res = await desktopApi.update_profile(payload);
-      if (!res.ok || !res.data?.account) return res.error || 'Failed';
-      const updated = dtoToAccountEntry(res.data.account).profile;
-      setMultiStore((prev) => ({
-        ...prev,
-        accounts: prev.accounts.map((a) =>
-          a.profile.id === updated.id ? { ...a, profile: updated } : a
-        ),
-      }));
-      setEditProfileOpen(false);
-      showToast(isAr ? 'تم تحديث الملف الشخصي.' : 'Profile updated.');
-      return null;
-    }
-    setMultiStore((prev) => ({
-      ...prev,
-      accounts: prev.accounts.map((a) =>
-        a.profile.id === activeEntry.profile.id ? { ...a, profile: { ...a.profile, ...payload } } : a
-      ),
-    }));
-    setEditProfileOpen(false);
-    showToast(isAr ? 'تم تحديث الملف الشخصي.' : 'Profile updated.');
-    return null;
   };
 
   const handleChangePassword = async (e: React.FormEvent) => {
@@ -1290,7 +1563,12 @@ export default function App() {
     setPwMsg(null);
     if (!curPw || newPw.length < 4) {
       setPwMsg({
-        text: isAr ? 'كلمة المرور الجديدة يجب أن تكون 4 أحرف على الأقل.' : 'Min 4 characters required.',
+        text: tr(
+          activeLang,
+          'كلمة المرور الجديدة يجب أن تكون 4 أحرف على الأقل.',
+          'Min 4 characters required.',
+          'Au moins 4 caractères requis.'
+        ),
         kind: 'err',
       });
       return;
@@ -1303,11 +1581,19 @@ export default function App() {
       }
       setCurPw('');
       setNewPw('');
-      setPwMsg({ text: isAr ? 'تم تغيير كلمة المرور بنجاح.' : 'Password updated.', kind: 'ok' });
+      setPwMsg({
+        text: tr(activeLang, 'تم تغيير كلمة المرور بنجاح.', 'Password updated.', 'Mot de passe mis à jour.'),
+        kind: 'ok',
+      });
       return;
     }
     setPwMsg({
-      text: isAr ? 'تغيير كلمة المرور متاح مباشرة في نسخة سطح المكتب.' : 'Available in desktop app.',
+      text: tr(
+        activeLang,
+        'تغيير كلمة المرور متاح مباشرة في نسخة سطح المكتب.',
+        'Available in desktop app.',
+        'Disponible dans l’application de bureau.'
+      ),
       kind: 'ok',
     });
     setCurPw('');
@@ -1326,11 +1612,19 @@ export default function App() {
   if (!bootReady || !activeEntry) {
     return (
       <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-[#F1F4F9] text-[#334155] dark:bg-[#0F1216] dark:text-[#CBD5E1]">
-        <div className="office-accent-bg flex h-14 w-14 items-center justify-center rounded-2xl text-2xl font-bold shadow-md">
-          S
-        </div>
+        <img
+          src="/assets/s_manager_icon.png"
+          alt="S Manager"
+          className="h-16 w-16 object-contain drop-shadow-md"
+          referrerPolicy="no-referrer"
+        />
         <div className="text-lg font-bold">
-          {isAr ? 'جاري تشغيل SNSI Manager...' : 'Starting SNSI Manager...'}
+          {tr(
+            activeLang,
+            'جاري تشغيل S Manager...',
+            'Starting S Manager...',
+            'Démarrage de S Manager...'
+          )}
         </div>
       </div>
     );
@@ -1347,78 +1641,146 @@ export default function App() {
     icon: React.ComponentType<{ className?: string }>;
     count?: number;
   }[] = [
-    { key: 'assets', label: isAr ? 'العتاد' : 'Assets', icon: Table2, count: assets.length },
-    { key: 'dashboard', label: isAr ? 'الملخص' : 'Summary', icon: LayoutDashboard },
+    {
+      key: 'assets',
+      label: tr(activeLang, 'العتاد', 'Assets', 'Matériel'),
+      icon: Table2,
+      count: assets.length,
+    },
+    {
+      key: 'dashboard',
+      label: tr(activeLang, 'الملخص', 'Summary', 'Synthèse'),
+      icon: LayoutDashboard,
+    },
     {
       key: 'beneficiaries',
-      label: isAr ? 'المستفيدون' : 'Beneficiaries',
+      label: tr(activeLang, 'المستفيدون', 'Beneficiaries', 'Bénéficiaires'),
       icon: Users,
       count: beneficiaries.length,
     },
     {
       key: 'suppliers',
-      label: isAr ? 'المزودون' : 'Suppliers',
+      label: tr(activeLang, 'المزودون', 'Suppliers', 'Fournisseurs'),
       icon: Building2,
       count: suppliersList.length,
     },
     {
       key: 'maintenance',
-      label: isAr ? 'الصيانة' : 'Maintenance',
+      label: tr(activeLang, 'الصيانة', 'Maintenance', 'Maintenance'),
       icon: Wrench,
       count: openMaintCount > 0 ? openMaintCount : undefined,
     },
-    { key: 'settings', label: isAr ? 'الإعدادات' : 'Settings', icon: Settings },
+    {
+      key: 'settings',
+      label: tr(activeLang, 'الإعدادات', 'Settings', 'Paramètres'),
+      icon: Settings,
+    },
   ];
 
   const pageTitles: Record<RouteKey, { title: string; desc: string }> = {
     assets: {
-      title: isAr ? 'سجل العتاد المعلوماتي' : 'IT Asset Register',
-      desc: isAr
-        ? 'إدارة كاملة للعتاد، البحث الفوري، الاستيراد والتصدير والطباعة.'
-        : 'Full inventory ledger with instant search, import, export, and print.',
+      title: tr(
+        activeLang,
+        'سجل عتاد الاعلام الالي',
+        'IT Asset Register',
+        'Registre du matériel informatique'
+      ),
+      desc: tr(
+        activeLang,
+        'إدارة كاملة للعتاد، البحث الفوري، الاستيراد والتصدير والطباعة.',
+        'Full inventory ledger with instant search, import, export, and print.',
+        'Inventaire complet avec recherche instantanée, import, export et impression.'
+      ),
     },
     dashboard: {
-      title: isAr ? 'الملخص التنفيذي' : 'Executive Summary',
-      desc: isAr
-        ? 'نظرة شاملة على حالة الحظيرة المعلوماتية وتوزيع الأجهزة.'
-        : 'Complete overview of fleet status and device distribution.',
+      title: tr(activeLang, 'الملخص التنفيذي', 'Executive Summary', 'Synthèse exécutive'),
+      desc: tr(
+        activeLang,
+        'نظرة شاملة على حالة الحظيرة المعلوماتية وتوزيع الأجهزة.',
+        'Complete overview of fleet status and device distribution.',
+        'Vue d’ensemble du parc informatique et de la répartition des équipements.'
+      ),
     },
     beneficiaries: {
-      title: isAr ? 'دليل المستفيدين' : 'Beneficiaries Directory',
-      desc: isAr
-        ? 'متابعة الموظفين والمصالح وعدد الأجهزة المسندة لكل مستفيد.'
-        : 'Manage personnel, departments, and assigned asset counts.',
+      title: tr(activeLang, 'دليل المستفيدين', 'Beneficiaries Directory', 'Annuaire des bénéficiaires'),
+      desc: tr(
+        activeLang,
+        'متابعة الموظفين والمصالح وعدد الأجهزة المسندة لكل مستفيد.',
+        'Manage personnel, departments, and assigned asset counts.',
+        'Gérez les utilisateurs, les services et les équipements attribués.'
+      ),
     },
     suppliers: {
-      title: isAr ? 'دليل المزودين' : 'Suppliers Directory',
-      desc: isAr
-        ? 'إدارة الشركات والمزودين وعدد الأجهزة الموردة من كل جهة.'
-        : 'Manage vendors, contacts, and supplied asset counts.',
+      title: tr(activeLang, 'دليل المزودين', 'Suppliers Directory', 'Annuaire des fournisseurs'),
+      desc: tr(
+        activeLang,
+        'إدارة الشركات والمزودين وعدد الأجهزة الموردة من كل جهة.',
+        'Manage vendors, contacts, and supplied asset counts.',
+        'Gérez les fournisseurs, contacts et équipements livrés.'
+      ),
     },
     maintenance: {
-      title: isAr ? 'مركز الصيانة' : 'Maintenance Desk',
-      desc: isAr
-        ? 'متابعة الأعطال المفتوحة والمنجزة وتكاليف التدخلات.'
-        : 'Track open and resolved repair tickets and service costs.',
+      title: tr(activeLang, 'مركز الصيانة', 'Maintenance Desk', 'Centre de maintenance'),
+      desc: tr(
+        activeLang,
+        'متابعة الأعطال المفتوحة والمنجزة وتكاليف التدخلات.',
+        'Track open and resolved repair tickets and service costs.',
+        'Suivez les tickets ouverts et résolus ainsi que les coûts d’intervention.'
+      ),
     },
     settings: {
-      title: isAr ? 'إعدادات النظام' : 'System Settings',
-      desc: isAr
-        ? 'تخصيص المظهر واللغة وقاعدة البيانات والنسخ الاحتياطي.'
-        : 'Configure language, appearance, database backups, and security.',
+      title: tr(activeLang, 'إعدادات النظام', 'System Settings', 'Paramètres du système'),
+      desc: tr(
+        activeLang,
+        'تخصيص المظهر واللغة وقاعدة البيانات والنسخ الاحتياطي التلقائي.',
+        'Configure language, appearance, database backups, and auto-save.',
+        'Configurez la langue, l’apparence et la sauvegarde automatique.'
+      ),
     },
   };
 
   const columns: { key: SortKey; label: string; align: 'start' | 'center' }[] = [
-    { key: 'id', label: isAr ? 'الرقم' : 'ID', align: 'center' },
-    { key: 'serial_number', label: isAr ? 'الرقم التسلسلي' : 'Serial Number', align: 'start' },
-    { key: 'designation', label: isAr ? 'التعيين' : 'Designation', align: 'start' },
-    { key: 'device_type', label: isAr ? 'صنف الجهاز' : 'Device Type', align: 'center' },
-    { key: 'beneficiary', label: isAr ? 'المستفيد' : 'Beneficiary', align: 'start' },
-    { key: 'supplier', label: isAr ? 'المزود' : 'Supplier', align: 'start' },
-    { key: 'status', label: isAr ? 'الحالة' : 'Status', align: 'center' },
-    { key: 'receipt_date', label: isAr ? 'تاريخ الاستلام' : 'Receipt Date', align: 'center' },
-    { key: 'c12_voucher_no', label: isAr ? 'رقم سند ال C12' : 'C12 Voucher No', align: 'center' },
+    { key: 'id', label: tr(activeLang, 'الرقم', 'ID', 'N°'), align: 'center' },
+    {
+      key: 'serial_number',
+      label: tr(activeLang, 'الرقم التسلسلي', 'Serial Number', 'N° de série'),
+      align: 'start',
+    },
+    {
+      key: 'designation',
+      label: tr(activeLang, 'التعيين', 'Designation', 'Désignation'),
+      align: 'start',
+    },
+    {
+      key: 'device_type',
+      label: tr(activeLang, 'صنف الجهاز', 'Device Type', 'Catégorie'),
+      align: 'center',
+    },
+    {
+      key: 'beneficiary',
+      label: tr(activeLang, 'المستفيد', 'Beneficiary', 'Bénéficiaire'),
+      align: 'start',
+    },
+    {
+      key: 'supplier',
+      label: tr(activeLang, 'المزود', 'Supplier', 'Fournisseur'),
+      align: 'start',
+    },
+    {
+      key: 'status',
+      label: tr(activeLang, 'الحالة', 'Status', 'Statut'),
+      align: 'center',
+    },
+    {
+      key: 'receipt_date',
+      label: tr(activeLang, 'تاريخ الاستلام', 'Receipt Date', 'Date réception'),
+      align: 'center',
+    },
+    {
+      key: 'c12_voucher_no',
+      label: tr(activeLang, 'رقم سند ال C12', 'C12 Voucher No', 'Bon C12'),
+      align: 'center',
+    },
   ];
 
   const filteredBeneficiaries = beneficiaries.filter((b) =>
@@ -1511,33 +1873,38 @@ export default function App() {
           }`}
         >
           <div className="flex min-w-0 items-center gap-3.5">
-            <span
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl font-bold text-white shadow-md ring-1 ring-white/20"
-              style={{ backgroundColor: 'var(--office-accent)' }}
-              title="SNSI Manager"
-            >
-              S
-            </span>
+            <img
+              src="/assets/s_manager_icon.png"
+              alt="S Manager"
+              title="S Manager"
+              className="h-11 w-11 shrink-0 object-contain drop-shadow-sm"
+              referrerPolicy="no-referrer"
+            />
             <div
               className={`sidebar-label-smooth min-w-0 whitespace-nowrap ${
                 sidebarOpen ? 'max-w-[12rem] opacity-100' : 'max-w-[12rem] opacity-100 lg:max-w-0 lg:opacity-0'
               }`}
             >
               <div className="font-latin truncate text-lg font-bold leading-tight tracking-wide text-white">
-                SNSI Manager
+                S Manager
               </div>
               <div
                 className="truncate text-xs font-medium"
                 style={{ color: 'var(--office-sidebar-muted)' }}
               >
-                {isAr ? 'إدارة العتاد المعلوماتي' : 'IT Asset Suite'}
+                {tr(
+                  activeLang,
+                  'إدارة عتاد الإعلام الآلي',
+                  'IT Asset Suite',
+                  'Gestion du matériel IT'
+                )}
               </div>
             </div>
           </div>
           <button
             type="button"
-            onClick={() => setSidebarOpen(false)}
-            aria-label={isAr ? 'إخفاء القائمة' : 'Collapse sidebar'}
+            onClick={() => handleToggleSidebar()}
+            aria-label={tr(activeLang, 'إخفاء القائمة', 'Collapse sidebar', 'Réduire le menu')}
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-white/10 hover:text-white lg:hidden"
           >
             <X className="h-5 w-5" />
@@ -1552,7 +1919,7 @@ export default function App() {
             }`}
             style={{ color: 'var(--office-sidebar-muted)' }}
           >
-            {isAr ? 'القائمة الرئيسية' : 'Main Menu'}
+            {tr(activeLang, 'القائمة الرئيسية', 'Main Menu', 'Menu principal')}
           </div>
           <div className="space-y-1.5">
             {navTabs.map((tab) => {
@@ -1604,40 +1971,6 @@ export default function App() {
             })}
           </div>
         </nav>
-
-        {/* Bottom Profile Card */}
-        <div className="executive-sidebar-divider shrink-0 border-t p-3">
-          <button
-            type="button"
-            onClick={() => setEditProfileOpen(true)}
-            className={`sidebar-profile-card flex w-full items-center rounded-xl p-2 text-start ${
-              sidebarOpen ? 'gap-3' : 'gap-3 lg:justify-center lg:gap-0'
-            }`}
-            title={isAr ? 'تعديل الملف الشخصي' : 'Edit profile'}
-          >
-            <AvatarBadge
-              avatarUrl={activeEntry.profile.avatarUrl}
-              firstName={activeEntry.profile.firstName}
-              lastName={activeEntry.profile.lastName}
-              size="md"
-            />
-            <div
-              className={`sidebar-label-smooth min-w-0 flex-1 whitespace-nowrap ${
-                sidebarOpen ? 'max-w-[10rem] opacity-100' : 'max-w-[10rem] opacity-100 lg:hidden lg:max-w-0 lg:opacity-0'
-              }`}
-            >
-              <div className="truncate text-sm font-bold text-white">
-                {activeEntry.profile.firstName} {activeEntry.profile.lastName}
-              </div>
-              <div
-                className="truncate text-xs"
-                style={{ color: 'var(--office-sidebar-muted)' }}
-              >
-                {activeEntry.profile.role || (isAr ? 'مسؤول النظام' : 'Administrator')}
-              </div>
-            </div>
-          </button>
-        </div>
       </aside>
 
       {/* ================= MAIN WORKSPACE COLUMN ================= */}
@@ -1647,9 +1980,14 @@ export default function App() {
           <div className="flex min-w-0 items-center gap-3.5">
             <button
               type="button"
-              onClick={() => setSidebarOpen((v) => !v)}
+              onClick={handleToggleSidebar}
               className="office-btn-ghost h-11 w-11 rounded-xl px-0 transition-transform active:scale-95"
-              title={isAr ? 'توسيع / طي القائمة' : 'Expand / Collapse menu'}
+              title={tr(
+                activeLang,
+                'توسيع / طي القائمة',
+                'Expand / Collapse menu',
+                'Développer / Réduire le menu'
+              )}
             >
               <PanelLeftClose
                 className={`hidden h-5 w-5 transition-transform duration-300 lg:block ${
@@ -1675,10 +2013,17 @@ export default function App() {
               type="button"
               onClick={() => setCommandOpen(true)}
               className="header-control-group hidden h-[2.85rem] items-center gap-2.5 rounded-xl px-3.5 text-sm font-semibold text-[#475569] transition-colors hover:border-[var(--office-accent)] hover:text-[#0F172A] sm:inline-flex dark:text-[#94A3B8] dark:hover:text-white"
-              title={isAr ? 'بحث وأوامر سريعة (Ctrl+K)' : 'Quick Search & Commands (Ctrl+K)'}
+              title={tr(
+                activeLang,
+                'بحث وأوامر سريعة (Ctrl+K)',
+                'Quick Search & Commands (Ctrl+K)',
+                'Recherche rapide et commandes (Ctrl+K)'
+              )}
             >
               <Search className="office-accent-text h-4 w-4" />
-              <span className="hidden xl:inline">{isAr ? 'بحث سريع' : 'Quick Search'}</span>
+              <span className="hidden xl:inline">
+                {tr(activeLang, 'بحث سريع', 'Quick Search', 'Recherche')}
+              </span>
               <kbd className="kbd-chip px-1.5 py-0.5 text-[0.7rem] font-bold">
                 Ctrl+K
               </kbd>
@@ -1689,17 +2034,17 @@ export default function App() {
                 type="button"
                 onClick={handleToggleLanguage}
                 className="inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-sm font-bold text-[#0F172A] transition-colors hover:bg-[var(--office-surface)] dark:text-[#F1F5F9]"
-                title={isAr ? 'تبديل اللغة' : 'Switch language'}
+                title={tr(activeLang, 'تبديل اللغة (AR / FR / EN)', 'Switch language (AR / FR / EN)', 'Changer de langue (AR / FR / EN)')}
               >
                 <Globe className="office-accent-text h-4 w-4" />
-                <span className="font-latin">{isAr ? 'EN' : 'AR'}</span>
+                <span className="font-latin uppercase">{activeLang}</span>
               </button>
               <span className="h-5 w-px bg-[var(--office-border)]" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleToggleTheme}
                 className="inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg p-0.5 text-[#334155] transition-colors hover:bg-[var(--office-surface)] dark:text-amber-400"
-                title={isAr ? 'تبديل المظهر' : 'Toggle theme'}
+                title={tr(activeLang, 'تبديل المظهر', 'Toggle theme', 'Changer de thème')}
               >
                 {activeTheme === 'dark' ? (
                   <Sun className="h-full w-full text-amber-400" strokeWidth={1.9} />
@@ -1723,14 +2068,14 @@ export default function App() {
               <div className="no-print flex shrink-0 flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-[#475569] dark:text-[#94A3B8]">
                   <span>
-                    {isAr ? 'الإجمالي' : 'Total'}{' '}
+                    {tr(activeLang, 'الإجمالي', 'Total', 'Total')}{' '}
                     <strong className="font-mono-tabular text-[#0F172A] dark:text-white">
                       {kpis.total}
                     </strong>
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    {isAr ? 'قيد الاستغلال' : 'Assigned'}{' '}
+                    {tr(activeLang, 'قيد الاستغلال', 'Assigned', 'En service')}{' '}
                     <strong
                       className="font-mono-tabular"
                       style={{ color: 'var(--status-assigned)' }}
@@ -1740,7 +2085,7 @@ export default function App() {
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    {isAr ? 'في المخزن' : 'In Stock'}{' '}
+                    {tr(activeLang, 'في المخزن', 'In Stock', 'En stock')}{' '}
                     <strong
                       className="font-mono-tabular"
                       style={{ color: 'var(--status-stock)' }}
@@ -1750,7 +2095,7 @@ export default function App() {
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    {isAr ? 'صيانة' : 'Maintenance'}{' '}
+                    {tr(activeLang, 'صيانة', 'Maintenance', 'Maintenance')}{' '}
                     <strong
                       className="font-mono-tabular"
                       style={{ color: 'var(--status-maint)' }}
@@ -1766,7 +2111,7 @@ export default function App() {
                   className="office-accent-bg inline-flex min-h-[2.8rem] shrink-0 items-center gap-2 rounded-xl px-5 text-base font-bold whitespace-nowrap"
                 >
                   <Plus className="h-5 w-5" />
-                  <span>{isAr ? 'إضافة جهاز جديد' : 'Add New Asset'}</span>
+                  <span>{tr(activeLang, 'إضافة جهاز جديد', 'Add New Asset', 'Nouvel équipement')}</span>
                 </button>
               </div>
 
@@ -1777,7 +2122,7 @@ export default function App() {
                   <div className="flex flex-wrap items-center gap-2">
                     <button type="button" onClick={handleTriggerImportJson} className="office-btn">
                       <FileJson className="office-accent-text h-4 w-4" />
-                      <span>{isAr ? 'استيراد JSON' : 'Import JSON'}</span>
+                      <span>{tr(activeLang, 'استيراد JSON', 'Import JSON', 'Importer JSON')}</span>
                     </button>
 
                     {/* Consolidated Export Dropdown */}
@@ -1788,7 +2133,7 @@ export default function App() {
                         className="office-btn"
                       >
                         <FileDown className="h-4 w-4" />
-                        <span>{isAr ? 'تصدير وطباعة' : 'Export & Print'}</span>
+                        <span>{tr(activeLang, 'تصدير وطباعة', 'Export & Print', 'Exporter et imprimer')}</span>
                         <ChevronDown
                           className={`h-4 w-4 opacity-70 transition-transform duration-200 ${
                             exportMenuOpen ? 'rotate-180' : ''
@@ -1809,7 +2154,7 @@ export default function App() {
                             className="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-start text-sm font-bold text-[#0F172A] transition-colors hover:bg-[var(--office-chrome)] dark:text-[#F1F5F9]"
                           >
                             <FileSpreadsheet className="h-4 w-4 text-[var(--status-stock)]" />
-                            <span>{isAr ? 'تصدير إلى Excel' : 'Export Excel (.xlsx)'}</span>
+                            <span>{tr(activeLang, 'تصدير إلى Excel', 'Export Excel (.xlsx)', 'Exporter Excel (.xlsx)')}</span>
                           </button>
                           <button
                             type="button"
@@ -1820,7 +2165,7 @@ export default function App() {
                             className="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-start text-sm font-bold text-[#0F172A] transition-colors hover:bg-[var(--office-chrome)] dark:text-[#F1F5F9]"
                           >
                             <FileDown className="h-4 w-4 text-[#64748B]" />
-                            <span>{isAr ? 'تصدير إلى CSV' : 'Export CSV'}</span>
+                            <span>{tr(activeLang, 'تصدير إلى CSV', 'Export CSV', 'Exporter CSV')}</span>
                           </button>
                           <button
                             type="button"
@@ -1831,7 +2176,7 @@ export default function App() {
                             className="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-start text-sm font-bold text-[#0F172A] transition-colors hover:bg-[var(--office-chrome)] dark:text-[#F1F5F9]"
                           >
                             <FileText className="h-4 w-4 text-[#DC2626] dark:text-[#F87171]" />
-                            <span>{isAr ? 'تصدير إلى PDF' : 'Export PDF (A4)'}</span>
+                            <span>{tr(activeLang, 'تصدير إلى PDF', 'Export PDF (A4)', 'Exporter PDF (A4)')}</span>
                           </button>
                           <div className="my-1 h-px bg-[var(--office-gridline)]" />
                           <button
@@ -1843,7 +2188,7 @@ export default function App() {
                             className="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-start text-sm font-bold text-[#0F172A] transition-colors hover:bg-[var(--office-chrome)] dark:text-[#F1F5F9]"
                           >
                             <Printer className="h-4 w-4 text-[#475569] dark:text-[#CBD5E1]" />
-                            <span>{isAr ? 'طباعة A4 عرضي' : 'Print A4 Landscape'}</span>
+                            <span>{tr(activeLang, 'طباعة A4 عرضي', 'Print A4 Landscape', 'Imprimer A4 paysage')}</span>
                           </button>
                         </div>
                       )}
@@ -1851,15 +2196,18 @@ export default function App() {
 
                     <button type="button" onClick={handleBackup} className="office-btn">
                       <Save className="h-4 w-4" />
-                      <span>{isAr ? 'نسخ احتياطي' : 'Backup'}</span>
+                      <span>{tr(activeLang, 'نسخ احتياطي', 'Backup', 'Sauvegarder')}</span>
                     </button>
                   </div>
 
                   <div className="hidden items-center gap-2 text-xs font-semibold text-[#64748B] xl:flex dark:text-[#94A3B8]">
                     <span>
-                      {isAr
-                        ? 'انقر مرتين أو اختر صفاً لمعاينة التفاصيل'
-                        : 'Double-click or select a row to inspect'}
+                      {tr(
+                        activeLang,
+                        'انقر مرتين أو اختر صفاً لمعاينة التفاصيل',
+                        'Double-click or select a row to inspect',
+                        'Double-cliquez ou sélectionnez une ligne pour inspecter'
+                      )}
                     </span>
                   </div>
                 </div>
@@ -1874,7 +2222,7 @@ export default function App() {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder=""
-                      aria-label={isAr ? 'بحث' : 'Search'}
+                      aria-label={tr(activeLang, 'بحث', 'Search', 'Rechercher')}
                       className="office-input w-full ps-11 pe-10"
                     />
                     {searchQuery && (
@@ -1893,7 +2241,7 @@ export default function App() {
                     onChange={(e) => setDeviceTypeFilter(e.target.value)}
                     className="office-input font-semibold"
                   >
-                    <option value="">{isAr ? 'كل الأصناف' : 'All Categories'}</option>
+                    <option value="">{tr(activeLang, 'كل الأصناف', 'All Categories', 'Toutes catégories')}</option>
                     {filterOptions.deviceTypes.map((dt) => (
                       <option key={dt} value={dt}>
                         {dt}
@@ -1906,7 +2254,7 @@ export default function App() {
                     onChange={(e) => setStatusFilter(e.target.value)}
                     className="office-input font-semibold"
                   >
-                    <option value="">{isAr ? 'كل الحالات' : 'All Statuses'}</option>
+                    <option value="">{tr(activeLang, 'كل الحالات', 'All Statuses', 'Tous statuts')}</option>
                     {ASSET_STATUSES.map((s) => (
                       <option key={s} value={s}>
                         {formatStatus(s, activeLang)}
@@ -1919,7 +2267,7 @@ export default function App() {
                     onChange={(e) => setBeneficiaryFilter(e.target.value)}
                     className="office-input font-semibold"
                   >
-                    <option value="">{isAr ? 'كل المستفيدين' : 'All Beneficiaries'}</option>
+                    <option value="">{tr(activeLang, 'كل المستفيدين', 'All Beneficiaries', 'Tous bénéficiaires')}</option>
                     {filterOptions.beneficiaries.map((b) => (
                       <option key={b} value={b}>
                         {b}
@@ -1932,7 +2280,7 @@ export default function App() {
                     onChange={(e) => setSupplierFilter(e.target.value)}
                     className="office-input font-semibold"
                   >
-                    <option value="">{isAr ? 'كل المزودين' : 'All Suppliers'}</option>
+                    <option value="">{tr(activeLang, 'كل المزودين', 'All Suppliers', 'Tous fournisseurs')}</option>
                     {filterOptions.suppliers.map((s) => (
                       <option key={s} value={s}>
                         {s}
@@ -1947,7 +2295,7 @@ export default function App() {
                       className="office-btn-ghost office-accent-text font-bold"
                     >
                       <X className="h-4 w-4" />
-                      <span>{isAr ? 'مسح الفلاتر' : 'Clear'}</span>
+                      <span>{tr(activeLang, 'مسح الفلاتر', 'Clear', 'Effacer')}</span>
                     </button>
                   )}
                 </div>
@@ -1995,21 +2343,33 @@ export default function App() {
                               </div>
                               <div className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                                 {assets.length === 0
-                                  ? isAr
-                                    ? 'لا توجد سجلات عتاد بعد'
-                                    : 'No assets recorded yet'
-                                  : isAr
-                                    ? 'لا توجد نتائج مطابقة'
-                                    : 'No matching records'}
+                                  ? tr(
+                                      activeLang,
+                                      'لا توجد سجلات عتاد بعد',
+                                      'No assets recorded yet',
+                                      'Aucun équipement enregistré'
+                                    )
+                                  : tr(
+                                      activeLang,
+                                      'لا توجد نتائج مطابقة',
+                                      'No matching records',
+                                      'Aucun résultat correspondant'
+                                    )}
                               </div>
                               <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
                                 {assets.length === 0
-                                  ? isAr
-                                    ? 'ابدأ بإضافة أول جهاز أو استيراد بياناتك مباشرة من ملف JSON.'
-                                    : 'Start by adding your first device or importing data from JSON.'
-                                  : isAr
-                                    ? 'جرّب تعديل عبارة البحث أو مسح الفلاتر الحالية.'
-                                    : 'Try changing your search query or clearing active filters.'}
+                                  ? tr(
+                                      activeLang,
+                                      'ابدأ بإضافة أول جهاز أو استيراد بياناتك مباشرة من ملف JSON.',
+                                      'Start by adding your first device or importing data from JSON.',
+                                      'Ajoutez votre premier équipement ou importez un fichier JSON.'
+                                    )
+                                  : tr(
+                                      activeLang,
+                                      'جرّب تعديل عبارة البحث أو مسح الفلاتر الحالية.',
+                                      'Try changing your search query or clearing active filters.',
+                                      'Essayez de modifier la recherche ou de réinitialiser les filtres.'
+                                    )}
                               </p>
                               <div className="mt-1 flex flex-wrap items-center justify-center gap-3">
                                 {assets.length === 0 ? (
@@ -2020,7 +2380,7 @@ export default function App() {
                                       className="office-accent-bg inline-flex h-12 items-center gap-2 rounded-xl px-6 text-base font-bold"
                                     >
                                       <Plus className="h-5 w-5" />
-                                      <span>{isAr ? 'إضافة أول جهاز' : 'Add First Asset'}</span>
+                                      <span>{tr(activeLang, 'إضافة أول جهاز', 'Add First Asset', 'Ajouter un équipement')}</span>
                                     </button>
                                     <button
                                       type="button"
@@ -2028,7 +2388,7 @@ export default function App() {
                                       className="office-btn h-12 rounded-xl px-6 text-base"
                                     >
                                       <FileJson className="h-5 w-5 text-[#0067C0]" />
-                                      <span>{isAr ? 'استيراد JSON' : 'Import JSON'}</span>
+                                      <span>{tr(activeLang, 'استيراد JSON', 'Import JSON', 'Importer JSON')}</span>
                                     </button>
                                   </>
                                 ) : (
@@ -2037,7 +2397,7 @@ export default function App() {
                                     onClick={clearAllFilters}
                                     className="office-btn h-11 rounded-xl px-5 text-base"
                                   >
-                                    {isAr ? 'مسح كل الفلاتر' : 'Clear all filters'}
+                                    {tr(activeLang, 'مسح كل الفلاتر', 'Clear all filters', 'Effacer les filtres')}
                                   </button>
                                 )}
                               </div>
@@ -2072,11 +2432,11 @@ export default function App() {
                                       e.stopPropagation();
                                       handleCopyText(
                                         a.serial_number,
-                                        isAr ? 'الرقم التسلسلي' : 'Serial'
+                                        tr(activeLang, 'الرقم التسلسلي', 'Serial', 'N° de série')
                                       );
                                     }}
                                     className="rounded p-1 text-[#64748B] opacity-0 transition-all hover:bg-[var(--office-chrome)] hover:text-[var(--office-accent)] group-hover:opacity-100"
-                                    title={isAr ? 'نسخ' : 'Copy'}
+                                    title={tr(activeLang, 'نسخ', 'Copy', 'Copier')}
                                   >
                                     <Copy className="h-3.5 w-3.5" />
                                   </button>
@@ -2118,11 +2478,11 @@ export default function App() {
                                         e.stopPropagation();
                                         handleCopyText(
                                           a.c12_voucher_no,
-                                          isAr ? 'سند C12' : 'C12'
+                                          tr(activeLang, 'سند C12', 'C12', 'Bon C12')
                                         );
                                       }}
                                       className="rounded p-1 text-[#64748B] opacity-0 transition-all hover:bg-[var(--office-chrome)] hover:text-[var(--office-accent)] group-hover:opacity-100"
-                                      title={isAr ? 'نسخ' : 'Copy'}
+                                      title={tr(activeLang, 'نسخ', 'Copy', 'Copier')}
                                     >
                                       <Copy className="h-3.5 w-3.5" />
                                     </button>
@@ -2159,7 +2519,7 @@ export default function App() {
                     className="office-accent-bg inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-bold"
                   >
                     <Eye className="h-4 w-4" />
-                    <span>{isAr ? 'معاينة' : 'Inspect'}</span>
+                    <span>{tr(activeLang, 'معاينة', 'Inspect', 'Détails')}</span>
                   </button>
                   <button
                     type="button"
@@ -2167,7 +2527,7 @@ export default function App() {
                     className="office-btn min-h-[2.5rem] rounded-xl px-3.5 text-sm"
                   >
                     <Pencil className="h-4 w-4" />
-                    <span>{isAr ? 'تعديل' : 'Edit'}</span>
+                    <span>{tr(activeLang, 'تعديل', 'Edit', 'Modifier')}</span>
                   </button>
                   <button
                     type="button"
@@ -2175,7 +2535,7 @@ export default function App() {
                     className="office-btn min-h-[2.5rem] rounded-xl px-3.5 text-sm"
                   >
                     <Wrench className="h-4 w-4" />
-                    <span className="hidden md:inline">{isAr ? 'صيانة' : 'Ticket'}</span>
+                    <span className="hidden md:inline">{tr(activeLang, 'صيانة', 'Ticket', 'Ticket')}</span>
                   </button>
                   <button
                     type="button"
@@ -2183,13 +2543,13 @@ export default function App() {
                     className="office-btn min-h-[2.5rem] rounded-xl px-3.5 text-sm"
                   >
                     <History className="h-4 w-4" />
-                    <span className="hidden md:inline">{isAr ? 'السجل' : 'History'}</span>
+                    <span className="hidden md:inline">{tr(activeLang, 'السجل', 'History', 'Historique')}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(selectedAsset)}
                     className="office-btn office-btn-danger min-h-[2.5rem] rounded-xl px-3 text-sm"
-                    title={isAr ? 'حذف' : 'Delete'}
+                    title={tr(activeLang, 'حذف', 'Delete', 'Supprimer')}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -2197,7 +2557,7 @@ export default function App() {
                     type="button"
                     onClick={() => setSelectedAssetId(null)}
                     className="office-btn-ghost h-9 w-9 rounded-lg px-0"
-                    title={isAr ? 'إلغاء التحديد' : 'Deselect'}
+                    title={tr(activeLang, 'إلغاء التحديد', 'Deselect', 'Désélectionner')}
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -2223,7 +2583,7 @@ export default function App() {
                       className="office-btn h-11 rounded-xl px-5"
                     >
                       <Table2 className="h-4 w-4" />
-                      <span>{isAr ? 'عرض جدول العتاد' : 'Open Assets Table'}</span>
+                      <span>{tr(activeLang, 'عرض جدول العتاد', 'Open Assets Table', 'Ouvrir le tableau')}</span>
                     </button>
                     <button
                       type="button"
@@ -2234,7 +2594,7 @@ export default function App() {
                       className="office-accent-bg inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-bold"
                     >
                       <Plus className="h-5 w-5" />
-                      <span>{isAr ? 'إضافة جهاز' : 'Add Asset'}</span>
+                      <span>{tr(activeLang, 'إضافة جهاز', 'Add Asset', 'Ajouter')}</span>
                     </button>
                   </div>
                 </div>
@@ -2243,36 +2603,36 @@ export default function App() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   {[
                     {
-                      label: isAr ? 'إجمالي العتاد' : 'Total Assets',
+                      label: tr(activeLang, 'إجمالي العتاد', 'Total Assets', 'Total matériel'),
                       value: kpis.total,
-                      sub: isAr ? 'جميع الأجهزة المسجلة' : 'All registered hardware',
+                      sub: tr(activeLang, 'جميع الأجهزة المسجلة', 'All registered hardware', 'Tous les équipements'),
                       color: 'var(--office-accent)',
                       onClick: () => goToAssetsWithFilter({}),
                     },
                     {
-                      label: isAr ? 'قيد الاستغلال' : 'Assigned',
+                      label: tr(activeLang, 'قيد الاستغلال', 'Assigned', 'En service'),
                       value: kpis.assigned,
                       sub:
                         kpis.total > 0
-                          ? `${Math.round((kpis.assigned / kpis.total) * 100)}% ${isAr ? 'من الإجمالي' : 'of total'}`
+                          ? `${Math.round((kpis.assigned / kpis.total) * 100)}% ${tr(activeLang, 'من الإجمالي', 'of total', 'du total')}`
                           : '0%',
                       color: 'var(--status-assigned)',
                       onClick: () => goToAssetsWithFilter({ status: 'قيد الاستغلال' }),
                     },
                     {
-                      label: isAr ? 'في المخزن' : 'In Stock',
+                      label: tr(activeLang, 'في المخزن', 'In Stock', 'En stock'),
                       value: kpis.inStock,
                       sub:
                         kpis.total > 0
-                          ? `${Math.round((kpis.inStock / kpis.total) * 100)}% ${isAr ? 'جاهز للتخصيص' : 'ready to deploy'}`
+                          ? `${Math.round((kpis.inStock / kpis.total) * 100)}% ${tr(activeLang, 'جاهز للتخصيص', 'ready to deploy', 'disponibles')}`
                           : '0%',
                       color: 'var(--status-stock)',
                       onClick: () => goToAssetsWithFilter({ status: 'في المخزن' }),
                     },
                     {
-                      label: isAr ? 'قيد الصيانة' : 'In Maintenance',
+                      label: tr(activeLang, 'قيد الصيانة', 'In Maintenance', 'En maintenance'),
                       value: kpis.maint,
-                      sub: `${openMaintCount} ${isAr ? 'تذكرة مفتوحة' : 'open tickets'}`,
+                      sub: `${openMaintCount} ${tr(activeLang, 'تذكرة مفتوحة', 'open tickets', 'tickets ouverts')}`,
                       color: 'var(--status-maint)',
                       onClick: () => goToAssetsWithFilter({ status: 'قيد الصيانة' }),
                     },
@@ -2306,10 +2666,10 @@ export default function App() {
                   <section className="luxury-card flex flex-col p-6 lg:col-span-7">
                     <div className="mb-5 flex items-center justify-between gap-2">
                       <h2 className="text-lg font-bold">
-                        {isAr ? 'التوزيع حسب صنف الجهاز' : 'Distribution by Category'}
+                        {tr(activeLang, 'التوزيع حسب صنف الجهاز', 'Distribution by Category', 'Répartition par catégorie')}
                       </h2>
                       <span className="text-sm text-[#64748B] dark:text-[#94A3B8]">
-                        {isAr ? 'اضغط للتصفية' : 'Click to filter'}
+                        {tr(activeLang, 'اضغط للتصفية', 'Click to filter', 'Cliquer pour filtrer')}
                       </span>
                     </div>
                     <div className="space-y-3.5">
@@ -2349,7 +2709,7 @@ export default function App() {
                   {/* Interactive Donut Status Breakdown */}
                   <section className="luxury-card flex flex-col justify-between p-6 lg:col-span-5">
                     <h2 className="mb-5 text-lg font-bold">
-                      {isAr ? 'توزيع حالات العتاد' : 'Fleet Status Breakdown'}
+                      {tr(activeLang, 'توزيع حالات العتاد', 'Fleet Status Breakdown', 'État du parc')}
                     </h2>
                     <DonutStatusChart
                       lang={activeLang}
@@ -2362,7 +2722,7 @@ export default function App() {
                     <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[var(--office-gridline)] pt-4 text-sm">
                       <div className="rounded-xl bg-[var(--office-chrome)] p-3">
                         <div className="text-xs font-bold text-[#64748B] dark:text-[#94A3B8]">
-                          {isAr ? 'المستفيدون / المزودون' : 'People / Vendors'}
+                          {tr(activeLang, 'المستفيدون / المزودون', 'People / Vendors', 'Bénéficiaires / Fourn.')}
                         </div>
                         <div className="font-mono-tabular mt-1 text-lg font-bold text-[#0F172A] dark:text-white">
                           {beneficiaries.length} / {suppliersList.length}
@@ -2370,10 +2730,10 @@ export default function App() {
                       </div>
                       <div className="rounded-xl bg-[var(--office-chrome)] p-3">
                         <div className="text-xs font-bold text-[#64748B] dark:text-[#94A3B8]">
-                          {isAr ? 'تكاليف الصيانة' : 'Maintenance Spend'}
+                          {tr(activeLang, 'تكاليف الصيانة', 'Maintenance Spend', 'Coûts maintenance')}
                         </div>
                         <div className="font-mono-tabular mt-1 text-lg font-bold text-[#0F172A] dark:text-white">
-                          {totalMaintCost.toFixed(0)} {isAr ? 'د.ج' : 'DZD'}
+                          {totalMaintCost.toFixed(0)} {tr(activeLang, 'د.ج', 'DZD', 'DA')}
                         </div>
                       </div>
                     </div>
@@ -2385,14 +2745,14 @@ export default function App() {
                   <section className="luxury-card p-6">
                     <div className="mb-4 flex items-center justify-between">
                       <h2 className="text-lg font-bold">
-                        {isAr ? 'أكثر المزودين توريداً' : 'Top Suppliers'}
+                        {tr(activeLang, 'أكثر المزودين توريداً', 'Top Suppliers', 'Principaux fournisseurs')}
                       </h2>
                       <button
                         type="button"
                         onClick={() => setRoute('suppliers')}
                         className="office-accent-text text-sm font-bold hover:underline"
                       >
-                        {isAr ? 'عرض الكل' : 'View all'}
+                        {tr(activeLang, 'عرض الكل', 'View all', 'Voir tout')}
                       </button>
                     </div>
                     {topSuppliers.length === 0 ? (
@@ -2401,7 +2761,7 @@ export default function App() {
                           <Building2 className="h-5 w-5" />
                         </div>
                         <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
-                          {isAr ? 'لا توجد بيانات مزودين بعد.' : 'No supplier data yet.'}
+                          {tr(activeLang, 'لا توجد بيانات مزودين بعد.', 'No supplier data yet.', 'Aucune donnée fournisseur.')}
                         </p>
                       </div>
                     ) : (
@@ -2428,14 +2788,14 @@ export default function App() {
                   <section className="luxury-card p-6">
                     <div className="mb-4 flex items-center justify-between">
                       <h2 className="text-lg font-bold">
-                        {isAr ? 'أكثر المستفيدين حيازةً للأجهزة' : 'Top Beneficiaries'}
+                        {tr(activeLang, 'أكثر المستفيدين حيازةً للأجهزة', 'Top Beneficiaries', 'Principaux bénéficiaires')}
                       </h2>
                       <button
                         type="button"
                         onClick={() => setRoute('beneficiaries')}
                         className="office-accent-text text-sm font-bold hover:underline"
                       >
-                        {isAr ? 'عرض الكل' : 'View all'}
+                        {tr(activeLang, 'عرض الكل', 'View all', 'Voir tout')}
                       </button>
                     </div>
                     {topBeneficiaries.length === 0 ? (
@@ -2444,7 +2804,7 @@ export default function App() {
                           <Users className="h-5 w-5" />
                         </div>
                         <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
-                          {isAr ? 'لا توجد بيانات مستفيدين بعد.' : 'No beneficiary data yet.'}
+                          {tr(activeLang, 'لا توجد بيانات مستفيدين بعد.', 'No beneficiary data yet.', 'Aucune donnée bénéficiaire.')}
                         </p>
                       </div>
                     ) : (
@@ -2474,14 +2834,14 @@ export default function App() {
                   <section className="luxury-card overflow-hidden">
                     <div className="flex items-center justify-between border-b border-[var(--office-gridline)] bg-[var(--office-chrome)] px-6 py-4">
                       <h2 className="text-lg font-bold">
-                        {isAr ? 'أحدث الأجهزة المسجلة' : 'Recent Assets'}
+                        {tr(activeLang, 'أحدث الأجهزة المسجلة', 'Recent Assets', 'Équipements récents')}
                       </h2>
                       <button
                         type="button"
                         onClick={() => setRoute('assets')}
                         className="office-accent-text text-sm font-bold hover:underline"
                       >
-                        {isAr ? 'فتح الجدول' : 'Open table'}
+                        {tr(activeLang, 'فتح الجدول', 'Open table', 'Ouvrir')}
                       </button>
                     </div>
                     {recentAssets.length === 0 ? (
@@ -2490,7 +2850,7 @@ export default function App() {
                           <Table2 className="h-5 w-5" />
                         </div>
                         <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
-                          {isAr ? 'لا توجد أجهزة مسجلة.' : 'No assets yet.'}
+                          {tr(activeLang, 'لا توجد أجهزة مسجلة.', 'No assets yet.', 'Aucun équipement.')}
                         </p>
                       </div>
                     ) : (
@@ -2526,14 +2886,14 @@ export default function App() {
                   <section className="luxury-card overflow-hidden">
                     <div className="flex items-center justify-between border-b border-[var(--office-gridline)] bg-[var(--office-chrome)] px-6 py-4">
                       <h2 className="text-lg font-bold">
-                        {isAr ? 'آخر تذاكر الصيانة' : 'Latest Maintenance Tickets'}
+                        {tr(activeLang, 'آخر تذاكر الصيانة', 'Latest Maintenance Tickets', 'Derniers tickets')}
                       </h2>
                       <button
                         type="button"
                         onClick={() => setRoute('maintenance')}
                         className="office-accent-text text-sm font-bold hover:underline"
                       >
-                        {isAr ? 'عرض الكل' : 'View all'}
+                        {tr(activeLang, 'عرض الكل', 'View all', 'Voir tout')}
                       </button>
                     </div>
                     {recentMaint.length === 0 ? (
@@ -2542,7 +2902,7 @@ export default function App() {
                           <Wrench className="h-5 w-5" />
                         </div>
                         <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
-                          {isAr ? 'لا توجد تذاكر صيانة مسجلة.' : 'No maintenance tickets yet.'}
+                          {tr(activeLang, 'لا توجد تذاكر صيانة مسجلة.', 'No maintenance tickets yet.', 'Aucun ticket.')}
                         </p>
                       </div>
                     ) : (
@@ -2568,12 +2928,8 @@ export default function App() {
                               }`}
                             >
                               {m.status === 'مفتوح'
-                                ? isAr
-                                  ? 'مفتوح'
-                                  : 'Open'
-                                : isAr
-                                  ? 'منجز'
-                                  : 'Resolved'}
+                                ? tr(activeLang, 'مفتوح', 'Open', 'Ouvert')
+                                : tr(activeLang, 'منجز', 'Resolved', 'Résolu')}
                             </span>
                           </div>
                         ))}
@@ -2590,7 +2946,7 @@ export default function App() {
             <div key="beneficiaries" className="page-transition flex min-h-0 flex-1 flex-col gap-3.5 overflow-hidden p-4 lg:p-5">
               <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
                 <p className="text-sm font-semibold text-[#475569] dark:text-[#94A3B8]">
-                  {isAr ? 'إجمالي المستفيدين:' : 'Total beneficiaries:'}{' '}
+                  {tr(activeLang, 'إجمالي المستفيدين:', 'Total beneficiaries:', 'Total bénéficiaires :')}{' '}
                   <strong className="font-mono-tabular text-[#0F172A] dark:text-white">
                     {beneficiaries.length}
                   </strong>
@@ -2601,7 +2957,7 @@ export default function App() {
                   className="office-accent-bg inline-flex min-h-[2.8rem] items-center gap-2 rounded-xl px-5 text-base font-bold"
                 >
                   <Plus className="h-5 w-5" />
-                  <span>{isAr ? 'إضافة مستفيد جديد' : 'Add Beneficiary'}</span>
+                  <span>{tr(activeLang, 'إضافة مستفيد جديد', 'Add Beneficiary', 'Ajouter un bénéficiaire')}</span>
                 </button>
               </div>
 
@@ -2613,11 +2969,12 @@ export default function App() {
                       type="text"
                       value={benSearch}
                       onChange={(e) => setBenSearch(e.target.value)}
-                      placeholder={
-                        isAr
-                          ? 'بحث بالاسم أو القسم أو رقم الهاتف...'
-                          : 'Search by name, department, or phone...'
-                      }
+                      placeholder={tr(
+                        activeLang,
+                        'بحث بالاسم أو القسم أو رقم الهاتف...',
+                        'Search by name, department, or phone...',
+                        'Rechercher par nom, service ou téléphone...'
+                      )}
                       className="office-input w-full ps-11"
                     />
                   </div>
@@ -2627,13 +2984,13 @@ export default function App() {
                   <table className="excel-grid">
                     <thead>
                       <tr>
-                        <th className="w-20 px-4 py-3.5 text-center">{isAr ? 'الرقم' : 'ID'}</th>
-                        <th className="px-4 py-3.5 text-start">{isAr ? 'الاسم الكامل' : 'Name'}</th>
-                        <th className="px-4 py-3.5 text-start">{isAr ? 'القسم / المصلحة' : 'Department'}</th>
-                        <th className="px-4 py-3.5 text-center">{isAr ? 'الهاتف' : 'Phone'}</th>
-                        <th className="px-4 py-3.5 text-center">{isAr ? 'الأجهزة المسندة' : 'Assets'}</th>
-                        <th className="px-4 py-3.5 text-start">{isAr ? 'ملاحظات' : 'Notes'}</th>
-                        <th className="w-52 px-4 py-3.5 text-center">{isAr ? 'إجراءات' : 'Actions'}</th>
+                        <th className="w-20 px-4 py-3.5 text-center">{tr(activeLang, 'الرقم', 'ID', 'N°')}</th>
+                        <th className="px-4 py-3.5 text-start">{tr(activeLang, 'الاسم الكامل', 'Name', 'Nom complet')}</th>
+                        <th className="px-4 py-3.5 text-start">{tr(activeLang, 'القسم / المصلحة', 'Department', 'Service')}</th>
+                        <th className="px-4 py-3.5 text-center">{tr(activeLang, 'الهاتف', 'Phone', 'Téléphone')}</th>
+                        <th className="px-4 py-3.5 text-center">{tr(activeLang, 'الأجهزة المسندة', 'Assets', 'Équipements')}</th>
+                        <th className="px-4 py-3.5 text-start">{tr(activeLang, 'ملاحظات', 'Notes', 'Notes')}</th>
+                        <th className="w-52 px-4 py-3.5 text-center">{tr(activeLang, 'إجراءات', 'Actions', 'Actions')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2645,12 +3002,15 @@ export default function App() {
                                 <Users className="h-7 w-7" />
                               </div>
                               <div className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                                {isAr ? 'لا يوجد مستفيدون مسجلون.' : 'No beneficiaries recorded.'}
+                                {tr(activeLang, 'لا يوجد مستفيدون مسجلون.', 'No beneficiaries recorded.', 'Aucun bénéficiaire enregistré.')}
                               </div>
                               <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
-                                {isAr
-                                  ? 'أضف المستفيدين لتسهيل إسناد العتاد وتتبع المسؤولية.'
-                                  : 'Add beneficiaries to streamline hardware assignment and tracking.'}
+                                {tr(
+                                  activeLang,
+                                  'أضف المستفيدين لتسهيل إسناد العتاد وتتبع المسؤولية.',
+                                  'Add beneficiaries to streamline hardware assignment and tracking.',
+                                  'Ajoutez des bénéficiaires pour faciliter l’attribution du matériel.'
+                                )}
                               </p>
                             </div>
                           </td>
@@ -2704,13 +3064,13 @@ export default function App() {
                                     className="office-btn min-h-[2.3rem] px-3.5 text-sm"
                                   >
                                     <Pencil className="h-4 w-4" />
-                                    <span>{isAr ? 'تعديل' : 'Edit'}</span>
+                                    <span>{tr(activeLang, 'تعديل', 'Edit', 'Modifier')}</span>
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setDeleteBenTarget(b)}
                                     className="office-btn office-btn-danger min-h-[2.3rem] px-3 text-sm"
-                                    title={isAr ? 'حذف' : 'Delete'}
+                                    title={tr(activeLang, 'حذف', 'Delete', 'Supprimer')}
                                   >
                                     <Trash2 className="h-4 w-4" />
                                   </button>
@@ -2732,7 +3092,7 @@ export default function App() {
             <div key="suppliers" className="page-transition flex min-h-0 flex-1 flex-col gap-3.5 overflow-hidden p-4 lg:p-5">
               <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
                 <p className="text-sm font-semibold text-[#475569] dark:text-[#94A3B8]">
-                  {isAr ? 'إجمالي المزودين:' : 'Total suppliers:'}{' '}
+                  {tr(activeLang, 'إجمالي المزودين:', 'Total suppliers:', 'Total fournisseurs :')}{' '}
                   <strong className="font-mono-tabular text-[#0F172A] dark:text-white">
                     {suppliersList.length}
                   </strong>
@@ -2743,7 +3103,7 @@ export default function App() {
                   className="office-accent-bg inline-flex min-h-[2.8rem] items-center gap-2 rounded-xl px-5 text-base font-bold"
                 >
                   <Plus className="h-5 w-5" />
-                  <span>{isAr ? 'إضافة مزود جديد' : 'Add Supplier'}</span>
+                  <span>{tr(activeLang, 'إضافة مزود جديد', 'Add Supplier', 'Ajouter un fournisseur')}</span>
                 </button>
               </div>
 
@@ -2755,11 +3115,12 @@ export default function App() {
                       type="text"
                       value={supSearch}
                       onChange={(e) => setSupSearch(e.target.value)}
-                      placeholder={
-                        isAr
-                          ? 'بحث بالاسم أو العنوان أو رقم الهاتف...'
-                          : 'Search by name, contact, or phone...'
-                      }
+                      placeholder={tr(
+                        activeLang,
+                        'بحث بالاسم أو العنوان أو رقم الهاتف...',
+                        'Search by name, contact, or phone...',
+                        'Rechercher par nom, contact ou téléphone...'
+                      )}
                       className="office-input w-full ps-11"
                     />
                   </div>
@@ -2769,13 +3130,13 @@ export default function App() {
                   <table className="excel-grid">
                     <thead>
                       <tr>
-                        <th className="w-20 px-4 py-3.5 text-center">{isAr ? 'الرقم' : 'ID'}</th>
-                        <th className="px-4 py-3.5 text-start">{isAr ? 'اسم الشركة / المزود' : 'Supplier Name'}</th>
-                        <th className="px-4 py-3.5 text-start">{isAr ? 'العنوان / جهة الاتصال' : 'Address / Contact'}</th>
-                        <th className="px-4 py-3.5 text-center">{isAr ? 'الهاتف' : 'Phone'}</th>
-                        <th className="px-4 py-3.5 text-center">{isAr ? 'الأجهزة الموردة' : 'Assets'}</th>
-                        <th className="px-4 py-3.5 text-start">{isAr ? 'ملاحظات' : 'Notes'}</th>
-                        <th className="w-52 px-4 py-3.5 text-center">{isAr ? 'إجراءات' : 'Actions'}</th>
+                        <th className="w-20 px-4 py-3.5 text-center">{tr(activeLang, 'الرقم', 'ID', 'N°')}</th>
+                        <th className="px-4 py-3.5 text-start">{tr(activeLang, 'اسم الشركة / المزود', 'Supplier Name', 'Fournisseur')}</th>
+                        <th className="px-4 py-3.5 text-start">{tr(activeLang, 'العنوان / جهة الاتصال', 'Address / Contact', 'Adresse / Contact')}</th>
+                        <th className="px-4 py-3.5 text-center">{tr(activeLang, 'الهاتف', 'Phone', 'Téléphone')}</th>
+                        <th className="px-4 py-3.5 text-center">{tr(activeLang, 'الأجهزة الموردة', 'Assets', 'Équipements')}</th>
+                        <th className="px-4 py-3.5 text-start">{tr(activeLang, 'ملاحظات', 'Notes', 'Notes')}</th>
+                        <th className="w-52 px-4 py-3.5 text-center">{tr(activeLang, 'إجراءات', 'Actions', 'Actions')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2787,12 +3148,15 @@ export default function App() {
                                 <Building2 className="h-7 w-7" />
                               </div>
                               <div className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                                {isAr ? 'لا يوجد مزودون مسجلون.' : 'No suppliers recorded.'}
+                                {tr(activeLang, 'لا يوجد مزودون مسجلون.', 'No suppliers recorded.', 'Aucun fournisseur enregistré.')}
                               </div>
                               <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
-                                {isAr
-                                  ? 'أضف بيانات الموردين والشركات لربطها بالأجهزة وتسهيل البحث.'
-                                  : 'Add supplier profiles to link vendors directly with your assets.'}
+                                {tr(
+                                  activeLang,
+                                  'أضف بيانات الموردين والشركات لربطها بالأجهزة وتسهيل البحث.',
+                                  'Add supplier profiles to link vendors directly with your assets.',
+                                  'Ajoutez des fournisseurs pour les associer directement à vos équipements.'
+                                )}
                               </p>
                             </div>
                           </td>
@@ -2846,13 +3210,13 @@ export default function App() {
                                     className="office-btn min-h-[2.3rem] px-3.5 text-sm"
                                   >
                                     <Pencil className="h-4 w-4" />
-                                    <span>{isAr ? 'تعديل' : 'Edit'}</span>
+                                    <span>{tr(activeLang, 'تعديل', 'Edit', 'Modifier')}</span>
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setDeleteSupTarget(s)}
                                     className="office-btn office-btn-danger min-h-[2.3rem] px-3 text-sm"
-                                    title={isAr ? 'حذف' : 'Delete'}
+                                    title={tr(activeLang, 'حذف', 'Delete', 'Supprimer')}
                                   >
                                     <Trash2 className="h-4 w-4" />
                                   </button>
@@ -2875,21 +3239,21 @@ export default function App() {
               <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-[#475569] dark:text-[#94A3B8]">
                   <span>
-                    {isAr ? 'مفتوحة' : 'Open'}{' '}
+                    {tr(activeLang, 'مفتوحة', 'Open', 'Ouverts')}{' '}
                     <strong className="font-mono-tabular text-[#C2410C] dark:text-[#FB923C]">
                       {openMaintCount}
                     </strong>
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    {isAr ? 'منجزة' : 'Resolved'}{' '}
+                    {tr(activeLang, 'منجزة', 'Resolved', 'Résolus')}{' '}
                     <strong className="font-mono-tabular text-[#0F6E3A] dark:text-[#4ADE80]">
                       {resolvedMaintCount}
                     </strong>
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    {isAr ? 'إجمالي التكاليف' : 'Total cost'}{' '}
+                    {tr(activeLang, 'إجمالي التكاليف', 'Total cost', 'Coût total')}{' '}
                     <strong className="font-mono-tabular text-[#0F172A] dark:text-white">
                       {totalMaintCost.toFixed(2)}
                     </strong>
@@ -2903,7 +3267,7 @@ export default function App() {
                   className="office-accent-bg inline-flex min-h-[2.8rem] items-center gap-2 rounded-xl px-5 text-base font-bold disabled:opacity-50"
                 >
                   <Plus className="h-5 w-5" />
-                  <span>{isAr ? 'فتح تذكرة صيانة' : 'Open Ticket'}</span>
+                  <span>{tr(activeLang, 'فتح تذكرة صيانة', 'Open Ticket', 'Ouvrir un ticket')}</span>
                 </button>
               </div>
 
@@ -2913,11 +3277,11 @@ export default function App() {
                   <div className="inline-flex items-center gap-1 rounded-xl border border-[#DCE3EC] bg-[#F1F4F9] p-1 dark:border-[#2C333E] dark:bg-[#14181E]">
                     {(
                       [
-                        { key: '', label: `${isAr ? 'الكل' : 'All'} (${maintenanceLogs.length})` },
-                        { key: 'مفتوح', label: `${isAr ? 'مفتوحة' : 'Open'} (${openMaintCount})` },
+                        { key: '', label: `${tr(activeLang, 'الكل', 'All', 'Tous')} (${maintenanceLogs.length})` },
+                        { key: 'مفتوح', label: `${tr(activeLang, 'مفتوحة', 'Open', 'Ouverts')} (${openMaintCount})` },
                         {
                           key: 'منجز',
-                          label: `${isAr ? 'منجزة' : 'Resolved'} (${resolvedMaintCount})`,
+                          label: `${tr(activeLang, 'منجزة', 'Resolved', 'Résolus')} (${resolvedMaintCount})`,
                         },
                       ] as const
                     ).map((opt) => {
@@ -2945,13 +3309,13 @@ export default function App() {
                     <thead>
                       <tr>
                         <th className="w-20 px-4 py-3.5 text-center">#</th>
-                        <th className="px-4 py-3.5 text-start">{isAr ? 'الرقم التسلسلي' : 'Serial'}</th>
-                        <th className="px-4 py-3.5 text-center">{isAr ? 'التاريخ' : 'Date'}</th>
-                        <th className="px-4 py-3.5 text-start">{isAr ? 'وصف العطل' : 'Issue'}</th>
-                        <th className="px-4 py-3.5 text-start">{isAr ? 'الإجراء' : 'Action'}</th>
-                        <th className="px-4 py-3.5 text-center">{isAr ? 'التكلفة' : 'Cost'}</th>
-                        <th className="px-4 py-3.5 text-center">{isAr ? 'الحالة' : 'Status'}</th>
-                        <th className="w-40 px-4 py-3.5 text-center">{isAr ? 'إجراء' : 'Resolve'}</th>
+                        <th className="px-4 py-3.5 text-start">{tr(activeLang, 'الرقم التسلسلي', 'Serial', 'N° de série')}</th>
+                        <th className="px-4 py-3.5 text-center">{tr(activeLang, 'التاريخ', 'Date', 'Date')}</th>
+                        <th className="px-4 py-3.5 text-start">{tr(activeLang, 'وصف العطل', 'Issue', 'Panne')}</th>
+                        <th className="px-4 py-3.5 text-start">{tr(activeLang, 'الإجراء', 'Action', 'Intervention')}</th>
+                        <th className="px-4 py-3.5 text-center">{tr(activeLang, 'التكلفة', 'Cost', 'Coût')}</th>
+                        <th className="px-4 py-3.5 text-center">{tr(activeLang, 'الحالة', 'Status', 'Statut')}</th>
+                        <th className="w-40 px-4 py-3.5 text-center">{tr(activeLang, 'إجراء', 'Resolve', 'Résoudre')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2963,12 +3327,15 @@ export default function App() {
                                 <Wrench className="h-7 w-7" />
                               </div>
                               <div className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                                {isAr ? 'لا توجد تذاكر صيانة في هذا التصنيف.' : 'No maintenance tickets.'}
+                                {tr(activeLang, 'لا توجد تذاكر صيانة في هذا التصنيف.', 'No maintenance tickets.', 'Aucun ticket de maintenance.')}
                               </div>
                               <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
-                                {isAr
-                                  ? 'كل الأجهزة تعمل بحالة جيدة أو يمكنك فتح تذكرة صيانة جديدة.'
-                                  : 'All devices look healthy, or open a new maintenance ticket anytime.'}
+                                {tr(
+                                  activeLang,
+                                  'كل الأجهزة تعمل بحالة جيدة أو يمكنك فتح تذكرة صيانة جديدة.',
+                                  'All devices look healthy, or open a new maintenance ticket anytime.',
+                                  'Tous les équipements fonctionnent bien ou ouvrez un nouveau ticket.'
+                                )}
                               </p>
                             </div>
                           </td>
@@ -3002,7 +3369,9 @@ export default function App() {
                                       : 'text-[#0F6E3A] dark:text-[#4ADE80]'
                                   }`}
                                 >
-                                  {m.status}
+                                  {m.status === 'مفتوح'
+                                    ? tr(activeLang, 'مفتوح', 'Open', 'Ouvert')
+                                    : tr(activeLang, 'منجز', 'Done', 'Clôturé')}
                                 </span>
                               </td>
                               <td className="px-4 py-2.5 text-center">
@@ -3013,7 +3382,7 @@ export default function App() {
                                     className="office-accent-bg inline-flex min-h-[2.3rem] items-center gap-1.5 rounded-lg px-4 text-sm font-bold"
                                   >
                                     <CheckCircle2 className="h-4 w-4" />
-                                    <span>{isAr ? 'إنجاز' : 'Done'}</span>
+                                    <span>{tr(activeLang, 'إنجاز', 'Done', 'Clôturer')}</span>
                                   </button>
                                 ) : (
                                   <span className="text-[#64748B]">—</span>
@@ -3034,44 +3403,19 @@ export default function App() {
           {route === 'settings' && (
             <div key="settings" className="page-transition min-h-0 flex-1 overflow-y-auto p-5 lg:p-7">
               <div className="mx-auto grid max-w-5xl grid-cols-1 gap-5 lg:grid-cols-2">
-                {/* Profile Card */}
-                <section className="luxury-card flex flex-wrap items-center justify-between gap-4 p-6 lg:col-span-2">
-                  <div className="flex items-center gap-4">
-                    <AvatarBadge
-                      avatarUrl={activeEntry.profile.avatarUrl}
-                      firstName={activeEntry.profile.firstName}
-                      lastName={activeEntry.profile.lastName}
-                      size="lg"
-                    />
-                    <div>
-                      <h2 className="text-xl font-bold">
-                        {activeEntry.profile.firstName} {activeEntry.profile.lastName}
-                      </h2>
-                      <p className="mt-0.5 text-sm text-[#64748B] dark:text-[#94A3B8]">
-                        {activeEntry.profile.role || (isAr ? 'مسؤول الحظيرة المعلوماتية' : 'IT Manager')}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setEditProfileOpen(true)}
-                    className="office-btn h-12 rounded-xl px-6 text-base"
-                  >
-                    <UserCog className="h-5 w-5" />
-                    <span>{isAr ? 'تعديل الملف الشخصي' : 'Edit Profile'}</span>
-                  </button>
-                </section>
-
-                {/* Language Selector Card */}
-                <section className="luxury-card p-6">
+                {/* Language Selector Card (AR / FR / EN) */}
+                <section className="luxury-card p-6 lg:col-span-2">
                   <div className="mb-4 flex items-center gap-2.5">
                     <Globe className="office-accent-text h-5 w-5" />
-                    <h3 className="text-lg font-bold">{isAr ? 'لغة الواجهة' : 'Interface Language'}</h3>
+                    <h3 className="text-lg font-bold">
+                      {tr(activeLang, 'لغة الواجهة', 'Interface Language', 'Langue de l’interface')}
+                    </h3>
                   </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     {(
                       [
                         { key: 'ar', label: 'العربية', sub: 'من اليمين لليسار (RTL)' },
+                        { key: 'fr', label: 'Français', sub: 'Gauche à droite (LTR)' },
                         { key: 'en', label: 'English', sub: 'Left to right (LTR)' },
                       ] as const
                     ).map((item) => {
@@ -3080,9 +3424,7 @@ export default function App() {
                         <button
                           key={item.key}
                           type="button"
-                          onClick={() => {
-                            if (activeLang !== item.key) handleToggleLanguage();
-                          }}
+                          onClick={() => handleSetLanguage(item.key)}
                           className={`flex min-h-[4.25rem] items-center justify-between rounded-xl border p-4 text-start transition-all ${
                             active
                               ? 'border-[var(--office-accent)] bg-[var(--office-accent-soft)]'
@@ -3103,18 +3445,18 @@ export default function App() {
                 </section>
 
                 {/* Theme & Accent Card */}
-                <section className="luxury-card p-6">
+                <section className="luxury-card p-6 lg:col-span-2">
                   <div className="mb-4 flex items-center gap-2.5">
                     <Palette className="office-accent-text h-5 w-5" />
                     <h3 className="text-lg font-bold">
-                      {isAr ? 'المظهر واللون الرئيسي' : 'Theme & Accent'}
+                      {tr(activeLang, 'المظهر واللون الرئيسي', 'Theme & Accent', 'Thème et couleur')}
                     </h3>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {(
                       [
-                        { key: 'light', label: isAr ? 'فاتح' : 'Light', icon: Sun },
-                        { key: 'dark', label: isAr ? 'داكن' : 'Dark', icon: Moon },
+                        { key: 'light', label: tr(activeLang, 'فاتح', 'Light', 'Clair'), icon: Sun },
+                        { key: 'dark', label: tr(activeLang, 'داكن', 'Dark', 'Sombre'), icon: Moon },
                       ] as const
                     ).map((mode) => {
                       const Icon = mode.icon;
@@ -3137,18 +3479,16 @@ export default function App() {
                         </button>
                       );
                     })}
-                  </div>
-                  <div className="mt-3 grid grid-cols-2 gap-3">
                     {(
                       [
                         {
                           key: 'fluent_blue',
-                          label: isAr ? 'أزرق Microsoft' : 'Microsoft Blue',
+                          label: tr(activeLang, 'أزرق Microsoft', 'Microsoft Blue', 'Bleu Microsoft'),
                           swatch: '#0067C0',
                         },
                         {
                           key: 'excel_green',
-                          label: isAr ? 'أخضر Excel' : 'Excel Green',
+                          label: tr(activeLang, 'أخضر Excel', 'Excel Green', 'Vert Excel'),
                           swatch: '#0F6E3A',
                         },
                       ] as const
@@ -3181,15 +3521,146 @@ export default function App() {
                   <div className="mb-3 flex items-center gap-2.5">
                     <Database className="office-accent-text h-5 w-5" />
                     <h3 className="text-lg font-bold">
-                      {isAr ? 'قاعدة البيانات والنسخ الاحتياطي' : 'Database & Backup'}
+                      {tr(activeLang, 'قاعدة البيانات والنسخ الاحتياطي', 'Database & Backup', 'Base de données et sauvegarde')}
                     </h3>
                   </div>
-                  <div
-                    dir="ltr"
-                    className="font-latin mb-5 overflow-x-auto rounded-xl border border-[#E6ECF3] bg-[#F8FAFC] px-4 py-3 text-sm font-semibold text-[#334155] dark:border-[#2C333E] dark:bg-[#1E232B] dark:text-[#CBD5E1]"
-                  >
-                    {dbPath}
+                  <div className="mb-4">
+                    <div className="mb-1.5 text-xs font-bold text-[#64748B] dark:text-[#94A3B8]">
+                      {tr(activeLang, 'مسار قاعدة البيانات النشطة', 'Active Database Path', 'Chemin de la base active')}
+                    </div>
+                    <div
+                      dir="ltr"
+                      className="font-latin overflow-x-auto rounded-xl border border-[#E6ECF3] bg-[#F8FAFC] px-4 py-3 text-sm font-semibold text-[#334155] dark:border-[#2C333E] dark:bg-[#1E232B] dark:text-[#CBD5E1]"
+                    >
+                      {dbPath}
+                    </div>
                   </div>
+
+                  {/* Editable Backup Folder Location */}
+                  <div className="mb-5 rounded-xl border border-[var(--office-border)] bg-[var(--office-chrome)] p-4">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <label className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                        {tr(activeLang, 'مكان حفظ النسخ الاحتياطي', 'Backup Folder Location', 'Emplacement des sauvegardes')}
+                      </label>
+                      {backupDir !== defaultBackupDir && (
+                        <button
+                          type="button"
+                          onClick={() => handleSaveBackupDir(defaultBackupDir)}
+                          className="office-accent-text text-xs font-bold hover:underline"
+                        >
+                          {tr(activeLang, 'استعادة المسار الافتراضي', 'Reset default', 'Réinitialiser')}
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={backupDirDraft}
+                        onChange={(e) => setBackupDirDraft(e.target.value)}
+                        placeholder={defaultBackupDir}
+                        className="office-input min-w-[240px] flex-1"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleSaveBackupDir()}
+                        className="office-accent-bg inline-flex h-[2.65rem] items-center gap-2 rounded-xl px-5 text-sm font-bold"
+                      >
+                        <Check className="h-4 w-4" />
+                        <span>{tr(activeLang, 'حفظ المسار', 'Save Path', 'Enregistrer')}</span>
+                      </button>
+                      {desktopMode && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={handleBrowseBackupDir}
+                            className="office-btn h-[2.65rem] rounded-xl px-4 text-sm"
+                          >
+                            <FolderOpen className="h-4 w-4" />
+                            <span>{tr(activeLang, 'استعراض', 'Browse', 'Parcourir')}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleOpenBackupDir}
+                            className="office-btn h-[2.65rem] rounded-xl px-4 text-sm"
+                          >
+                            <span>{tr(activeLang, 'فتح المجلد', 'Open Folder', 'Ouvrir')}</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+
+                    {/* Auto-backup toggle */}
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--office-gridline)] pt-4">
+                      <div className="flex items-start gap-2.5">
+                        <ShieldCheck className="office-accent-text mt-0.5 h-5 w-5 shrink-0" />
+                        <div>
+                          <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                            {tr(
+                              activeLang,
+                              'نسخ احتياطي تلقائي فوري عند أي تعديل',
+                              'Instant auto-backup on every change',
+                              'Sauvegarde automatique instantanée à chaque modification'
+                            )}
+                          </div>
+                          <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                            {tr(
+                              activeLang,
+                              'يتم حفظ نسخة مباشرة تلقائياً عند كل إضافة أو تعديل أو حذف أو استيراد.',
+                              'Saves automatically after every add, edit, delete, or import.',
+                              'Enregistre automatiquement après chaque ajout, modification, suppression ou import.'
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleToggleAutoBackup}
+                        className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border px-4 text-sm font-bold transition-all ${
+                          autoBackupEnabled
+                            ? 'border-[var(--office-accent)] bg-[var(--office-accent-soft)] text-[var(--office-accent-text)]'
+                            : 'border-[var(--office-border)] bg-[var(--office-surface)] text-[#64748B]'
+                        }`}
+                      >
+                        <Check className={`h-4 w-4 ${autoBackupEnabled ? 'opacity-100' : 'opacity-25'}`} />
+                        <span>
+                          {autoBackupEnabled
+                            ? tr(activeLang, 'مفعّل', 'Enabled', 'Activé')
+                            : tr(activeLang, 'متوقف', 'Paused', 'Désactivé')}
+                        </span>
+                      </button>
+                    </div>
+
+                    {/* Last Auto-Backup info */}
+                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
+                      <Clock className="h-3.5 w-3.5 shrink-0" />
+                      <span className="font-bold">
+                        {tr(activeLang, 'آخر نسخة احتياطية:', 'Last backup:', 'Dernière sauvegarde :')}
+                      </span>
+                      {lastBackupAt ? (
+                        <>
+                          <span dir="ltr" className="font-mono-tabular font-semibold text-[#0F172A] dark:text-white">
+                            {lastBackupAt}
+                          </span>
+                          {lastBackupPath && (
+                            <span dir="ltr" className="font-latin truncate max-w-full opacity-80">
+                              · {lastBackupPath}
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span>
+                          {tr(
+                            activeLang,
+                            'لم تُنشأ نسخة تلقائية بعد (تُنشأ فوراً عند أول تعديل).',
+                            'No auto-backup yet (runs immediately on next change).',
+                            'Aucune sauvegarde automatique encore effectuée.'
+                          )}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
                   <div className="flex flex-wrap gap-3">
                     <button
                       type="button"
@@ -3197,7 +3668,7 @@ export default function App() {
                       className="office-accent-bg inline-flex h-12 items-center gap-2 rounded-xl px-6 text-base font-bold"
                     >
                       <Save className="h-5 w-5" />
-                      <span>{isAr ? 'إنشاء نسخة احتياطية' : 'Create Backup'}</span>
+                      <span>{tr(activeLang, 'إنشاء نسخة احتياطية', 'Create Backup', 'Créer une sauvegarde')}</span>
                     </button>
                     <button
                       type="button"
@@ -3205,7 +3676,7 @@ export default function App() {
                       className="office-btn h-12 rounded-xl px-6 text-base"
                     >
                       <RotateCcw className="h-5 w-5" />
-                      <span>{isAr ? 'استعادة من نسخة' : 'Restore Backup'}</span>
+                      <span>{tr(activeLang, 'استعادة من نسخة', 'Restore Backup', 'Restaurer')}</span>
                     </button>
                   </div>
                 </section>
@@ -3215,7 +3686,7 @@ export default function App() {
                   <div className="mb-4 flex items-center gap-2.5">
                     <KeyRound className="office-accent-text h-5 w-5" />
                     <h3 className="text-lg font-bold">
-                      {isAr ? 'تحديث كلمة مرور الحساب' : 'Update Account Password'}
+                      {tr(activeLang, 'تحديث كلمة مرور الوصول', 'Update Access Password', 'Mettre à jour le mot de passe')}
                     </h3>
                   </div>
                   <form
@@ -3227,7 +3698,7 @@ export default function App() {
                       dir="ltr"
                       value={curPw}
                       onChange={(e) => setCurPw(e.target.value)}
-                      placeholder={isAr ? 'كلمة المرور الحالية' : 'Current password'}
+                      placeholder={tr(activeLang, 'كلمة المرور الحالية', 'Current password', 'Mot de passe actuel')}
                       className="office-input"
                     />
                     <input
@@ -3235,14 +3706,14 @@ export default function App() {
                       dir="ltr"
                       value={newPw}
                       onChange={(e) => setNewPw(e.target.value)}
-                      placeholder={isAr ? 'كلمة المرور الجديدة' : 'New password'}
+                      placeholder={tr(activeLang, 'كلمة المرور الجديدة', 'New password', 'Nouveau mot de passe')}
                       className="office-input"
                     />
                     <button
                       type="submit"
                       className="office-accent-bg h-[2.65rem] rounded-xl px-6 text-base font-bold"
                     >
-                      {isAr ? 'تحديث كلمة المرور' : 'Update Password'}
+                      {tr(activeLang, 'تحديث كلمة المرور', 'Update Password', 'Mettre à jour')}
                     </button>
                   </form>
                   {pwMsg && (
@@ -3267,20 +3738,30 @@ export default function App() {
           <div className="flex min-w-0 items-center gap-3 whitespace-nowrap">
             <span className="inline-flex items-center gap-2 font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               <span className="h-2 w-2 rounded-full bg-[#16A34A]" />
-              {isAr ? 'الحالة: متصل محلياً' : 'Status: Local Ready'}
+              {tr(activeLang, 'الحالة: متصل محلياً', 'Status: Local Ready', 'Statut : Local prêt')}
             </span>
             <span className="text-[#CBD5E1] dark:text-[#3E4756]">|</span>
             <span className="font-latin truncate" dir="ltr">
-              {isAr ? `المسار: ${dbPath}` : `Path: ${dbPath}`}
+              {tr(activeLang, `المسار: ${dbPath}`, `Path: ${dbPath}`, `Chemin : ${dbPath}`)}
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-3 whitespace-nowrap">
             <span className="font-mono-tabular">
-              {isAr ? `عدد السجلات: ${filteredAssets.length}` : `Records: ${filteredAssets.length}`}
+              {tr(
+                activeLang,
+                `عدد السجلات: ${filteredAssets.length}`,
+                `Records: ${filteredAssets.length}`,
+                `Enregistrements : ${filteredAssets.length}`
+              )}
             </span>
             <span className="text-[#CBD5E1] dark:text-[#3E4756]">|</span>
             <span className="font-mono-tabular">
-              {isAr ? `الإصدار: ${versionLabel}` : `Version: ${versionLabel}`}
+              {tr(
+                activeLang,
+                `الإصدار: ${versionLabel}`,
+                `Version: ${versionLabel}`,
+                `Version : ${versionLabel}`
+              )}
             </span>
           </div>
         </footer>
@@ -3334,14 +3815,15 @@ export default function App() {
 
       {deleteTarget && (
         <ConfirmDialog
-          title={isAr ? 'حذف السجل' : 'Delete Asset'}
-          message={
-            isAr
-              ? `هل تريد حذف الجهاز (${deleteTarget.serial_number} — ${deleteTarget.designation}) نهائياً؟`
-              : `Delete (${deleteTarget.serial_number} — ${deleteTarget.designation}) permanently?`
-          }
-          confirmLabel={isAr ? 'حذف' : 'Delete'}
-          cancelLabel={isAr ? 'إلغاء' : 'Cancel'}
+          title={tr(activeLang, 'حذف السجل', 'Delete Asset', 'Supprimer l’équipement')}
+          message={tr(
+            activeLang,
+            `هل تريد حذف الجهاز (${deleteTarget.serial_number} — ${deleteTarget.designation}) نهائياً؟`,
+            `Delete (${deleteTarget.serial_number} — ${deleteTarget.designation}) permanently?`,
+            `Supprimer (${deleteTarget.serial_number} — ${deleteTarget.designation}) définitivement ?`
+          )}
+          confirmLabel={tr(activeLang, 'حذف', 'Delete', 'Supprimer')}
+          cancelLabel={tr(activeLang, 'إلغاء', 'Cancel', 'Annuler')}
           danger
           onConfirm={handleConfirmDeleteAsset}
           onCancel={() => setDeleteTarget(null)}
@@ -3350,14 +3832,15 @@ export default function App() {
 
       {deleteBenTarget && (
         <ConfirmDialog
-          title={isAr ? 'حذف المستفيد' : 'Delete Beneficiary'}
-          message={
-            isAr
-              ? `هل تريد حذف المستفيد (${deleteBenTarget.name}) من الدليل؟`
-              : `Delete beneficiary (${deleteBenTarget.name})?`
-          }
-          confirmLabel={isAr ? 'حذف' : 'Delete'}
-          cancelLabel={isAr ? 'إلغاء' : 'Cancel'}
+          title={tr(activeLang, 'حذف المستفيد', 'Delete Beneficiary', 'Supprimer le bénéficiaire')}
+          message={tr(
+            activeLang,
+            `هل تريد حذف المستفيد (${deleteBenTarget.name}) من الدليل؟`,
+            `Delete beneficiary (${deleteBenTarget.name})?`,
+            `Supprimer le bénéficiaire (${deleteBenTarget.name}) ?`
+          )}
+          confirmLabel={tr(activeLang, 'حذف', 'Delete', 'Supprimer')}
+          cancelLabel={tr(activeLang, 'إلغاء', 'Cancel', 'Annuler')}
           danger
           onConfirm={handleConfirmDeleteBeneficiary}
           onCancel={() => setDeleteBenTarget(null)}
@@ -3366,14 +3849,15 @@ export default function App() {
 
       {deleteSupTarget && (
         <ConfirmDialog
-          title={isAr ? 'حذف المزود' : 'Delete Supplier'}
-          message={
-            isAr
-              ? `هل تريد حذف المزود (${deleteSupTarget.name}) من الدليل؟`
-              : `Delete supplier (${deleteSupTarget.name})?`
-          }
-          confirmLabel={isAr ? 'حذف' : 'Delete'}
-          cancelLabel={isAr ? 'إلغاء' : 'Cancel'}
+          title={tr(activeLang, 'حذف المزود', 'Delete Supplier', 'Supprimer le fournisseur')}
+          message={tr(
+            activeLang,
+            `هل تريد حذف المزود (${deleteSupTarget.name}) من الدليل؟`,
+            `Delete supplier (${deleteSupTarget.name})?`,
+            `Supprimer le fournisseur (${deleteSupTarget.name}) ?`
+          )}
+          confirmLabel={tr(activeLang, 'حذف', 'Delete', 'Supprimer')}
+          cancelLabel={tr(activeLang, 'إلغاء', 'Cancel', 'Annuler')}
           danger
           onConfirm={handleConfirmDeleteSupplier}
           onCancel={() => setDeleteSupTarget(null)}
@@ -3408,18 +3892,14 @@ export default function App() {
         />
       )}
 
-      {editProfileOpen && (
-        <EditProfileModal
-          lang={activeLang}
-          profile={activeEntry.profile}
-          onSave={handleUpdateProfile}
-          onClose={() => setEditProfileOpen(false)}
-        />
-      )}
-
       {(pendingWebImport || pendingDesktopImport) && (
         <ModalShell
-          title={isAr ? 'سجلات مكررة أثناء الاستيراد' : 'Duplicate Records Detected'}
+          title={tr(
+            activeLang,
+            'سجلات مكررة أثناء الاستيراد',
+            'Duplicate Records Detected',
+            'Doublons détectés lors de l’import'
+          )}
           onClose={() => {
             setPendingWebImport(null);
             setPendingDesktopImport(null);
@@ -3427,17 +3907,24 @@ export default function App() {
           maxWidth="max-w-lg"
         >
           <p className="text-base leading-relaxed text-[#334155] dark:text-[#CBD5E1]">
-            {isAr
-              ? `تم العثور على ${
-                  pendingDesktopImport?.duplicate_serials?.length ??
-                  pendingWebImport?.duplicateSerials.length ??
-                  0
-                } أرقام تسلسلية موجودة مسبقاً. اختر طريقة المعالجة:`
-              : `Found ${
-                  pendingDesktopImport?.duplicate_serials?.length ??
-                  pendingWebImport?.duplicateSerials.length ??
-                  0
-                } existing serial numbers. Choose how to proceed:`}
+            {tr(
+              activeLang,
+              `تم العثور على ${
+                pendingDesktopImport?.duplicate_serials?.length ??
+                pendingWebImport?.duplicateSerials.length ??
+                0
+              } أرقام تسلسلية موجودة مسبقاً. اختر طريقة المعالجة:`,
+              `Found ${
+                pendingDesktopImport?.duplicate_serials?.length ??
+                pendingWebImport?.duplicateSerials.length ??
+                0
+              } existing serial numbers. Choose how to proceed:`,
+              `${
+                pendingDesktopImport?.duplicate_serials?.length ??
+                pendingWebImport?.duplicateSerials.length ??
+                0
+              } numéros de série existants trouvés. Choisissez une action :`
+            )}
           </p>
           <div className="mt-6 flex justify-end gap-3">
             <button
@@ -3445,14 +3932,14 @@ export default function App() {
               onClick={() => handleApplyPendingImport('skip')}
               className="office-btn h-12 rounded-xl px-6 text-base"
             >
-              {isAr ? 'تخطي المكرر' : 'Skip duplicates'}
+              {tr(activeLang, 'تخطي المكرر', 'Skip duplicates', 'Ignorer doublons')}
             </button>
             <button
               type="button"
               onClick={() => handleApplyPendingImport('update')}
               className="office-accent-bg h-12 rounded-xl px-7 text-base font-bold"
             >
-              {isAr ? 'تحديث المكرر' : 'Update existing'}
+              {tr(activeLang, 'تحديث المكرر', 'Update existing', 'Mettre à jour')}
             </button>
           </div>
         </ModalShell>
@@ -3460,31 +3947,31 @@ export default function App() {
 
       {importSummary && (
         <ModalShell
-          title={isAr ? 'ملخص الاستيراد' : 'Import Summary'}
+          title={tr(activeLang, 'ملخص الاستيراد', 'Import Summary', 'Résumé de l’import')}
           onClose={() => setImportSummary(null)}
           maxWidth="max-w-md"
         >
           <div className="grid grid-cols-2 gap-3.5">
             <div className="rounded-xl border border-[#E6ECF3] bg-[#F8FAFC] p-4 dark:border-[#2C333E] dark:bg-[#1E232B]">
-              <div className="text-sm text-[#64748B]">{isAr ? 'مضاف جديد' : 'Imported'}</div>
+              <div className="text-sm text-[#64748B]">{tr(activeLang, 'مضاف جديد', 'Imported', 'Importés')}</div>
               <div className="font-mono-tabular mt-1 text-2xl font-bold text-[#0F6E3A] dark:text-[#4ADE80]">
                 {importSummary.imported}
               </div>
             </div>
             <div className="rounded-xl border border-[#E6ECF3] bg-[#F8FAFC] p-4 dark:border-[#2C333E] dark:bg-[#1E232B]">
-              <div className="text-sm text-[#64748B]">{isAr ? 'محدّث' : 'Updated'}</div>
+              <div className="text-sm text-[#64748B]">{tr(activeLang, 'محدّث', 'Updated', 'Mis à jour')}</div>
               <div className="font-mono-tabular mt-1 text-2xl font-bold text-[#0067C0] dark:text-[#60A5FA]">
                 {importSummary.updated}
               </div>
             </div>
             <div className="rounded-xl border border-[#E6ECF3] bg-[#F8FAFC] p-4 dark:border-[#2C333E] dark:bg-[#1E232B]">
-              <div className="text-sm text-[#64748B]">{isAr ? 'متخطى' : 'Skipped'}</div>
+              <div className="text-sm text-[#64748B]">{tr(activeLang, 'متخطى', 'Skipped', 'Ignorés')}</div>
               <div className="font-mono-tabular mt-1 text-2xl font-bold">
                 {importSummary.skipped}
               </div>
             </div>
             <div className="rounded-xl border border-[#E6ECF3] bg-[#F8FAFC] p-4 dark:border-[#2C333E] dark:bg-[#1E232B]">
-              <div className="text-sm text-[#64748B]">{isAr ? 'غير صالح' : 'Invalid'}</div>
+              <div className="text-sm text-[#64748B]">{tr(activeLang, 'غير صالح', 'Invalid', 'Invalides')}</div>
               <div className="font-mono-tabular mt-1 text-2xl font-bold text-[#DC2626] dark:text-[#F87171]">
                 {importSummary.invalid}
               </div>
@@ -3496,7 +3983,7 @@ export default function App() {
               onClick={() => setImportSummary(null)}
               className="office-accent-bg h-12 rounded-xl px-8 text-base font-bold"
             >
-              {isAr ? 'إغلاق' : 'Close'}
+              {tr(activeLang, 'إغلاق', 'Close', 'Fermer')}
             </button>
           </div>
         </ModalShell>

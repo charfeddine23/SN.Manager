@@ -17,10 +17,16 @@ export type DeviceType =
 
 export type MaintenanceStatus = 'مفتوح' | 'منجز';
 
-export type Language = 'ar' | 'en';
+export type Language = 'ar' | 'en' | 'fr';
 export type ThemeMode = 'light' | 'dark';
 export type ThemePreset = 'fluent_blue' | 'excel_green';
 export type RouteKey = 'assets' | 'dashboard' | 'beneficiaries' | 'suppliers' | 'maintenance' | 'settings';
+
+export function tr(lang: Language, ar: string, en: string, fr: string): string {
+  if (lang === 'en') return en;
+  if (lang === 'fr') return fr;
+  return ar;
+}
 
 export const MAX_ACCOUNTS = 4;
 export const DEFAULT_DEVICE_TYPE: DeviceType = 'وحدة مركزية';
@@ -155,6 +161,11 @@ export interface AppSettings {
   preset: ThemePreset;
   language: Language;
   breathingEnabled: boolean;
+  sidebarOpen?: boolean;
+  backupDir?: string;
+  autoBackupEnabled?: boolean;
+  lastBackupAt?: string;
+  lastBackupPath?: string;
 }
 
 export interface SnsiStoreState {
@@ -225,21 +236,33 @@ export const STATUS_EN: Record<AssetStatus, string> = {
   'خارج الخدمة': 'Retired',
 };
 
+export const STATUS_FR: Record<AssetStatus, string> = {
+  'في المخزن': 'En stock',
+  'قيد الاستغلال': 'Affecté',
+  'قيد الصيانة': 'En maintenance',
+  'خارج الخدمة': 'Hors service',
+};
+
 export const STATUS_NORMALIZE_MAP: Record<string, AssetStatus> = {
   'في المخزن': 'في المخزن',
   'in stock': 'في المخزن',
+  'en stock': 'في المخزن',
   stock: 'في المخزن',
   available: 'في المخزن',
   'قيد الاستغلال': 'قيد الاستغلال',
   assigned: 'قيد الاستغلال',
+  'affecté': 'قيد الاستغلال',
+  affecte: 'قيد الاستغلال',
   'in use': 'قيد الاستغلال',
   active: 'قيد الاستغلال',
   'قيد الصيانة': 'قيد الصيانة',
   maintenance: 'قيد الصيانة',
+  'en maintenance': 'قيد الصيانة',
   'under maintenance': 'قيد الصيانة',
   repair: 'قيد الصيانة',
   'خارج الخدمة': 'خارج الخدمة',
   retired: 'خارج الخدمة',
+  'hors service': 'خارج الخدمة',
   decommissioned: 'خارج الخدمة',
   disposed: 'خارج الخدمة',
 };
@@ -250,7 +273,9 @@ export function normalizeStatus(raw: string): AssetStatus {
 }
 
 export function formatStatus(status: AssetStatus, lang: Language): string {
-  return lang === 'ar' ? status : STATUS_EN[status] ?? status;
+  if (lang === 'ar') return status;
+  if (lang === 'fr') return STATUS_FR[status] ?? status;
+  return STATUS_EN[status] ?? status;
 }
 
 export function hasArabic(text: string): boolean {

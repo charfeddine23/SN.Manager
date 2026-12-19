@@ -1,6 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { Camera, Check, History, Wrench, X } from 'lucide-react';
-import { compressAvatarFile } from '../storage';
+import React, { useState } from 'react';
+import { History, Wrench, X } from 'lucide-react';
 import {
   ASSET_STATUSES,
   Asset,
@@ -12,10 +11,9 @@ import {
   Language,
   MaintenanceLog,
   Supplier,
-  UserAccount,
   formatStatus,
+  tr,
 } from '../types';
-import { AVATAR_GRADIENTS, AVATAR_PRESET_KEYS, AvatarBadge } from './AvatarBadge';
 
 export function ModalShell({
   title,
@@ -178,9 +176,12 @@ export function AssetModal({
     e.preventDefault();
     if (!serial.trim() || !designation.trim()) {
       setError(
-        isAr
-          ? 'يرجى إدخال الرقم التسلسلي والتعيين على الأقل.'
-          : 'Serial Number and Designation are required.'
+        tr(
+          lang,
+          'يرجى إدخال الرقم التسلسلي والتعيين على الأقل.',
+          'Serial Number and Designation are required.',
+          'Le numéro de série et la désignation sont requis.'
+        )
       );
       return;
     }
@@ -207,18 +208,15 @@ export function AssetModal({
     <ModalShell
       title={
         editing
-          ? isAr
-            ? `تعديل بيانات الجهاز #${editing.id}`
-            : `Edit Asset #${editing.id}`
-          : isAr
-            ? 'إضافة جهاز جديد'
-            : 'Add New Asset'
+          ? tr(lang, `تعديل بيانات الجهاز #${editing.id}`, `Edit Asset #${editing.id}`, `Modifier l’équipement #${editing.id}`)
+          : tr(lang, 'إضافة جهاز جديد', 'Add New Asset', 'Ajouter un équipement')
       }
-      subtitle={
-        isAr
-          ? 'أدخل تفاصيل الجهاز بدقة لحفظها مباشرة في قاعدة البيانات المحلية.'
-          : 'Enter the device details to save them to the local database.'
-      }
+      subtitle={tr(
+        lang,
+        'أدخل تفاصيل الجهاز بدقة لحفظها مباشرة في قاعدة البيانات المحلية.',
+        'Enter the device details to save them to the local database.',
+        'Saisissez les détails de l’appareil pour les enregistrer localement.'
+      )}
       onClose={onClose}
       maxWidth="max-w-2xl"
     >
@@ -226,7 +224,7 @@ export function AssetModal({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-              {isAr ? 'الرقم التسلسلي *' : 'Serial Number *'}
+              {tr(lang, 'الرقم التسلسلي *', 'Serial Number *', 'N° de série *')}
             </label>
             <input
               type="text"
@@ -241,7 +239,7 @@ export function AssetModal({
 
           <div>
             <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-              {isAr ? 'صنف الجهاز *' : 'Device Type *'}
+              {tr(lang, 'صنف الجهاز *', 'Device Type *', 'Type d’appareil *')}
             </label>
             <select
               value={deviceType}
@@ -259,15 +257,18 @@ export function AssetModal({
 
         <div>
           <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-            {isAr ? 'التعيين *' : 'Designation *'}
+            {tr(lang, 'التعيين *', 'Designation *', 'Désignation *')}
           </label>
           <input
             type="text"
             value={designation}
             onChange={(e) => setDesignation(e.target.value)}
-            placeholder={
-              isAr ? 'مثال: حاسوب مكتبي Dell OptiPlex 7010' : 'e.g., Dell OptiPlex 7010'
-            }
+            placeholder={tr(
+              lang,
+              'مثال: حاسوب مكتبي Dell OptiPlex 7010',
+              'e.g., Dell OptiPlex 7010',
+              'ex. : Dell OptiPlex 7010'
+            )}
             className="office-input w-full"
           />
         </div>
@@ -276,7 +277,7 @@ export function AssetModal({
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <label className="text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-                {isAr ? 'المستفيد' : 'Beneficiary'}
+                {tr(lang, 'المستفيد', 'Beneficiary', 'Bénéficiaire')}
               </label>
               <button
                 type="button"
@@ -284,12 +285,8 @@ export function AssetModal({
                 className="office-accent-text text-sm font-bold hover:underline"
               >
                 {showQuickBen
-                  ? isAr
-                    ? 'إلغاء'
-                    : 'Cancel'
-                  : isAr
-                    ? '+ مستفيد جديد'
-                    : '+ Quick add'}
+                  ? tr(lang, 'إلغاء', 'Cancel', 'Annuler')
+                  : tr(lang, '+ مستفيد جديد', '+ Quick add', '+ Nouveau')}
               </button>
             </div>
             {showQuickBen ? (
@@ -298,7 +295,7 @@ export function AssetModal({
                   type="text"
                   value={quickBenName}
                   onChange={(e) => setQuickBenName(e.target.value)}
-                  placeholder={isAr ? 'اسم المستفيد الجديد' : 'New beneficiary name'}
+                  placeholder={tr(lang, 'اسم المستفيد الجديد', 'New beneficiary name', 'Nom du bénéficiaire')}
                   className="office-input min-w-0 flex-1"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
@@ -312,7 +309,7 @@ export function AssetModal({
                   onClick={handleQuickBen}
                   className="office-accent-bg h-[2.65rem] rounded-lg px-4 text-sm font-bold"
                 >
-                  {isAr ? 'إضافة' : 'Add'}
+                  {tr(lang, 'إضافة', 'Add', 'Ajouter')}
                 </button>
               </div>
             ) : (
@@ -321,7 +318,7 @@ export function AssetModal({
                 onChange={(e) => setBeneficiary(e.target.value)}
                 className="office-input w-full"
               >
-                <option value="">{isAr ? '— بدون مستفيد (في المخزن) —' : '— Unassigned —'}</option>
+                <option value="">{tr(lang, '— بدون مستفيد (في المخزن) —', '— Unassigned —', '— Non affecté —')}</option>
                 {localBenOpts.map((b) => (
                   <option key={b} value={b}>
                     {b}
@@ -334,7 +331,7 @@ export function AssetModal({
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <label className="text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-                {isAr ? 'المزود' : 'Supplier'}
+                {tr(lang, 'المزود', 'Supplier', 'Fournisseur')}
               </label>
               <button
                 type="button"
@@ -342,12 +339,8 @@ export function AssetModal({
                 className="office-accent-text text-sm font-bold hover:underline"
               >
                 {showQuickSup
-                  ? isAr
-                    ? 'إلغاء'
-                    : 'Cancel'
-                  : isAr
-                    ? '+ مزود جديد'
-                    : '+ Quick add'}
+                  ? tr(lang, 'إلغاء', 'Cancel', 'Annuler')
+                  : tr(lang, '+ مزود جديد', '+ Quick add', '+ Nouveau')}
               </button>
             </div>
             {showQuickSup ? (
@@ -356,7 +349,7 @@ export function AssetModal({
                   type="text"
                   value={quickSupName}
                   onChange={(e) => setQuickSupName(e.target.value)}
-                  placeholder={isAr ? 'اسم المزود الجديد' : 'New supplier name'}
+                  placeholder={tr(lang, 'اسم المزود الجديد', 'New supplier name', 'Nom du fournisseur')}
                   className="office-input min-w-0 flex-1"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
@@ -370,7 +363,7 @@ export function AssetModal({
                   onClick={handleQuickSup}
                   className="office-accent-bg h-[2.65rem] rounded-lg px-4 text-sm font-bold"
                 >
-                  {isAr ? 'إضافة' : 'Add'}
+                  {tr(lang, 'إضافة', 'Add', 'Ajouter')}
                 </button>
               </div>
             ) : (
@@ -379,7 +372,7 @@ export function AssetModal({
                 onChange={(e) => setSupplier(e.target.value)}
                 className="office-input w-full"
               >
-                <option value="">{isAr ? '— بدون مزود —' : '— No supplier —'}</option>
+                <option value="">{tr(lang, '— بدون مزود —', '— No supplier —', '— Sans fournisseur —')}</option>
                 {localSupOpts.map((s) => (
                   <option key={s} value={s}>
                     {s}
@@ -393,7 +386,7 @@ export function AssetModal({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
             <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-              {isAr ? 'الحالة *' : 'Status *'}
+              {tr(lang, 'الحالة *', 'Status *', 'Statut *')}
             </label>
             <select
               value={status}
@@ -410,7 +403,7 @@ export function AssetModal({
 
           <div>
             <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-              {isAr ? 'تاريخ الاستلام' : 'Receipt Date'}
+              {tr(lang, 'تاريخ الاستلام', 'Receipt Date', 'Date de réception')}
             </label>
             <input
               type="date"
@@ -423,7 +416,7 @@ export function AssetModal({
 
           <div>
             <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-              {isAr ? 'رقم سند ال C12' : 'C12 Voucher No'}
+              {tr(lang, 'رقم سند ال C12', 'C12 Voucher No', 'N° Bon C12')}
             </label>
             <input
               type="text"
@@ -448,7 +441,7 @@ export function AssetModal({
             onClick={onClose}
             className="office-btn h-12 rounded-xl px-6 text-base"
           >
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {tr(lang, 'إلغاء', 'Cancel', 'Annuler')}
           </button>
           <button
             type="submit"
@@ -456,16 +449,10 @@ export function AssetModal({
             className="office-accent-bg h-12 rounded-xl px-8 text-base font-bold disabled:opacity-60"
           >
             {saving
-              ? isAr
-                ? 'جاري الحفظ...'
-                : 'Saving...'
+              ? tr(lang, 'جاري الحفظ...', 'Saving...', 'Enregistrement...')
               : editing
-                ? isAr
-                  ? 'حفظ التعديلات'
-                  : 'Save Changes'
-                : isAr
-                  ? 'حفظ الجهاز'
-                  : 'Save Asset'}
+                ? tr(lang, 'حفظ التعديلات', 'Save Changes', 'Enregistrer')
+                : tr(lang, 'حفظ الجهاز', 'Save Asset', 'Enregistrer')}
           </button>
         </div>
       </form>
@@ -500,7 +487,7 @@ export function BeneficiaryModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setError(isAr ? 'اسم المستفيد مطلوب.' : 'Beneficiary name is required.');
+      setError(tr(lang, 'اسم المستفيد مطلوب.', 'Beneficiary name is required.', 'Le nom du bénéficiaire est requis.'));
       return;
     }
     setSaving(true);
@@ -522,12 +509,8 @@ export function BeneficiaryModal({
     <ModalShell
       title={
         editing
-          ? isAr
-            ? 'تعديل بيانات المستفيد'
-            : 'Edit Beneficiary'
-          : isAr
-            ? 'إضافة مستفيد جديد'
-            : 'Add Beneficiary'
+          ? tr(lang, 'تعديل بيانات المستفيد', 'Edit Beneficiary', 'Modifier le bénéficiaire')
+          : tr(lang, 'إضافة مستفيد جديد', 'Add Beneficiary', 'Ajouter un bénéficiaire')
       }
       onClose={onClose}
       maxWidth="max-w-xl"
@@ -535,7 +518,7 @@ export function BeneficiaryModal({
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
           <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-            {isAr ? 'الاسم الكامل *' : 'Full Name *'}
+            {tr(lang, 'الاسم الكامل *', 'Full Name *', 'Nom complet *')}
           </label>
           <input
             type="text"
@@ -548,7 +531,7 @@ export function BeneficiaryModal({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-              {isAr ? 'القسم / المصلحة' : 'Department'}
+              {tr(lang, 'القسم / المصلحة', 'Department', 'Service / Département')}
             </label>
             <input
               type="text"
@@ -559,7 +542,7 @@ export function BeneficiaryModal({
           </div>
           <div>
             <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-              {isAr ? 'الهاتف' : 'Phone'}
+              {tr(lang, 'الهاتف', 'Phone', 'Téléphone')}
             </label>
             <input
               type="text"
@@ -572,7 +555,7 @@ export function BeneficiaryModal({
         </div>
         <div>
           <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-            {isAr ? 'ملاحظات' : 'Notes'}
+            {tr(lang, 'ملاحظات', 'Notes', 'Notes')}
           </label>
           <textarea
             rows={3}
@@ -592,14 +575,14 @@ export function BeneficiaryModal({
             onClick={onClose}
             className="office-btn h-12 rounded-xl px-6 text-base"
           >
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {tr(lang, 'إلغاء', 'Cancel', 'Annuler')}
           </button>
           <button
             type="submit"
             disabled={saving}
             className="office-accent-bg h-12 rounded-xl px-8 text-base font-bold disabled:opacity-60"
           >
-            {isAr ? 'حفظ' : 'Save'}
+            {tr(lang, 'حفظ', 'Save', 'Enregistrer')}
           </button>
         </div>
       </form>
@@ -634,7 +617,7 @@ export function SupplierModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setError(isAr ? 'اسم المزود مطلوب.' : 'Supplier name is required.');
+      setError(tr(lang, 'اسم المزود مطلوب.', 'Supplier name is required.', 'Le nom du fournisseur est requis.'));
       return;
     }
     setSaving(true);
@@ -656,12 +639,8 @@ export function SupplierModal({
     <ModalShell
       title={
         editing
-          ? isAr
-            ? 'تعديل بيانات المزود'
-            : 'Edit Supplier'
-          : isAr
-            ? 'إضافة مزود جديد'
-            : 'Add Supplier'
+          ? tr(lang, 'تعديل بيانات المزود', 'Edit Supplier', 'Modifier le fournisseur')
+          : tr(lang, 'إضافة مزود جديد', 'Add Supplier', 'Ajouter un fournisseur')
       }
       onClose={onClose}
       maxWidth="max-w-xl"
@@ -669,7 +648,7 @@ export function SupplierModal({
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
           <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-            {isAr ? 'اسم الشركة / المزود *' : 'Supplier / Company Name *'}
+            {tr(lang, 'اسم الشركة / المزود *', 'Supplier / Company Name *', 'Nom du fournisseur *')}
           </label>
           <input
             type="text"
@@ -682,7 +661,7 @@ export function SupplierModal({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-              {isAr ? 'العنوان / جهة الاتصال' : 'Address / Contact'}
+              {tr(lang, 'العنوان / جهة الاتصال', 'Address / Contact', 'Adresse / Contact')}
             </label>
             <input
               type="text"
@@ -693,7 +672,7 @@ export function SupplierModal({
           </div>
           <div>
             <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-              {isAr ? 'الهاتف' : 'Phone'}
+              {tr(lang, 'الهاتف', 'Phone', 'Téléphone')}
             </label>
             <input
               type="text"
@@ -706,7 +685,7 @@ export function SupplierModal({
         </div>
         <div>
           <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-            {isAr ? 'ملاحظات' : 'Notes'}
+            {tr(lang, 'ملاحظات', 'Notes', 'Notes')}
           </label>
           <textarea
             rows={3}
@@ -726,14 +705,14 @@ export function SupplierModal({
             onClick={onClose}
             className="office-btn h-12 rounded-xl px-6 text-base"
           >
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {tr(lang, 'إلغاء', 'Cancel', 'Annuler')}
           </button>
           <button
             type="submit"
             disabled={saving}
             className="office-accent-bg h-12 rounded-xl px-8 text-base font-bold disabled:opacity-60"
           >
-            {isAr ? 'حفظ' : 'Save'}
+            {tr(lang, 'حفظ', 'Save', 'Enregistrer')}
           </button>
         </div>
       </form>
@@ -757,7 +736,7 @@ export function DeviceHistoryModal({
   const isAr = lang === 'ar';
   return (
     <ModalShell
-      title={isAr ? `سجل الجهاز: ${asset.serial_number}` : `Asset History: ${asset.serial_number}`}
+      title={tr(lang, `سجل الجهاز: ${asset.serial_number}`, `Asset History: ${asset.serial_number}`, `Historique : ${asset.serial_number}`)}
       subtitle={asset.designation}
       onClose={onClose}
       maxWidth="max-w-4xl"
@@ -765,26 +744,26 @@ export function DeviceHistoryModal({
       <div className="space-y-6">
         <div className="grid grid-cols-2 gap-4 rounded-xl border border-[#E6ECF3] bg-[#F8FAFC] p-4 text-sm sm:grid-cols-4 dark:border-[#2C333E] dark:bg-[#1E232B]">
           <div>
-            <div className="text-[#64748B] dark:text-[#94A3B8]">{isAr ? 'التعيين' : 'Designation'}</div>
+            <div className="text-[#64748B] dark:text-[#94A3B8]">{tr(lang, 'التعيين', 'Designation', 'Désignation')}</div>
             <div className="mt-1 text-base font-bold">{asset.designation}</div>
           </div>
           <div>
-            <div className="text-[#64748B] dark:text-[#94A3B8]">{isAr ? 'صنف الجهاز' : 'Category'}</div>
+            <div className="text-[#64748B] dark:text-[#94A3B8]">{tr(lang, 'صنف الجهاز', 'Category', 'Catégorie')}</div>
             <div className="mt-1 text-base font-bold">{asset.device_type}</div>
           </div>
           <div>
-            <div className="text-[#64748B] dark:text-[#94A3B8]">{isAr ? 'المستفيد الحالي' : 'Current User'}</div>
+            <div className="text-[#64748B] dark:text-[#94A3B8]">{tr(lang, 'المستفيد الحالي', 'Current User', 'Utilisateur actuel')}</div>
             <div className="mt-1 text-base font-bold">{asset.beneficiary || '—'}</div>
           </div>
           <div>
-            <div className="text-[#64748B] dark:text-[#94A3B8]">{isAr ? 'الحالة' : 'Status'}</div>
+            <div className="text-[#64748B] dark:text-[#94A3B8]">{tr(lang, 'الحالة', 'Status', 'Statut')}</div>
             <div className="mt-1 text-base font-bold">{formatStatus(asset.status, lang)}</div>
           </div>
         </div>
 
         <div>
           <h4 className="mb-2.5 text-base font-bold">
-            {isAr ? 'سجل انتقال المستفيدين' : 'Beneficiary Assignment History'}
+            {tr(lang, 'سجل انتقال المستفيدين', 'Beneficiary Assignment History', 'Historique des affectations')}
           </h4>
           {beneficiaryHistory.length === 0 ? (
             <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-[var(--office-border-strong)] bg-[var(--office-chrome)]/60 p-5 text-center">
@@ -792,7 +771,7 @@ export function DeviceHistoryModal({
                 <History className="h-4.5 w-4.5" />
               </div>
               <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
-                {isAr ? 'لا توجد حركات مسجلة.' : 'No assignment history.'}
+                {tr(lang, 'لا توجد حركات مسجلة.', 'No assignment history.', 'Aucun mouvement enregistré.')}
               </p>
             </div>
           ) : (
@@ -800,9 +779,9 @@ export function DeviceHistoryModal({
               <table className="excel-grid">
                 <thead>
                   <tr>
-                    <th className="px-4 py-3 text-start">{isAr ? 'المستفيد' : 'Beneficiary'}</th>
-                    <th className="px-4 py-3 text-center">{isAr ? 'تاريخ التخصيص' : 'Assigned'}</th>
-                    <th className="px-4 py-3 text-center">{isAr ? 'تاريخ الإرجاع' : 'Unassigned'}</th>
+                    <th className="px-4 py-3 text-start">{tr(lang, 'المستفيد', 'Beneficiary', 'Bénéficiaire')}</th>
+                    <th className="px-4 py-3 text-center">{tr(lang, 'تاريخ التخصيص', 'Assigned', 'Affecté le')}</th>
+                    <th className="px-4 py-3 text-center">{tr(lang, 'تاريخ الإرجاع', 'Unassigned', 'Restitué le')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -811,7 +790,7 @@ export function DeviceHistoryModal({
                       <td className="px-4 py-3 font-medium">{h.beneficiary_name}</td>
                       <td className="font-mono-tabular px-4 py-3 text-center">{h.assigned_at}</td>
                       <td className="font-mono-tabular px-4 py-3 text-center">
-                        {h.unassigned_at || (isAr ? 'حالي' : 'Current')}
+                        {h.unassigned_at || tr(lang, 'حالي', 'Current', 'Actuel')}
                       </td>
                     </tr>
                   ))}
@@ -823,7 +802,7 @@ export function DeviceHistoryModal({
 
         <div>
           <h4 className="mb-2.5 text-base font-bold">
-            {isAr ? 'سجل الصيانة' : 'Maintenance History'}
+            {tr(lang, 'سجل الصيانة', 'Maintenance History', 'Historique de maintenance')}
           </h4>
           {maintenanceLogs.length === 0 ? (
             <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-[var(--office-border-strong)] bg-[var(--office-chrome)]/60 p-5 text-center">
@@ -831,7 +810,7 @@ export function DeviceHistoryModal({
                 <Wrench className="h-4.5 w-4.5" />
               </div>
               <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
-                {isAr ? 'لا توجد تذاكر صيانة لهذا الجهاز.' : 'No maintenance tickets recorded.'}
+                {tr(lang, 'لا توجد تذاكر صيانة لهذا الجهاز.', 'No maintenance tickets recorded.', 'Aucun ticket de maintenance.')}
               </p>
             </div>
           ) : (
@@ -839,11 +818,11 @@ export function DeviceHistoryModal({
               <table className="excel-grid">
                 <thead>
                   <tr>
-                    <th className="px-4 py-3 text-center">{isAr ? 'التاريخ' : 'Date'}</th>
-                    <th className="px-4 py-3 text-start">{isAr ? 'الوصف' : 'Issue'}</th>
-                    <th className="px-4 py-3 text-start">{isAr ? 'الإجراء' : 'Action'}</th>
-                    <th className="px-4 py-3 text-center">{isAr ? 'الحالة' : 'Status'}</th>
-                    <th className="px-4 py-3 text-center">{isAr ? 'التكلفة' : 'Cost'}</th>
+                    <th className="px-4 py-3 text-center">{tr(lang, 'التاريخ', 'Date', 'Date')}</th>
+                    <th className="px-4 py-3 text-start">{tr(lang, 'الوصف', 'Issue', 'Panne')}</th>
+                    <th className="px-4 py-3 text-start">{tr(lang, 'الإجراء', 'Action', 'Intervention')}</th>
+                    <th className="px-4 py-3 text-center">{tr(lang, 'الحالة', 'Status', 'Statut')}</th>
+                    <th className="px-4 py-3 text-center">{tr(lang, 'التكلفة', 'Cost', 'Coût')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -852,7 +831,9 @@ export function DeviceHistoryModal({
                       <td className="font-mono-tabular px-4 py-3 text-center">{m.issue_date}</td>
                       <td className="px-4 py-3">{m.description}</td>
                       <td className="px-4 py-3">{m.action_taken || '—'}</td>
-                      <td className="px-4 py-3 text-center font-semibold">{m.status}</td>
+                      <td className="px-4 py-3 text-center font-semibold">
+                        {m.status === 'مفتوح' ? tr(lang, 'مفتوح', 'Open', 'Ouvert') : tr(lang, 'منجز', 'Resolved', 'Résolu')}
+                      </td>
                       <td className="font-mono-tabular px-4 py-3 text-center">
                         {Number(m.cost || 0).toFixed(2)}
                       </td>
@@ -897,7 +878,7 @@ export function OpenTicketModal({
     e.preventDefault();
     if (!assetId || !description.trim()) {
       setError(
-        isAr ? 'يرجى اختيار جهاز وإدخال وصف العطل.' : 'Select an asset and enter description.'
+        tr(lang, 'يرجى اختيار جهاز وإدخال وصف العطل.', 'Select an asset and enter description.', 'Sélectionnez un appareil et décrivez la panne.')
       );
       return;
     }
@@ -913,14 +894,14 @@ export function OpenTicketModal({
 
   return (
     <ModalShell
-      title={isAr ? 'فتح تذكرة صيانة جديدة' : 'Open Maintenance Ticket'}
+      title={tr(lang, 'فتح تذكرة صيانة جديدة', 'Open Maintenance Ticket', 'Ouvrir un ticket de maintenance')}
       onClose={onClose}
       maxWidth="max-w-xl"
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
           <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-            {isAr ? 'الجهاز *' : 'Asset *'}
+            {tr(lang, 'الجهاز *', 'Asset *', 'Équipement *')}
           </label>
           <select
             value={assetId}
@@ -937,7 +918,7 @@ export function OpenTicketModal({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-              {isAr ? 'تاريخ العطل' : 'Issue Date'}
+              {tr(lang, 'تاريخ العطل', 'Issue Date', 'Date de la panne')}
             </label>
             <input
               type="date"
@@ -949,7 +930,7 @@ export function OpenTicketModal({
           </div>
           <div>
             <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-              {isAr ? 'التكلفة التقديرية' : 'Cost'}
+              {tr(lang, 'التكلفة التقديرية', 'Cost', 'Coût estimé')}
             </label>
             <input
               type="number"
@@ -964,7 +945,7 @@ export function OpenTicketModal({
         </div>
         <div>
           <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-            {isAr ? 'وصف العطل *' : 'Description *'}
+            {tr(lang, 'وصف العطل *', 'Description *', 'Description *')}
           </label>
           <textarea
             rows={3}
@@ -975,7 +956,7 @@ export function OpenTicketModal({
         </div>
         <div>
           <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-            {isAr ? 'الإجراء المبدئي' : 'Initial Action'}
+            {tr(lang, 'الإجراء المبدئي', 'Initial Action', 'Action initiale')}
           </label>
           <input
             type="text"
@@ -995,10 +976,10 @@ export function OpenTicketModal({
             onClick={onClose}
             className="office-btn h-12 rounded-xl px-6 text-base"
           >
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {tr(lang, 'إلغاء', 'Cancel', 'Annuler')}
           </button>
           <button type="submit" className="office-accent-bg h-12 rounded-xl px-8 text-base font-bold">
-            {isAr ? 'فتح التذكرة' : 'Open Ticket'}
+            {tr(lang, 'فتح التذكرة', 'Open Ticket', 'Ouvrir')}
           </button>
         </div>
       </form>
@@ -1034,7 +1015,7 @@ export function ResolveTicketModal({
 
   return (
     <ModalShell
-      title={isAr ? `إغلاق تذكرة الصيانة #${ticket.id}` : `Resolve Ticket #${ticket.id}`}
+      title={tr(lang, `إغلاق تذكرة الصيانة #${ticket.id}`, `Resolve Ticket #${ticket.id}`, `Clôturer le ticket #${ticket.id}`)}
       onClose={onClose}
       maxWidth="max-w-xl"
     >
@@ -1044,7 +1025,7 @@ export function ResolveTicketModal({
         </div>
         <div>
           <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-            {isAr ? 'الإجراء المتخذ' : 'Resolution Action'}
+            {tr(lang, 'الإجراء المتخذ', 'Resolution Action', 'Action effectuée')}
           </label>
           <textarea
             rows={3}
@@ -1055,7 +1036,7 @@ export function ResolveTicketModal({
         </div>
         <div>
           <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-            {isAr ? 'التكلفة النهائية' : 'Final Cost'}
+            {tr(lang, 'التكلفة النهائية', 'Final Cost', 'Coût final')}
           </label>
           <input
             type="number"
@@ -1078,10 +1059,10 @@ export function ResolveTicketModal({
             onClick={onClose}
             className="office-btn h-12 rounded-xl px-6 text-base"
           >
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {tr(lang, 'إلغاء', 'Cancel', 'Annuler')}
           </button>
           <button type="submit" className="office-accent-bg h-12 rounded-xl px-8 text-base font-bold">
-            {isAr ? 'تأكيد الإنجاز' : 'Mark Resolved'}
+            {tr(lang, 'تأكيد الإنجاز', 'Mark Resolved', 'Confirmer')}
           </button>
         </div>
       </form>
@@ -1089,145 +1070,3 @@ export function ResolveTicketModal({
   );
 }
 
-export function EditProfileModal({
-  lang,
-  profile,
-  onSave,
-  onClose,
-}: {
-  lang: Language;
-  profile: UserAccount;
-  onSave: (payload: {
-    firstName: string;
-    lastName: string;
-    role: string;
-    avatarUrl: string;
-  }) => Promise<string | null>;
-  onClose: () => void;
-}) {
-  const isAr = lang === 'ar';
-  const [firstName, setFirstName] = useState(profile.firstName);
-  const [lastName, setLastName] = useState(profile.lastName);
-  const [role, setRole] = useState(profile.role);
-  const [avatarUrl, setAvatarUrl] = useState(profile.avatarUrl);
-  const [error, setError] = useState('');
-  const ref = useRef<HTMLInputElement | null>(null);
-
-  const handlePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    try {
-      const dataUrl = await compressAvatarFile(file);
-      setAvatarUrl(dataUrl);
-    } catch {
-      setError(isAr ? 'تعذر قراءة الصورة.' : 'Failed to load image.');
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!firstName.trim() || !lastName.trim()) {
-      setError(isAr ? 'الاسم واللقب مطلوبان.' : 'First and last name are required.');
-      return;
-    }
-    const err = await onSave({
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-      role: role.trim(),
-      avatarUrl,
-    });
-    if (err) setError(err);
-  };
-
-  return (
-    <ModalShell
-      title={isAr ? 'تعديل الملف الشخصي' : 'Edit Profile'}
-      onClose={onClose}
-      maxWidth="max-w-xl"
-    >
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <input ref={ref} type="file" accept="image/*" className="hidden" onChange={handlePhoto} />
-        <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[#E6ECF3] bg-[#F8FAFC] p-4 dark:border-[#2C333E] dark:bg-[#1E232B]">
-          <AvatarBadge avatarUrl={avatarUrl} firstName={firstName} lastName={lastName} size="lg" />
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => ref.current?.click()}
-              className="office-btn h-11 rounded-xl px-4 text-sm"
-            >
-              <Camera className="h-4 w-4" />
-              <span>{isAr ? 'تغيير الصورة' : 'Change Photo'}</span>
-            </button>
-            <div className="flex items-center gap-2">
-              {AVATAR_PRESET_KEYS.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setAvatarUrl(key)}
-                  className={`flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br ${AVATAR_GRADIENTS[key]} transition-transform hover:scale-105 ${
-                    avatarUrl === key ? 'ring-2 ring-[#0067C0] ring-offset-2' : 'opacity-80'
-                  }`}
-                >
-                  {avatarUrl === key && <Check className="h-4 w-4 text-white" />}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-              {isAr ? 'الاسم *' : 'First Name *'}
-            </label>
-            <input
-              type="text"
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-              className="office-input w-full"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-              {isAr ? 'اللقب *' : 'Last Name *'}
-            </label>
-            <input
-              type="text"
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-              className="office-input w-full"
-            />
-          </div>
-        </div>
-        <div>
-          <label className="mb-1.5 block text-sm font-bold text-[#334155] dark:text-[#CBD5E1]">
-            {isAr ? 'الصفة الوظيفية' : 'Role'}
-          </label>
-          <input
-            type="text"
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            className="office-input w-full"
-          />
-        </div>
-        {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
-            {error}
-          </div>
-        )}
-        <div className="flex justify-end gap-3 border-t border-[#E6ECF3] pt-5 dark:border-[#2C333E]">
-          <button
-            type="button"
-            onClick={onClose}
-            className="office-btn h-12 rounded-xl px-6 text-base"
-          >
-            {isAr ? 'إلغاء' : 'Cancel'}
-          </button>
-          <button type="submit" className="office-accent-bg h-12 rounded-xl px-8 text-base font-bold">
-            {isAr ? 'حفظ' : 'Save'}
-          </button>
-        </div>
-      </form>
-    </ModalShell>
-  );
-}

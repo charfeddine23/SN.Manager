@@ -106,6 +106,8 @@ class SNSIDesktopBridge:
             preset = "fluent_blue"
         elif preset == "emerald":
             preset = "excel_green"
+        raw_lang = str(raw.get("language") or "ar")
+        lang = raw_lang if raw_lang in ("ar", "en", "fr") else "ar"
         return {
             "id": str(raw["id"]),
             "firstName": str(raw.get("first_name") or ""),
@@ -113,7 +115,7 @@ class SNSIDesktopBridge:
             "username": str(raw.get("username") or ""),
             "role": str(raw.get("role") or ""),
             "avatarUrl": str(raw.get("avatar_data") or "preset:sapphire"),
-            "language": "en" if raw.get("language") == "en" else "ar",
+            "language": lang,
             "theme": "dark" if raw.get("theme") == "dark" else "light",
             "preset": preset if preset in ("fluent_blue", "excel_green") else "fluent_blue",
             "breathingEnabled": bool(raw.get("breathing_enabled", 1)),
@@ -155,6 +157,17 @@ class SNSIDesktopBridge:
             "filter_options": self._db.get_filter_options(),
         }
 
+    def _mutate_and_backup(self) -> Dict[str, Any]:
+        auto_res = self._db.perform_auto_backup()
+        return {
+            "workspace": self._workspace_snapshot(),
+            "backup_meta": {
+                "last_backup_at": auto_res.get("last_backup_at") or self._db.get_setting("last_backup_at", ""),
+                "last_backup_path": auto_res.get("last_backup_path") or self._db.get_setting("last_backup_path", ""),
+                "auto_backup_error": auto_res.get("error") if not auto_res.get("ok") else "",
+            },
+        }
+
     # ------------------------------------------------------------------
     # Bootstrap & Window Controls
     # ------------------------------------------------------------------
@@ -188,6 +201,7 @@ class SNSIDesktopBridge:
                 "has_default_admin_notice": self._db.has_default_admin_notice(),
                 "default_admin_username": DEFAULT_ADMIN_USERNAME,
                 "is_fullscreen": self._is_fullscreen,
+                "settings": self._db.get_all_app_settings(),
             }
 
         return self._safe(_run)
@@ -314,8 +328,13 @@ class SNSIDesktopBridge:
                 theme_preset=prefs.get("preset"),
                 breathing_enabled=prefs.get("breathingEnabled"),
             )
+            if "sidebarOpen" in prefs and prefs.get("sidebarOpen") is not None:
+                self._db.set_setting("sidebar_open", "1" if prefs.get("sidebarOpen") else "0")
             user = self._db.get_user_by_id(aid)
-            return {"account": self._serialize_account(user) if user else None}
+            return {
+                "account": self._serialize_account(user) if user else None,
+                "settings": self._db.get_all_app_settings(),
+            }
 
         return self._safe(_run)
 
@@ -355,7 +374,7 @@ class SNSIDesktopBridge:
                 c12_voucher_no=str(payload.get("c12_voucher_no") or ""),
                 device_type=str(payload.get("device_type") or DEFAULT_DEVICE_TYPE),
             )
-            return {"id": asset_id, "workspace": self._workspace_snapshot()}
+            return {"id": asset_id, **self._mutate_and_backup()}
 
         return self._safe(_run)
 
@@ -373,7 +392,7 @@ class SNSIDesktopBridge:
                 c12_voucher_no=str(payload.get("c12_voucher_no") or ""),
                 device_type=str(payload.get("device_type") or DEFAULT_DEVICE_TYPE),
             )
-            return {"workspace": self._workspace_snapshot()}
+            return self._mutate_and_backup()
 
         return self._safe(_run)
 
@@ -381,7 +400,7 @@ class SNSIDesktopBridge:
         def _run() -> Dict[str, Any]:
             self._require_auth()
             self._db.delete_asset(int(asset_id))
-            return {"workspace": self._workspace_snapshot()}
+            return self._mutate_and_backup()
 
         return self._safe(_run)
 
@@ -401,7 +420,7 @@ class SNSIDesktopBridge:
                 phone=str(payload.get("phone") or ""),
                 notes=str(payload.get("notes") or ""),
             )
-            return {"id": bid, "workspace": self._workspace_snapshot()}
+            return {"id": bid, **self._mutate_and_backup()}
 
         return self._safe(_run)
 
@@ -415,7 +434,7 @@ class SNSIDesktopBridge:
                 phone=str(payload.get("phone") or ""),
                 notes=str(payload.get("notes") or ""),
             )
-            return {"workspace": self._workspace_snapshot()}
+            return self._mutate_and_backup()
 
         return self._safe(_run)
 
@@ -423,7 +442,7 @@ class SNSIDesktopBridge:
         def _run() -> Dict[str, Any]:
             self._require_auth()
             self._db.delete_beneficiary(int(beneficiary_id))
-            return {"workspace": self._workspace_snapshot()}
+            return self._mutate_and_backup()
 
         return self._safe(_run)
 
@@ -436,7 +455,7 @@ class SNSIDesktopBridge:
                 phone=str(payload.get("phone") or ""),
                 notes=str(payload.get("notes") or ""),
             )
-            return {"id": sid, "workspace": self._workspace_snapshot()}
+            return {"id": sid, **self._mutate_and_backup()}
 
         return self._safe(_run)
 
@@ -450,7 +469,7 @@ class SNSIDesktopBridge:
                 phone=str(payload.get("phone") or ""),
                 notes=str(payload.get("notes") or ""),
             )
-            return {"workspace": self._workspace_snapshot()}
+            return self._mutate_and_backup()
 
         return self._safe(_run)
 
@@ -458,7 +477,7 @@ class SNSIDesktopBridge:
         def _run() -> Dict[str, Any]:
             self._require_auth()
             self._db.delete_supplier(int(supplier_id))
-            return {"workspace": self._workspace_snapshot()}
+            return self._mutate_and_backup()
 
         return self._safe(_run)
 
@@ -472,7 +491,7 @@ class SNSIDesktopBridge:
                 action_taken=str(payload.get("action_taken") or ""),
                 cost=float(payload.get("cost") or 0.0),
             )
-            return {"id": tid, "workspace": self._workspace_snapshot()}
+            return {"id": tid, **self._mutate_and_backup()}
 
         return self._safe(_run)
 
@@ -484,7 +503,7 @@ class SNSIDesktopBridge:
                 action_taken=str(payload.get("action_taken") or ""),
                 cost=float(payload.get("cost") or 0.0),
             )
-            return {"restored_status": restored, "workspace": self._workspace_snapshot()}
+            return {"restored_status": restored, **self._mutate_and_backup()}
 
         return self._safe(_run)
 
@@ -611,7 +630,7 @@ class SNSIDesktopBridge:
                     "skipped": skipped,
                     "invalid": int(staged["invalid_count"]),
                 },
-                "workspace": self._workspace_snapshot(),
+                **self._mutate_and_backup(),
             }
 
         return self._safe(_run)
@@ -685,7 +704,7 @@ class SNSIDesktopBridge:
             saved = export_assets_to_pdf(
                 assets,
                 Path(out_str),
-                lang="en" if lang == "en" else "ar",
+                lang=lang if lang in ("ar", "en", "fr") else "ar",
                 filter_summary=filter_summary,
             )
             return {"cancelled": False, "path": str(saved), "count": len(assets)}
@@ -703,21 +722,84 @@ class SNSIDesktopBridge:
             assets = self._query_filtered_assets(filters)
             saved = print_assets_a4_landscape(
                 assets,
-                lang="en" if lang == "en" else "ar",
+                lang=lang if lang in ("ar", "en", "fr") else "ar",
                 filter_summary=filter_summary,
             )
             return {"path": str(saved), "count": len(assets)}
 
         return self._safe(_run)
 
-    def backup_db(self, explicit_dir: Optional[str] = None) -> Dict[str, Any]:
+    def choose_backup_dir(self) -> Dict[str, Any]:
         def _run() -> Dict[str, Any]:
             self._require_auth()
-            target_dir = explicit_dir or _open_file_dialog(self._window, "folder")
-            if not target_dir:
+            picked = _open_file_dialog(self._window, "folder")
+            if not picked:
                 return {"cancelled": True}
+            target = self._db.set_backup_dir(picked)
+            return {
+                "cancelled": False,
+                "backup_dir": str(target),
+                "settings": self._db.get_all_app_settings(),
+            }
+
+        return self._safe(_run)
+
+    def set_backup_dir(self, path_str: str = "") -> Dict[str, Any]:
+        def _run() -> Dict[str, Any]:
+            self._require_auth()
+            target = self._db.set_backup_dir(str(path_str or ""))
+            return {
+                "backup_dir": str(target),
+                "settings": self._db.get_all_app_settings(),
+            }
+
+        return self._safe(_run)
+
+    def set_auto_backup_enabled(self, enabled: bool) -> Dict[str, Any]:
+        def _run() -> Dict[str, Any]:
+            self._require_auth()
+            self._db.set_auto_backup_enabled(bool(enabled))
+            return {"settings": self._db.get_all_app_settings()}
+
+        return self._safe(_run)
+
+    def open_backup_dir(self) -> Dict[str, Any]:
+        def _run() -> Dict[str, Any]:
+            import os
+            import subprocess
+            import sys
+
+            self._require_auth()
+            target = self._db.get_backup_dir()
+            target.mkdir(parents=True, exist_ok=True)
+            if sys.platform.startswith("win"):
+                os.startfile(str(target))  # type: ignore[attr-defined]
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", str(target)])
+            else:
+                subprocess.Popen(["xdg-open", str(target)])
+            return {"opened": str(target)}
+
+        return self._safe(_run)
+
+    def backup_db(self, explicit_dir: Optional[str] = None, pick_folder: bool = False) -> Dict[str, Any]:
+        def _run() -> Dict[str, Any]:
+            self._require_auth()
+            if explicit_dir:
+                target_dir = explicit_dir
+            elif pick_folder:
+                picked = _open_file_dialog(self._window, "folder")
+                if not picked:
+                    return {"cancelled": True}
+                target_dir = picked
+            else:
+                target_dir = str(self._db.get_backup_dir())
             saved = self._db.backup_to_directory(Path(target_dir))
-            return {"cancelled": False, "path": str(saved)}
+            return {
+                "cancelled": False,
+                "path": str(saved),
+                "settings": self._db.get_all_app_settings(),
+            }
 
         return self._safe(_run)
 
@@ -731,12 +813,19 @@ class SNSIDesktopBridge:
             )
             if not src_str:
                 return {"cancelled": True}
+            # Preserve current backup folder & auto-backup preferences across restore
+            prev_backup_dir = self._db.get_setting("backup_dir", "")
+            prev_auto = self._db.get_setting("auto_backup_enabled", "1")
             self._db.restore_from_backup(Path(src_str))
+            self._db.set_setting("backup_dir", prev_backup_dir)
+            self._db.set_setting("auto_backup_enabled", prev_auto)
+            mutated = self._mutate_and_backup()
             return {
                 "cancelled": False,
                 "path": src_str,
                 "accounts": [self._serialize_account(a) for a in self._db.list_user_accounts()],
-                "workspace": self._workspace_snapshot(),
+                "settings": self._db.get_all_app_settings(),
+                **mutated,
             }
 
         return self._safe(_run)

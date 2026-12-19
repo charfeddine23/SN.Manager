@@ -9,10 +9,10 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
 
-APP_NAME = "SNSI Manager"
+APP_NAME = "S Manager"
 APP_VERSION = "v1.0.0"
 APP_SUBTITLE_EN = "IT Asset & Maintenance Management Suite"
-APP_SUBTITLE_AR = "منظومة إدارة عتاد وتجهيزات تقنية المعلومات والصيانة"
+APP_SUBTITLE_AR = "منظومة إدارة عتاد الإعلام الآلي والصيانة"
 
 PRIMARY_DB_DIR = r"C:\IT_Asset_Manager"
 DB_FILENAME = "it_assets.db"

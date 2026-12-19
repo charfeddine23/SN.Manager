@@ -32,6 +32,7 @@ import {
   Supplier,
   ThemeMode,
   formatStatus,
+  tr,
 } from '../types';
 
 export function statusChipClass(st: AssetStatus): string {
@@ -137,10 +138,13 @@ export function AssetDetailsDrawer({
                 <button
                   type="button"
                   onClick={() =>
-                    onCopy(current.serial_number, isAr ? 'الرقم التسلسلي' : 'Serial Number')
+                    onCopy(
+                      current.serial_number,
+                      tr(lang, 'الرقم التسلسلي', 'Serial Number', 'N° de série')
+                    )
                   }
                   className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-[#475569] transition-colors hover:text-[var(--office-accent)] dark:text-[#94A3B8]"
-                  title={isAr ? 'نسخ الرقم التسلسلي' : 'Copy serial number'}
+                  title={tr(lang, 'نسخ الرقم التسلسلي', 'Copy serial number', 'Copier le N° de série')}
                 >
                   <span dir="ltr" className="font-latin">
                     {current.serial_number}
@@ -151,7 +155,7 @@ export function AssetDetailsDrawer({
               <button
                 type="button"
                 onClick={onClose}
-                aria-label={isAr ? 'إغلاق' : 'Close'}
+                aria-label={tr(lang, 'إغلاق', 'Close', 'Fermer')}
                 className="office-btn-ghost h-10 w-10 rounded-xl px-0"
               >
                 <X className="h-5 w-5" />
@@ -166,7 +170,7 @@ export function AssetDetailsDrawer({
                 className="office-accent-bg inline-flex h-10 items-center gap-1.5 rounded-lg px-4 text-sm font-bold"
               >
                 <Pencil className="h-4 w-4" />
-                <span>{isAr ? 'تعديل' : 'Edit'}</span>
+                <span>{tr(lang, 'تعديل', 'Edit', 'Modifier')}</span>
               </button>
               <button
                 type="button"
@@ -174,7 +178,7 @@ export function AssetDetailsDrawer({
                 className="office-btn min-h-[2.5rem] px-3.5 text-sm"
               >
                 <Wrench className="h-4 w-4" />
-                <span>{isAr ? 'صيانة' : 'Ticket'}</span>
+                <span>{tr(lang, 'صيانة', 'Ticket', 'Maintenance')}</span>
               </button>
               <button
                 type="button"
@@ -182,13 +186,13 @@ export function AssetDetailsDrawer({
                 className="office-btn min-h-[2.5rem] px-3.5 text-sm"
               >
                 <History className="h-4 w-4" />
-                <span>{isAr ? 'السجل الكامل' : 'Full History'}</span>
+                <span>{tr(lang, 'السجل الكامل', 'Full History', 'Historique')}</span>
               </button>
               <button
                 type="button"
                 onClick={() => onDelete(current)}
                 className="office-btn office-btn-danger ms-auto min-h-[2.5rem] px-3 text-sm"
-                title={isAr ? 'حذف الجهاز' : 'Delete asset'}
+                title={tr(lang, 'حذف الجهاز', 'Delete asset', 'Supprimer')}
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -200,7 +204,7 @@ export function AssetDetailsDrawer({
               <div className="grid grid-cols-2 gap-3.5">
                 <div className="rounded-xl border border-[var(--office-gridline)] bg-[var(--office-chrome)] p-3.5">
                   <div className="text-xs font-bold text-[#64748B] dark:text-[#94A3B8]">
-                    {isAr ? 'صنف الجهاز' : 'Device Type'}
+                    {tr(lang, 'صنف الجهاز', 'Device Type', 'Catégorie')}
                   </div>
                   <div className="mt-1 text-sm font-bold text-[#0F172A] dark:text-white">
                     {current.device_type || DEFAULT_DEVICE_TYPE}
@@ -208,7 +212,7 @@ export function AssetDetailsDrawer({
                 </div>
                 <div className="rounded-xl border border-[var(--office-gridline)] bg-[var(--office-chrome)] p-3.5">
                   <div className="text-xs font-bold text-[#64748B] dark:text-[#94A3B8]">
-                    {isAr ? 'تاريخ الاستلام' : 'Receipt Date'}
+                    {tr(lang, 'تاريخ الاستلام', 'Receipt Date', 'Date de réception')}
                   </div>
                   <div
                     dir="ltr"
@@ -221,7 +225,7 @@ export function AssetDetailsDrawer({
 
                 <div className="rounded-xl border border-[var(--office-gridline)] bg-[var(--office-chrome)] p-3.5">
                   <div className="text-xs font-bold text-[#64748B] dark:text-[#94A3B8]">
-                    {isAr ? 'المستفيد' : 'Beneficiary'}
+                    {tr(lang, 'المستفيد', 'Beneficiary', 'Bénéficiaire')}
                   </div>
                   {current.beneficiary ? (
                     <button
@@ -238,7 +242,7 @@ export function AssetDetailsDrawer({
 
                 <div className="rounded-xl border border-[var(--office-gridline)] bg-[var(--office-chrome)] p-3.5">
                   <div className="text-xs font-bold text-[#64748B] dark:text-[#94A3B8]">
-                    {isAr ? 'المزود' : 'Supplier'}
+                    {tr(lang, 'المزود', 'Supplier', 'Fournisseur')}
                   </div>
                   {current.supplier ? (
                     <button
@@ -256,7 +260,7 @@ export function AssetDetailsDrawer({
                 <div className="col-span-2 flex items-center justify-between rounded-xl border border-[var(--office-gridline)] bg-[var(--office-chrome)] p-3.5">
                   <div>
                     <div className="text-xs font-bold text-[#64748B] dark:text-[#94A3B8]">
-                      {isAr ? 'رقم سند ال C12' : 'C12 Voucher Number'}
+                      {tr(lang, 'رقم سند ال C12', 'C12 Voucher Number', 'N° Bon C12')}
                     </div>
                     <div
                       dir="ltr"
@@ -269,12 +273,15 @@ export function AssetDetailsDrawer({
                     <button
                       type="button"
                       onClick={() =>
-                        onCopy(current.c12_voucher_no, isAr ? 'رقم سند C12' : 'C12 Voucher')
+                        onCopy(
+                          current.c12_voucher_no,
+                          tr(lang, 'رقم سند C12', 'C12 Voucher', 'Bon C12')
+                        )
                       }
                       className="office-btn min-h-[2.2rem] px-3 text-xs"
                     >
                       <Copy className="h-3.5 w-3.5" />
-                      <span>{isAr ? 'نسخ' : 'Copy'}</span>
+                      <span>{tr(lang, 'نسخ', 'Copy', 'Copier')}</span>
                     </button>
                   )}
                 </div>
@@ -284,7 +291,7 @@ export function AssetDetailsDrawer({
               <section>
                 <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#0F172A] dark:text-white">
                   <History className="office-accent-text h-4 w-4" />
-                  <span>{isAr ? 'سجل الإسناد للمستفيدين' : 'Assignment Timeline'}</span>
+                  <span>{tr(lang, 'سجل الإسناد للمستفيدين', 'Assignment Timeline', 'Historique des affectations')}</span>
                 </h3>
                 {assetHistory.length === 0 ? (
                   <div className="flex flex-col items-center gap-2.5 rounded-xl border border-dashed border-[var(--office-border-strong)] bg-[var(--office-chrome)]/50 px-4 py-6 text-center">
@@ -292,7 +299,7 @@ export function AssetDetailsDrawer({
                       <History className="h-4.5 w-4.5" />
                     </div>
                     <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
-                      {isAr ? 'لا توجد تحركات مسجلة لهذا الجهاز بعد.' : 'No assignment history recorded yet.'}
+                      {tr(lang, 'لا توجد تحركات مسجلة لهذا الجهاز بعد.', 'No assignment history recorded yet.', 'Aucun historique d’affectation.')}
                     </p>
                   </div>
                 ) : (
@@ -306,7 +313,7 @@ export function AssetDetailsDrawer({
                           {h.beneficiary_name}
                         </div>
                         <div className="font-mono-tabular mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
-                          {h.assigned_at} → {h.unassigned_at || (isAr ? 'حالياً' : 'Current')}
+                          {h.assigned_at} → {h.unassigned_at || tr(lang, 'حالياً', 'Current', 'Actuel')}
                         </div>
                       </div>
                     ))}
@@ -318,7 +325,7 @@ export function AssetDetailsDrawer({
               <section>
                 <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#0F172A] dark:text-white">
                   <Wrench className="h-4 w-4 text-[var(--status-maint)]" />
-                  <span>{isAr ? 'تاريخ الصيانة' : 'Maintenance Logs'}</span>
+                  <span>{tr(lang, 'تاريخ الصيانة', 'Maintenance Logs', 'Historique de maintenance')}</span>
                 </h3>
                 {assetMaint.length === 0 ? (
                   <div className="flex flex-col items-center gap-2.5 rounded-xl border border-dashed border-[var(--office-border-strong)] bg-[var(--office-chrome)]/50 px-4 py-6 text-center">
@@ -326,7 +333,7 @@ export function AssetDetailsDrawer({
                       <Wrench className="h-4.5 w-4.5" />
                     </div>
                     <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
-                      {isAr ? 'لا توجد تدخلات صيانة لهذا الجهاز.' : 'No maintenance records for this device.'}
+                      {tr(lang, 'لا توجد تدخلات صيانة لهذا الجهاز.', 'No maintenance records for this device.', 'Aucune intervention enregistrée.')}
                     </p>
                   </div>
                 ) : (
@@ -348,19 +355,15 @@ export function AssetDetailsDrawer({
                             }`}
                           >
                             {m.status === 'مفتوح'
-                              ? isAr
-                                ? 'مفتوح'
-                                : 'Open'
-                              : isAr
-                                ? 'منجز'
-                                : 'Resolved'}
+                              ? tr(lang, 'مفتوح', 'Open', 'Ouvert')
+                              : tr(lang, 'منجز', 'Resolved', 'Résolu')}
                           </span>
                         </div>
                         <div className="mt-1 text-sm font-semibold text-[#0F172A] dark:text-white">
                           {m.description || '—'}
                         </div>
                         <div className="font-mono-tabular mt-1 text-xs font-bold text-[#475569] dark:text-[#94A3B8]">
-                          {Number(m.cost || 0).toLocaleString()} {isAr ? 'د.ج' : 'DZD'}
+                          {Number(m.cost || 0).toLocaleString()} {tr(lang, 'د.ج', 'DZD', 'DA')}
                         </div>
                       </div>
                     ))}
@@ -443,45 +446,45 @@ export function CommandPalette({
     const q = query.trim().toLowerCase();
     const list: CommandItem[] = [];
 
-    const navGroup = isAr ? 'التنقل' : 'Navigation';
-    const actGroup = isAr ? 'إجراءات سريعة' : 'Quick Actions';
-    const assetGroup = isAr ? 'الأجهزة' : 'Assets';
-    const benGroup = isAr ? 'المستفيدون' : 'Beneficiaries';
-    const supGroup = isAr ? 'المزودون' : 'Suppliers';
+    const navGroup = tr(lang, 'التنقل', 'Navigation', 'Navigation');
+    const actGroup = tr(lang, 'إجراءات سريعة', 'Quick Actions', 'Actions rapides');
+    const assetGroup = tr(lang, 'الأجهزة', 'Assets', 'Équipements');
+    const benGroup = tr(lang, 'المستفيدون', 'Beneficiaries', 'Bénéficiaires');
+    const supGroup = tr(lang, 'المزودون', 'Suppliers', 'Fournisseurs');
 
     const staticActions: CommandItem[] = [
       {
         id: 'act-add-asset',
         group: actGroup,
-        title: isAr ? 'إضافة جهاز جديد' : 'Add New Asset',
+        title: tr(lang, 'إضافة جهاز جديد', 'Add New Asset', 'Ajouter un équipement'),
         icon: Plus,
         onSelect: onAddAsset,
       },
       {
         id: 'act-add-ben',
         group: actGroup,
-        title: isAr ? 'إضافة مستفيد جديد' : 'Add New Beneficiary',
+        title: tr(lang, 'إضافة مستفيد جديد', 'Add New Beneficiary', 'Ajouter un bénéficiaire'),
         icon: Users,
         onSelect: onAddBeneficiary,
       },
       {
         id: 'act-add-sup',
         group: actGroup,
-        title: isAr ? 'إضافة مزود جديد' : 'Add New Supplier',
+        title: tr(lang, 'إضافة مزود جديد', 'Add New Supplier', 'Ajouter un fournisseur'),
         icon: Building2,
         onSelect: onAddSupplier,
       },
       {
         id: 'act-exp-xlsx',
         group: actGroup,
-        title: isAr ? 'تصدير إلى Excel' : 'Export to Excel',
+        title: tr(lang, 'تصدير إلى Excel', 'Export to Excel', 'Exporter vers Excel'),
         icon: FileSpreadsheet,
         onSelect: onExportExcel,
       },
       {
         id: 'act-exp-pdf',
         group: actGroup,
-        title: isAr ? 'تصدير إلى PDF' : 'Export to PDF',
+        title: tr(lang, 'تصدير إلى PDF', 'Export to PDF', 'Exporter en PDF'),
         icon: FileText,
         onSelect: onExportPdf,
       },
@@ -490,61 +493,62 @@ export function CommandPalette({
         group: actGroup,
         title:
           theme === 'dark'
-            ? isAr
-              ? 'التبديل إلى الوضع النهاري'
-              : 'Switch to Light Mode'
-            : isAr
-              ? 'التبديل إلى الوضع الليلي'
-              : 'Switch to Dark Mode',
+            ? tr(lang, 'التبديل إلى الوضع النهاري', 'Switch to Light Mode', 'Passer en mode clair')
+            : tr(lang, 'التبديل إلى الوضع الليلي', 'Switch to Dark Mode', 'Passer en mode sombre'),
         icon: theme === 'dark' ? Sun : Moon,
         onSelect: onToggleTheme,
       },
       {
         id: 'act-lang',
         group: actGroup,
-        title: isAr ? 'Switch Language to English' : 'تبديل اللغة إلى العربية',
+        title: tr(
+          lang,
+          'تغيير اللغة (FR / EN)',
+          'Switch Language (AR / FR)',
+          'Changer la langue (AR / EN)'
+        ),
         icon: ArrowRight,
         onSelect: onToggleLanguage,
       },
       {
         id: 'nav-assets',
         group: navGroup,
-        title: isAr ? 'الانتقال إلى العتاد' : 'Go to Assets',
+        title: tr(lang, 'الانتقال إلى العتاد', 'Go to Assets', 'Aller au matériel'),
         icon: Table2,
         onSelect: () => onNavigate('assets'),
       },
       {
         id: 'nav-dash',
         group: navGroup,
-        title: isAr ? 'الانتقال إلى الملخص التنفيذي' : 'Go to Executive Summary',
+        title: tr(lang, 'الانتقال إلى الملخص التنفيذي', 'Go to Executive Summary', 'Aller au tableau de bord'),
         icon: LayoutDashboard,
         onSelect: () => onNavigate('dashboard'),
       },
       {
         id: 'nav-ben',
         group: navGroup,
-        title: isAr ? 'الانتقال إلى المستفيدين' : 'Go to Beneficiaries',
+        title: tr(lang, 'الانتقال إلى المستفيدين', 'Go to Beneficiaries', 'Aller aux bénéficiaires'),
         icon: Users,
         onSelect: () => onNavigate('beneficiaries'),
       },
       {
         id: 'nav-sup',
         group: navGroup,
-        title: isAr ? 'الانتقال إلى المزودين' : 'Go to Suppliers',
+        title: tr(lang, 'الانتقال إلى المزودين', 'Go to Suppliers', 'Aller aux fournisseurs'),
         icon: Building2,
         onSelect: () => onNavigate('suppliers'),
       },
       {
         id: 'nav-maint',
         group: navGroup,
-        title: isAr ? 'الانتقال إلى الصيانة' : 'Go to Maintenance',
+        title: tr(lang, 'الانتقال إلى الصيانة', 'Go to Maintenance', 'Aller à la maintenance'),
         icon: Wrench,
         onSelect: () => onNavigate('maintenance'),
       },
       {
         id: 'nav-settings',
         group: navGroup,
-        title: isAr ? 'الانتقال إلى الإعدادات' : 'Go to Settings',
+        title: tr(lang, 'الانتقال إلى الإعدادات', 'Go to Settings', 'Aller aux paramètres'),
         icon: Settings,
         onSelect: () => onNavigate('settings'),
       },
@@ -607,7 +611,7 @@ export function CommandPalette({
     return list;
   }, [
     query,
-    isAr,
+    lang,
     theme,
     assets,
     beneficiaries,
@@ -668,11 +672,12 @@ export function CommandPalette({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={
-              isAr
-                ? 'ابحث عن جهاز أو مستفيد أو مزود أو أمر سريع...'
-                : 'Search assets, beneficiaries, suppliers, or actions...'
-            }
+            placeholder={tr(
+              lang,
+              'ابحث عن جهاز أو مستفيد أو مزود أو أمر سريع...',
+              'Search assets, beneficiaries, suppliers, or actions...',
+              'Rechercher un équipement, bénéficiaire, fournisseur ou action...'
+            )}
             className="w-full bg-transparent text-base font-medium text-[#0F172A] placeholder:text-[#64748B] focus:outline-none dark:text-white dark:placeholder:text-[#94A3B8]"
           />
           <kbd className="kbd-chip hidden shrink-0 px-2 py-0.5 text-xs font-bold sm:inline-flex">
@@ -688,7 +693,7 @@ export function CommandPalette({
                 <Search className="h-5 w-5" />
               </div>
               <div className="text-sm font-medium text-[#64748B] dark:text-[#94A3B8]">
-                {isAr ? 'لا توجد نتائج مطابقة.' : 'No matching results.'}
+                {tr(lang, 'لا توجد نتائج مطابقة.', 'No matching results.', 'Aucun résultat correspondant.')}
               </div>
             </div>
           ) : (
@@ -769,25 +774,25 @@ export function DonutStatusChart({
   }[] = [
     {
       status: 'قيد الاستغلال',
-      label: isAr ? 'قيد الاستغلال' : 'Assigned',
+      label: tr(lang, 'قيد الاستغلال', 'Assigned', 'Affecté'),
       value: assigned,
       color: 'var(--status-assigned)',
     },
     {
       status: 'في المخزن',
-      label: isAr ? 'في المخزن' : 'In Stock',
+      label: tr(lang, 'في المخزن', 'In Stock', 'En stock'),
       value: inStock,
       color: 'var(--status-stock)',
     },
     {
       status: 'قيد الصيانة',
-      label: isAr ? 'قيد الصيانة' : 'Maintenance',
+      label: tr(lang, 'قيد الصيانة', 'Maintenance', 'Maintenance'),
       value: maint,
       color: 'var(--status-maint)',
     },
     {
       status: 'خارج الخدمة',
-      label: isAr ? 'خارج الخدمة' : 'Retired',
+      label: tr(lang, 'خارج الخدمة', 'Retired', 'Hors service'),
       value: retired,
       color: 'var(--status-retired)',
     },
@@ -848,9 +853,7 @@ export function DonutStatusChart({
           <span className="mt-0.5 text-xs font-bold text-[#64748B] dark:text-[#94A3B8]">
             {activeSeg
               ? `${Math.round((activeSeg.value / Math.max(1, total)) * 100)}%`
-              : isAr
-                ? 'إجمالي'
-                : 'Total'}
+              : tr(lang, 'إجمالي', 'Total', 'Total')}
           </span>
         </div>
       </div>

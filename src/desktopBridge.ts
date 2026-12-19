@@ -30,6 +30,24 @@ export interface DesktopAccountDTO {
   assetCount: number;
 }
 
+export interface DesktopAppSettingsDTO {
+  backup_dir: string;
+  default_backup_dir: string;
+  auto_backup_enabled: boolean;
+  last_backup_at: string;
+  last_backup_path: string;
+  sidebar_open: boolean;
+  language: Language;
+  theme: ThemeMode;
+  preset: ThemePreset;
+}
+
+export interface BackupMetaDTO {
+  last_backup_at: string;
+  last_backup_path: string;
+  auto_backup_error?: string;
+}
+
 export interface DesktopBootstrapDTO {
   app_name: string;
   version: string;
@@ -45,6 +63,7 @@ export interface DesktopBootstrapDTO {
   has_default_admin_notice: boolean;
   default_admin_username: string;
   is_fullscreen: boolean;
+  settings?: DesktopAppSettingsDTO;
 }
 
 export interface DesktopJsonAnalysisDTO {
@@ -110,7 +129,10 @@ export interface PyWebViewApi {
     theme?: ThemeMode;
     preset?: ThemePreset;
     breathingEnabled?: boolean;
-  }) => Promise<BridgeResult<{ account: DesktopAccountDTO | null }>>;
+    sidebarOpen?: boolean;
+  }) => Promise<
+    BridgeResult<{ account: DesktopAccountDTO | null; settings?: DesktopAppSettingsDTO }>
+  >;
   delete_account: (
     accountId: string
   ) => Promise<
@@ -122,14 +144,16 @@ export interface PyWebViewApi {
   get_workspace_data: () => Promise<BridgeResult<DesktopWorkspaceSnapshot>>;
   create_asset: (
     payload: Omit<Asset, 'id'>
-  ) => Promise<BridgeResult<{ id: number; workspace: DesktopWorkspaceSnapshot }>>;
+  ) => Promise<
+    BridgeResult<{ id: number; workspace: DesktopWorkspaceSnapshot; backup_meta?: BackupMetaDTO }>
+  >;
   update_asset: (
     assetId: number,
     payload: Omit<Asset, 'id'>
-  ) => Promise<BridgeResult<{ workspace: DesktopWorkspaceSnapshot }>>;
+  ) => Promise<BridgeResult<{ workspace: DesktopWorkspaceSnapshot; backup_meta?: BackupMetaDTO }>>;
   delete_asset: (
     assetId: number
-  ) => Promise<BridgeResult<{ workspace: DesktopWorkspaceSnapshot }>>;
+  ) => Promise<BridgeResult<{ workspace: DesktopWorkspaceSnapshot; backup_meta?: BackupMetaDTO }>>;
   get_asset_history: (
     assetId: number
   ) => Promise<
@@ -144,7 +168,9 @@ export interface PyWebViewApi {
     department: string;
     phone: string;
     notes: string;
-  }) => Promise<BridgeResult<{ id: number; workspace: DesktopWorkspaceSnapshot }>>;
+  }) => Promise<
+    BridgeResult<{ id: number; workspace: DesktopWorkspaceSnapshot; backup_meta?: BackupMetaDTO }>
+  >;
   update_beneficiary: (
     beneficiaryId: number,
     payload: {
@@ -153,16 +179,18 @@ export interface PyWebViewApi {
       phone: string;
       notes: string;
     }
-  ) => Promise<BridgeResult<{ workspace: DesktopWorkspaceSnapshot }>>;
+  ) => Promise<BridgeResult<{ workspace: DesktopWorkspaceSnapshot; backup_meta?: BackupMetaDTO }>>;
   delete_beneficiary: (
     beneficiaryId: number
-  ) => Promise<BridgeResult<{ workspace: DesktopWorkspaceSnapshot }>>;
+  ) => Promise<BridgeResult<{ workspace: DesktopWorkspaceSnapshot; backup_meta?: BackupMetaDTO }>>;
   create_supplier: (payload: {
     name: string;
     contact_info: string;
     phone: string;
     notes: string;
-  }) => Promise<BridgeResult<{ id: number; workspace: DesktopWorkspaceSnapshot }>>;
+  }) => Promise<
+    BridgeResult<{ id: number; workspace: DesktopWorkspaceSnapshot; backup_meta?: BackupMetaDTO }>
+  >;
   update_supplier: (
     supplierId: number,
     payload: {
@@ -171,29 +199,39 @@ export interface PyWebViewApi {
       phone: string;
       notes: string;
     }
-  ) => Promise<BridgeResult<{ workspace: DesktopWorkspaceSnapshot }>>;
+  ) => Promise<BridgeResult<{ workspace: DesktopWorkspaceSnapshot; backup_meta?: BackupMetaDTO }>>;
   delete_supplier: (
     supplierId: number
-  ) => Promise<BridgeResult<{ workspace: DesktopWorkspaceSnapshot }>>;
+  ) => Promise<BridgeResult<{ workspace: DesktopWorkspaceSnapshot; backup_meta?: BackupMetaDTO }>>;
   open_maintenance_ticket: (payload: {
     asset_id: number;
     issue_date: string;
     description: string;
     action_taken: string;
     cost: number;
-  }) => Promise<BridgeResult<{ id: number; workspace: DesktopWorkspaceSnapshot }>>;
+  }) => Promise<
+    BridgeResult<{ id: number; workspace: DesktopWorkspaceSnapshot; backup_meta?: BackupMetaDTO }>
+  >;
   resolve_maintenance_ticket: (payload: {
     ticket_id: number;
     action_taken: string;
     cost: number;
   }) => Promise<
-    BridgeResult<{ restored_status: string; workspace: DesktopWorkspaceSnapshot }>
+    BridgeResult<{
+      restored_status: string;
+      workspace: DesktopWorkspaceSnapshot;
+      backup_meta?: BackupMetaDTO;
+    }>
   >;
   analyze_json_file: () => Promise<BridgeResult<DesktopJsonAnalysisDTO>>;
   apply_json_import: (
     policy: 'skip' | 'update'
   ) => Promise<
-    BridgeResult<{ summary: ImportSummary; workspace: DesktopWorkspaceSnapshot }>
+    BridgeResult<{
+      summary: ImportSummary;
+      workspace: DesktopWorkspaceSnapshot;
+      backup_meta?: BackupMetaDTO;
+    }>
   >;
   export_excel: (
     filters?: Record<string, string>
@@ -211,13 +249,30 @@ export interface PyWebViewApi {
     lang?: Language,
     filterSummary?: string
   ) => Promise<BridgeResult<{ path?: string; count?: number }>>;
-  backup_db: () => Promise<BridgeResult<{ cancelled: boolean; path?: string }>>;
+  choose_backup_dir: () => Promise<
+    BridgeResult<{ cancelled: boolean; backup_dir?: string; settings?: DesktopAppSettingsDTO }>
+  >;
+  set_backup_dir: (
+    pathStr: string
+  ) => Promise<BridgeResult<{ backup_dir: string; settings?: DesktopAppSettingsDTO }>>;
+  set_auto_backup_enabled: (
+    enabled: boolean
+  ) => Promise<BridgeResult<{ settings: DesktopAppSettingsDTO }>>;
+  open_backup_dir: () => Promise<BridgeResult<{ opened: string }>>;
+  backup_db: (
+    explicitDir?: string,
+    pickFolder?: boolean
+  ) => Promise<
+    BridgeResult<{ cancelled: boolean; path?: string; settings?: DesktopAppSettingsDTO }>
+  >;
   restore_db: () => Promise<
     BridgeResult<{
       cancelled: boolean;
       path?: string;
       accounts?: DesktopAccountDTO[];
       workspace?: DesktopWorkspaceSnapshot;
+      settings?: DesktopAppSettingsDTO;
+      backup_meta?: BackupMetaDTO;
     }>
   >;
 }
