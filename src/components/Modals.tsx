@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Camera, Check, X } from 'lucide-react';
+import { Camera, Check, History, Wrench, X } from 'lucide-react';
 import { compressAvatarFile } from '../storage';
 import {
   ASSET_STATUSES,
@@ -32,16 +32,16 @@ export function ModalShell({
 }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]"
+      className="backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className={`modal-pop flex max-h-[92dvh] w-full ${maxWidth} flex-col overflow-hidden rounded-2xl border border-[#DCE3EC] bg-[#FFFFFF] dark:border-[#2C333E] dark:bg-[#181C22]`}
-        style={{ boxShadow: 'var(--office-shadow-lg)' }}
+        className={`modal-pop flex max-h-[92dvh] w-full ${maxWidth} flex-col overflow-hidden rounded-2xl border border-[var(--office-border)] bg-[var(--office-surface)]`}
+        style={{ boxShadow: 'var(--office-inner-highlight), var(--office-shadow-lg)' }}
       >
-        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-[#E6ECF3] bg-[#F8FAFC] px-6 py-4 dark:border-[#2C333E] dark:bg-[#1E232B]">
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-[var(--office-border)] bg-[var(--office-chrome)] px-6 py-4">
           <div className="min-w-0">
             <h3 className="truncate text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               {title}
@@ -787,11 +787,16 @@ export function DeviceHistoryModal({
             {isAr ? 'سجل انتقال المستفيدين' : 'Beneficiary Assignment History'}
           </h4>
           {beneficiaryHistory.length === 0 ? (
-            <p className="rounded-xl border border-[#E6ECF3] bg-[#F8FAFC] p-4 text-sm text-[#64748B] dark:border-[#2C333E] dark:bg-[#1E232B] dark:text-[#94A3B8]">
-              {isAr ? 'لا توجد حركات مسجلة.' : 'No assignment history.'}
-            </p>
+            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-[var(--office-border-strong)] bg-[var(--office-chrome)]/60 p-5 text-center">
+              <div className="empty-icon-frame h-10 w-10">
+                <History className="h-4.5 w-4.5" />
+              </div>
+              <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
+                {isAr ? 'لا توجد حركات مسجلة.' : 'No assignment history.'}
+              </p>
+            </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-[#DCE3EC] dark:border-[#2C333E]">
+            <div className="overflow-x-auto rounded-xl border border-[var(--office-border)]">
               <table className="excel-grid">
                 <thead>
                   <tr>
@@ -821,11 +826,16 @@ export function DeviceHistoryModal({
             {isAr ? 'سجل الصيانة' : 'Maintenance History'}
           </h4>
           {maintenanceLogs.length === 0 ? (
-            <p className="rounded-xl border border-[#E6ECF3] bg-[#F8FAFC] p-4 text-sm text-[#64748B] dark:border-[#2C333E] dark:bg-[#1E232B] dark:text-[#94A3B8]">
-              {isAr ? 'لا توجد تذاكر صيانة لهذا الجهاز.' : 'No maintenance tickets recorded.'}
-            </p>
+            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-[var(--office-border-strong)] bg-[var(--office-chrome)]/60 p-5 text-center">
+              <div className="empty-icon-frame h-10 w-10">
+                <Wrench className="h-4.5 w-4.5" />
+              </div>
+              <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
+                {isAr ? 'لا توجد تذاكر صيانة لهذا الجهاز.' : 'No maintenance tickets recorded.'}
+              </p>
+            </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-[#DCE3EC] dark:border-[#2C333E]">
+            <div className="overflow-x-auto rounded-xl border border-[var(--office-border)]">
               <table className="excel-grid">
                 <thead>
                   <tr>

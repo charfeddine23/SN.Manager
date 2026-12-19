@@ -9,18 +9,22 @@
   --office-accent-text: #084f94;
   --office-accent-ring: rgba(11, 99, 184, 0.22);
 
-  --office-bg: #f0f4f8;
+  --office-bg: #eef2f6;
   --office-surface: #ffffff;
-  --office-chrome: #f7f9fc;
-  --office-border: #d5dee8;
-  --office-gridline: #e5ecf3;
+  --office-chrome: #f6f8fb;
+  --office-chrome-translucent: rgba(246, 248, 251, 0.9);
+  --office-border: rgba(15, 23, 42, 0.11);
+  --office-border-strong: rgba(15, 23, 42, 0.18);
+  --office-gridline: rgba(15, 23, 42, 0.065);
+  --office-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
   --office-text: #0f172a;
   --office-secondary: #334155;
   --office-muted: #64748b;
-  --office-row-alt: #f8fafd;
-  --office-row-hover: #ecf3fb;
-  --office-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.05);
-  --office-shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.18), 0 6px 16px rgba(15, 23, 42, 0.08);
+  --office-row-alt: #f9fbfd;
+  --office-row-hover: #eef4fb;
+  --office-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.045);
+  --office-shadow-hover: 0 4px 10px rgba(15, 23, 42, 0.06), 0 14px 28px rgba(15, 23, 42, 0.08);
+  --office-shadow-lg: 0 24px 56px rgba(15, 23, 42, 0.18), 0 6px 18px rgba(15, 23, 42, 0.08);
 
   /* Executive deep navy sidebar (Blue preset) */
   --office-sidebar: #0f1f33;
@@ -50,12 +54,14 @@ html[data-preset="emerald"] {
   --office-accent-text: #0a542d;
   --office-accent-ring: rgba(14, 107, 58, 0.22);
 
-  --office-bg: #eff5f2;
-  --office-chrome: #f6faf8;
-  --office-border: #d1dfd8;
-  --office-gridline: #e2ece7;
+  --office-bg: #edf3f0;
+  --office-chrome: #f5f9f7;
+  --office-chrome-translucent: rgba(245, 249, 247, 0.9);
+  --office-border: rgba(13, 36, 27, 0.12);
+  --office-border-strong: rgba(13, 36, 27, 0.2);
+  --office-gridline: rgba(13, 36, 27, 0.07);
   --office-row-alt: #f7fbf9;
-  --office-row-hover: #eaf5ef;
+  --office-row-hover: #e9f4ee;
 
   /* Executive deep forest sidebar (Green preset) */
   --office-sidebar: #0d241b;
@@ -75,18 +81,22 @@ html.dark {
   --office-accent-text: #7ec0ff;
   --office-accent-ring: rgba(77, 163, 255, 0.28);
 
-  --office-bg: #0c1017;
-  --office-surface: #151b24;
-  --office-chrome: #1b2330;
-  --office-border: #263040;
-  --office-gridline: #1f2835;
+  --office-bg: #0b0f16;
+  --office-surface: #141a23;
+  --office-chrome: #19212d;
+  --office-chrome-translucent: rgba(25, 33, 45, 0.88);
+  --office-border: rgba(226, 232, 240, 0.1);
+  --office-border-strong: rgba(226, 232, 240, 0.17);
+  --office-gridline: rgba(226, 232, 240, 0.06);
+  --office-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.045);
   --office-text: #f1f5f9;
   --office-secondary: #cbd5e1;
   --office-muted: #94a3b8;
-  --office-row-alt: #18202b;
-  --office-row-hover: #1e2a3a;
-  --office-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(0, 0, 0, 0.28);
-  --office-shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.6), 0 8px 18px rgba(0, 0, 0, 0.45);
+  --office-row-alt: #171e29;
+  --office-row-hover: #1e2939;
+  --office-shadow: 0 1px 2px rgba(0, 0, 0, 0.38), 0 6px 20px rgba(0, 0, 0, 0.26);
+  --office-shadow-hover: 0 6px 14px rgba(0, 0, 0, 0.42), 0 16px 34px rgba(0, 0, 0, 0.36);
+  --office-shadow-lg: 0 26px 60px rgba(0, 0, 0, 0.62), 0 8px 20px rgba(0, 0, 0, 0.45);
 
   --office-sidebar: #090f18;
   --office-sidebar-elevated: rgba(255, 255, 255, 0.05);
@@ -114,13 +124,15 @@ html.dark[data-preset="emerald"] {
   --office-accent-text: #6ee7a0;
   --office-accent-ring: rgba(74, 222, 128, 0.28);
 
-  --office-bg: #0b110e;
-  --office-surface: #131c18;
-  --office-chrome: #19241f;
-  --office-border: #23332b;
-  --office-gridline: #1c2923;
-  --office-row-alt: #16211c;
-  --office-row-hover: #1c2d25;
+  --office-bg: #0a100d;
+  --office-surface: #121a16;
+  --office-chrome: #18221d;
+  --office-chrome-translucent: rgba(24, 34, 29, 0.88);
+  --office-border: rgba(209, 250, 229, 0.1);
+  --office-border-strong: rgba(209, 250, 229, 0.17);
+  --office-gridline: rgba(209, 250, 229, 0.06);
+  --office-row-alt: #151f1a;
+  --office-row-hover: #1b2b23;
 
   --office-sidebar: #08100c;
   --office-sidebar-active-bg: rgba(22, 163, 74, 0.22);
@@ -182,19 +194,19 @@ html.dark[data-preset="emerald"] {
   }
 }
 
-/* Smooth architectural scrollbars */
+/* Smooth architectural scrollbars (calm & unobtrusive) */
 * {
-  scrollbar-width: auto;
-  scrollbar-color: #b7c2d0 transparent;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
 }
 
 html.dark * {
-  scrollbar-color: #46505e transparent;
+  scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
 }
 
 ::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
+  width: 9px;
+  height: 9px;
 }
 
 ::-webkit-scrollbar-track {
@@ -202,18 +214,23 @@ html.dark * {
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: #b7c2d0;
+  background-color: rgba(100, 116, 139, 0.32);
   border: 2px solid transparent;
   background-clip: content-box;
   border-radius: 999px;
+  transition: background-color 180ms ease;
 }
 
 html.dark ::-webkit-scrollbar-thumb {
-  background-color: #46505e;
+  background-color: rgba(148, 163, 184, 0.26);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: #8896a9;
+  background-color: rgba(71, 85, 105, 0.55);
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.48);
 }
 
 /* Silky compositor-only micro-transitions (60-120fps) */
@@ -371,6 +388,26 @@ html.dark .status-chip-retired {
   background-color: rgba(148, 163, 184, 0.14);
 }
 
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+    opacity: 0.45;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+.bar-grow {
+  transform-origin: left center;
+  animation: bar-grow 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[dir="rtl"] .bar-grow {
+  transform-origin: right center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .office-fade-in,
   .page-transition,
@@ -381,36 +418,99 @@ html.dark .status-chip-retired {
   .drawer-panel,
   .drawer-backdrop,
   .sidebar-smooth,
-  .sidebar-label-smooth {
+  .sidebar-label-smooth,
+  .bar-grow {
     animation: none !important;
     transition: none !important;
   }
 }
 
-/* Elevated Executive Cards */
+/* Tactile physical keycap for keyboard shortcuts */
+.kbd-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.375rem;
+  border: 1px solid var(--office-border);
+  border-bottom-width: 2px;
+  background-color: var(--office-surface);
+  color: var(--office-muted);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04);
+  font-family: "Arial", "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Refined empty-state icon container */
+.empty-icon-frame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1rem;
+  border: 1px solid var(--office-border);
+  background: linear-gradient(180deg, var(--office-surface) 0%, var(--office-chrome) 100%);
+  box-shadow: var(--office-inner-highlight), 0 4px 12px rgba(15, 23, 42, 0.05);
+  color: var(--office-muted);
+}
+
+/* Elevated Executive Cards with subtle top specular highlight */
 .luxury-card {
   background-color: var(--office-surface);
   border: 1px solid var(--office-border);
   border-radius: 0.75rem;
-  box-shadow: var(--office-shadow);
+  box-shadow: var(--office-inner-highlight), var(--office-shadow);
+  transition: border-color 180ms ease, box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Excel-grade High-Clarity Data Grid */
+.kpi-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.kpi-card::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  background-color: var(--kpi-accent, var(--office-accent));
+  opacity: 0.65;
+  transition: opacity 180ms ease;
+}
+
+.kpi-card:hover {
+  border-color: var(--office-border-strong);
+  box-shadow: var(--office-inner-highlight), var(--office-shadow-hover);
+  transform: translateY(-2px);
+}
+
+.kpi-card:hover::before {
+  opacity: 1;
+}
+
+.kpi-card:active {
+  transform: translateY(0) scale(0.992);
+}
+
+/* Excel-grade High-Clarity Data Grid with frosted sticky header & tabular numerals */
 .excel-grid {
   border-collapse: separate;
   border-spacing: 0;
   width: 100%;
   background-color: var(--office-surface);
+  font-variant-numeric: tabular-nums;
 }
 
 .excel-grid th {
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: var(--office-chrome);
+  background-color: var(--office-chrome-translucent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   color: var(--office-secondary);
-  border-bottom: 1.5px solid var(--office-border);
+  border-bottom: 1px solid var(--office-border-strong);
   border-inline-end: 1px solid var(--office-gridline);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.03);
   font-weight: 700;
   font-size: 0.92rem;
   white-space: nowrap;
@@ -430,6 +530,7 @@ html.dark .status-chip-retired {
   line-height: 1.45;
   vertical-align: middle;
   color: var(--office-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .excel-grid tbody tr:nth-child(even) {
@@ -437,11 +538,19 @@ html.dark .status-chip-retired {
 }
 
 .excel-grid tbody tr {
-  transition: background-color 110ms ease;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
 }
 
 .excel-grid tbody tr:hover {
   background-color: var(--office-row-hover);
+}
+
+.excel-grid tbody tr:not(.excel-row-selected):hover td:first-child {
+  box-shadow: inset -2.5px 0 0 0 var(--office-border-strong);
+}
+
+html[dir="ltr"] .excel-grid tbody tr:not(.excel-row-selected):hover td:first-child {
+  box-shadow: inset 2.5px 0 0 0 var(--office-border-strong);
 }
 
 .excel-grid tbody tr.excel-row-selected {
@@ -472,7 +581,7 @@ html[dir="ltr"] .excel-grid tbody tr.excel-row-selected td:first-child {
 }
 
 .office-accent-bg:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: scale(0.985);
 }
 
 .office-accent-bg:disabled {
@@ -509,16 +618,17 @@ html[dir="ltr"] .excel-grid tbody tr.excel-row-selected td:first-child {
 
 .office-btn:hover:not(:disabled) {
   background-color: var(--office-chrome);
-  border-color: #b8c4d4;
+  border-color: var(--office-border-strong);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
 }
 
 html.dark .office-btn:hover:not(:disabled) {
-  background-color: #252b35;
-  border-color: #424c5c;
+  background-color: #222a36;
+  border-color: var(--office-border-strong);
 }
 
 .office-btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: scale(0.985);
 }
 
 .office-btn:disabled {
@@ -550,6 +660,10 @@ html.dark .office-btn:hover:not(:disabled) {
   background-color: var(--office-bg);
   color: var(--office-text);
   border-color: var(--office-border);
+}
+
+.office-btn-ghost:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .office-btn-ghost:disabled {
@@ -647,6 +761,7 @@ html[dir="rtl"] .sidebar-nav-item[data-active="true"] {
 .sidebar-count-badge {
   background-color: var(--office-sidebar-badge-bg);
   color: var(--office-sidebar-badge-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .sidebar-nav-item[data-active="true"] .sidebar-count-badge {
@@ -670,12 +785,13 @@ html[dir="rtl"] .sidebar-nav-item[data-active="true"] {
   background-color: var(--office-surface);
   border-top: 3px solid var(--office-accent);
   border-bottom: 1px solid var(--office-border);
-  box-shadow: 0 1px 6px rgba(15, 23, 42, 0.05);
+  box-shadow: var(--office-inner-highlight), 0 1px 6px rgba(15, 23, 42, 0.045);
 }
 
 .header-control-group {
   background-color: var(--office-chrome);
   border: 1px solid var(--office-border);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
 /* Harmonized Bottom Status Bar */

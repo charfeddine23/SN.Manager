@@ -287,9 +287,14 @@ export function AssetDetailsDrawer({
                   <span>{isAr ? 'سجل الإسناد للمستفيدين' : 'Assignment Timeline'}</span>
                 </h3>
                 {assetHistory.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-[var(--office-border)] px-4 py-5 text-center text-sm text-[#64748B]">
-                    {isAr ? 'لا توجد تحركات مسجلة لهذا الجهاز بعد.' : 'No assignment history recorded yet.'}
-                  </p>
+                  <div className="flex flex-col items-center gap-2.5 rounded-xl border border-dashed border-[var(--office-border-strong)] bg-[var(--office-chrome)]/50 px-4 py-6 text-center">
+                    <div className="empty-icon-frame h-10 w-10">
+                      <History className="h-4.5 w-4.5" />
+                    </div>
+                    <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
+                      {isAr ? 'لا توجد تحركات مسجلة لهذا الجهاز بعد.' : 'No assignment history recorded yet.'}
+                    </p>
+                  </div>
                 ) : (
                   <div className="space-y-2.5 border-s-2 border-[var(--office-border)] ps-4">
                     {assetHistory.map((h) => (
@@ -316,9 +321,14 @@ export function AssetDetailsDrawer({
                   <span>{isAr ? 'تاريخ الصيانة' : 'Maintenance Logs'}</span>
                 </h3>
                 {assetMaint.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-[var(--office-border)] px-4 py-5 text-center text-sm text-[#64748B]">
-                    {isAr ? 'لا توجد تدخلات صيانة لهذا الجهاز.' : 'No maintenance records for this device.'}
-                  </p>
+                  <div className="flex flex-col items-center gap-2.5 rounded-xl border border-dashed border-[var(--office-border-strong)] bg-[var(--office-chrome)]/50 px-4 py-6 text-center">
+                    <div className="empty-icon-frame h-10 w-10">
+                      <Wrench className="h-4.5 w-4.5" />
+                    </div>
+                    <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
+                      {isAr ? 'لا توجد تدخلات صيانة لهذا الجهاز.' : 'No maintenance records for this device.'}
+                    </p>
+                  </div>
                 ) : (
                   <div className="space-y-2.5">
                     {assetMaint.map((m) => (
@@ -665,7 +675,7 @@ export function CommandPalette({
             }
             className="w-full bg-transparent text-base font-medium text-[#0F172A] placeholder:text-[#64748B] focus:outline-none dark:text-white dark:placeholder:text-[#94A3B8]"
           />
-          <kbd className="font-latin hidden shrink-0 rounded-md border border-[var(--office-border)] bg-[var(--office-surface)] px-2 py-0.5 text-xs font-bold text-[#64748B] sm:inline-block">
+          <kbd className="kbd-chip hidden shrink-0 px-2 py-0.5 text-xs font-bold sm:inline-flex">
             ESC
           </kbd>
         </div>
@@ -673,8 +683,13 @@ export function CommandPalette({
         {/* Results */}
         <div className="max-h-[52vh] overflow-y-auto p-2">
           {items.length === 0 ? (
-            <div className="py-12 text-center text-sm font-medium text-[#64748B]">
-              {isAr ? 'لا توجد نتائج مطابقة.' : 'No matching results.'}
+            <div className="flex flex-col items-center gap-3 py-12 text-center">
+              <div className="empty-icon-frame h-12 w-12">
+                <Search className="h-5 w-5" />
+              </div>
+              <div className="text-sm font-medium text-[#64748B] dark:text-[#94A3B8]">
+                {isAr ? 'لا توجد نتائج مطابقة.' : 'No matching results.'}
+              </div>
             </div>
           ) : (
             items.map((item, idx) => {
@@ -695,9 +710,9 @@ export function CommandPalette({
                       item.onSelect();
                       onClose();
                     }}
-                    className={`flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-start transition-colors ${
+                    className={`relative flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-start transition-colors ${
                       active
-                        ? 'bg-[var(--office-accent-soft)] text-[var(--office-accent-text)]'
+                        ? 'bg-[var(--office-accent-soft)] text-[var(--office-accent-text)] shadow-[inset_3px_0_0_0_var(--office-accent)] rtl:shadow-[inset_-3px_0_0_0_var(--office-accent)]'
                         : 'text-[#0F172A] hover:bg-[var(--office-chrome)] dark:text-[#F1F5F9]'
                     }`}
                   >

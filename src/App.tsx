@@ -1679,7 +1679,7 @@ export default function App() {
             >
               <Search className="office-accent-text h-4 w-4" />
               <span className="hidden xl:inline">{isAr ? 'بحث سريع' : 'Quick Search'}</span>
-              <kbd className="font-latin rounded-md border border-[var(--office-border)] bg-[var(--office-surface)] px-1.5 py-0.5 text-[0.7rem] font-bold">
+              <kbd className="kbd-chip px-1.5 py-0.5 text-[0.7rem] font-bold">
                 Ctrl+K
               </kbd>
             </button>
@@ -1990,7 +1990,7 @@ export default function App() {
                         <tr>
                           <td colSpan={9} className="px-6 py-20 text-center">
                             <div className="mx-auto flex max-w-lg flex-col items-center gap-4">
-                              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#F1F4F9] text-[#64748B] dark:bg-[#1E232B] dark:text-[#94A3B8]">
+                              <div className="empty-icon-frame h-16 w-16">
                                 <Table2 className="h-8 w-8" />
                               </div>
                               <div className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -2281,7 +2281,8 @@ export default function App() {
                       key={stat.label}
                       type="button"
                       onClick={stat.onClick}
-                      className="luxury-card group p-6 text-start transition-transform hover:-translate-y-0.5"
+                      style={{ '--kpi-accent': stat.color } as React.CSSProperties}
+                      className="luxury-card kpi-card group p-6 text-start"
                     >
                       <div className="text-sm font-bold text-[#64748B] dark:text-[#94A3B8]">
                         {stat.label}
@@ -2330,9 +2331,9 @@ export default function App() {
                                 <strong className="text-[#0F172A] dark:text-white">{count}</strong> · {pct}%
                               </span>
                             </div>
-                            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#E8EDF3] dark:bg-[#262C36]">
+                            <div className="h-2.5 w-full overflow-hidden rounded-full border border-[var(--office-gridline)] bg-[#E8EDF3] dark:bg-[#262C36]">
                               <div
-                                className="h-full rounded-full transition-all duration-300"
+                                className="bar-grow h-full rounded-full transition-all duration-300"
                                 style={{
                                   width: `${barWidth}%`,
                                   backgroundColor: 'var(--office-accent)',
@@ -2395,9 +2396,14 @@ export default function App() {
                       </button>
                     </div>
                     {topSuppliers.length === 0 ? (
-                      <p className="py-8 text-center text-sm text-[#64748B]">
-                        {isAr ? 'لا توجد بيانات مزودين بعد.' : 'No supplier data yet.'}
-                      </p>
+                      <div className="flex flex-col items-center gap-2.5 py-8 text-center">
+                        <div className="empty-icon-frame h-11 w-11">
+                          <Building2 className="h-5 w-5" />
+                        </div>
+                        <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
+                          {isAr ? 'لا توجد بيانات مزودين بعد.' : 'No supplier data yet.'}
+                        </p>
+                      </div>
                     ) : (
                       <div className="divide-y divide-[var(--office-gridline)]">
                         {topSuppliers.map(([name, count]) => (
@@ -2433,9 +2439,14 @@ export default function App() {
                       </button>
                     </div>
                     {topBeneficiaries.length === 0 ? (
-                      <p className="py-8 text-center text-sm text-[#64748B]">
-                        {isAr ? 'لا توجد بيانات مستفيدين بعد.' : 'No beneficiary data yet.'}
-                      </p>
+                      <div className="flex flex-col items-center gap-2.5 py-8 text-center">
+                        <div className="empty-icon-frame h-11 w-11">
+                          <Users className="h-5 w-5" />
+                        </div>
+                        <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
+                          {isAr ? 'لا توجد بيانات مستفيدين بعد.' : 'No beneficiary data yet.'}
+                        </p>
+                      </div>
                     ) : (
                       <div className="divide-y divide-[var(--office-gridline)]">
                         {topBeneficiaries.map(([name, count]) => (
@@ -2474,9 +2485,14 @@ export default function App() {
                       </button>
                     </div>
                     {recentAssets.length === 0 ? (
-                      <p className="py-10 text-center text-sm text-[#64748B]">
-                        {isAr ? 'لا توجد أجهزة مسجلة.' : 'No assets yet.'}
-                      </p>
+                      <div className="flex flex-col items-center gap-2.5 py-10 text-center">
+                        <div className="empty-icon-frame h-11 w-11">
+                          <Table2 className="h-5 w-5" />
+                        </div>
+                        <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
+                          {isAr ? 'لا توجد أجهزة مسجلة.' : 'No assets yet.'}
+                        </p>
+                      </div>
                     ) : (
                       <div className="divide-y divide-[var(--office-gridline)]">
                         {recentAssets.map((a) => (
@@ -2521,9 +2537,14 @@ export default function App() {
                       </button>
                     </div>
                     {recentMaint.length === 0 ? (
-                      <p className="py-10 text-center text-sm text-[#64748B]">
-                        {isAr ? 'لا توجد تذاكر صيانة مسجلة.' : 'No maintenance tickets yet.'}
-                      </p>
+                      <div className="flex flex-col items-center gap-2.5 py-10 text-center">
+                        <div className="empty-icon-frame h-11 w-11">
+                          <Wrench className="h-5 w-5" />
+                        </div>
+                        <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
+                          {isAr ? 'لا توجد تذاكر صيانة مسجلة.' : 'No maintenance tickets yet.'}
+                        </p>
+                      </div>
                     ) : (
                       <div className="divide-y divide-[var(--office-gridline)]">
                         {recentMaint.map((m) => (
@@ -2618,8 +2639,20 @@ export default function App() {
                     <tbody>
                       {filteredBeneficiaries.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="py-16 text-center text-base text-[#64748B]">
-                            {isAr ? 'لا يوجد مستفيدون مسجلون.' : 'No beneficiaries recorded.'}
+                          <td colSpan={7} className="px-6 py-16 text-center">
+                            <div className="mx-auto flex max-w-md flex-col items-center gap-3">
+                              <div className="empty-icon-frame h-14 w-14">
+                                <Users className="h-7 w-7" />
+                              </div>
+                              <div className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                                {isAr ? 'لا يوجد مستفيدون مسجلون.' : 'No beneficiaries recorded.'}
+                              </div>
+                              <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
+                                {isAr
+                                  ? 'أضف المستفيدين لتسهيل إسناد العتاد وتتبع المسؤولية.'
+                                  : 'Add beneficiaries to streamline hardware assignment and tracking.'}
+                              </p>
+                            </div>
                           </td>
                         </tr>
                       ) : (
@@ -2748,8 +2781,20 @@ export default function App() {
                     <tbody>
                       {filteredSuppliers.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="py-16 text-center text-base text-[#64748B]">
-                            {isAr ? 'لا يوجد مزودون مسجلون.' : 'No suppliers recorded.'}
+                          <td colSpan={7} className="px-6 py-16 text-center">
+                            <div className="mx-auto flex max-w-md flex-col items-center gap-3">
+                              <div className="empty-icon-frame h-14 w-14">
+                                <Building2 className="h-7 w-7" />
+                              </div>
+                              <div className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                                {isAr ? 'لا يوجد مزودون مسجلون.' : 'No suppliers recorded.'}
+                              </div>
+                              <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
+                                {isAr
+                                  ? 'أضف بيانات الموردين والشركات لربطها بالأجهزة وتسهيل البحث.'
+                                  : 'Add supplier profiles to link vendors directly with your assets.'}
+                              </p>
+                            </div>
                           </td>
                         </tr>
                       ) : (
@@ -2912,8 +2957,20 @@ export default function App() {
                     <tbody>
                       {filteredMaintenance.length === 0 ? (
                         <tr>
-                          <td colSpan={8} className="py-16 text-center text-base text-[#64748B]">
-                            {isAr ? 'لا توجد تذاكر صيانة في هذا التصنيف.' : 'No maintenance tickets.'}
+                          <td colSpan={8} className="px-6 py-16 text-center">
+                            <div className="mx-auto flex max-w-md flex-col items-center gap-3">
+                              <div className="empty-icon-frame h-14 w-14">
+                                <Wrench className="h-7 w-7" />
+                              </div>
+                              <div className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                                {isAr ? 'لا توجد تذاكر صيانة في هذا التصنيف.' : 'No maintenance tickets.'}
+                              </div>
+                              <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
+                                {isAr
+                                  ? 'كل الأجهزة تعمل بحالة جيدة أو يمكنك فتح تذكرة صيانة جديدة.'
+                                  : 'All devices look healthy, or open a new maintenance ticket anytime.'}
+                              </p>
+                            </div>
                           </td>
                         </tr>
                       ) : (
