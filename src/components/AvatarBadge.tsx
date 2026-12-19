@@ -33,12 +33,12 @@ export function AvatarBadge({
 }) {
   const sizeClass =
     size === 'sm'
-      ? 'h-7 w-7 text-[11px]'
+      ? 'h-8 w-8 text-xs'
       : size === 'lg'
-        ? 'h-12 w-12 text-base'
+        ? 'h-14 w-14 text-lg'
         : size === 'xl'
-          ? 'h-14 w-14 text-lg'
-          : 'h-9 w-9 text-xs';
+          ? 'h-16 w-16 text-xl'
+          : 'h-11 w-11 text-sm';
 
   const isPhoto = Boolean(avatarUrl && avatarUrl.startsWith('data:image/'));
   const gradient = AVATAR_GRADIENTS[avatarUrl] ?? AVATAR_GRADIENTS['preset:sapphire'];

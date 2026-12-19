@@ -1227,7 +1227,7 @@ export default function App() {
 
   if (!bootReady) {
     return (
-      <div className="flex min-h-[100dvh] items-center justify-center bg-[#F3F3F3] text-xs text-[#605E5C] dark:bg-[#1F1F1F] dark:text-[#B0B0B0]">
+      <div className="flex min-h-[100dvh] items-center justify-center bg-[#F3F3F3] text-base font-medium text-[#605E5C] dark:bg-[#1F1F1F] dark:text-[#B0B0B0]">
         {isAr ? 'جاري تشغيل المنظومة...' : 'Starting SNSI Manager...'}
       </div>
     );
@@ -1318,18 +1318,18 @@ export default function App() {
       />
 
       {/* Office Top Title + Navigation Tabs Bar */}
-      <header className="no-print flex h-10 shrink-0 items-center justify-between border-b border-[#D9D9D9] bg-[#F3F3F3] px-3 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
-        <div className="flex min-w-0 items-center gap-4">
+      <header className="no-print flex h-14 shrink-0 items-center justify-between border-b border-[#D9D9D9] bg-[#F3F3F3] px-4 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
+        <div className="flex min-w-0 items-center gap-5">
           {/* App Title */}
-          <div className="flex shrink-0 items-center gap-2">
-            <span className="office-accent-bg inline-flex h-5 w-5 items-center justify-center rounded-[2px] text-[10px] font-bold">
+          <div className="flex shrink-0 items-center gap-2.5">
+            <span className="office-accent-bg inline-flex h-8 w-8 items-center justify-center rounded-[4px] text-sm font-bold">
               S
             </span>
-            <span className="font-latin text-xs font-bold tracking-wide">SNSI Manager</span>
+            <span className="font-latin text-sm font-bold tracking-wide">SNSI Manager</span>
           </div>
 
           {/* Office Tabs */}
-          <nav className="flex h-10 items-center gap-0.5 overflow-x-auto">
+          <nav className="flex h-14 items-center gap-1 overflow-x-auto">
             {navTabs.map((tab) => {
               const Icon = tab.icon;
               const active = route === tab.key;
@@ -1338,17 +1338,17 @@ export default function App() {
                   key={tab.key}
                   type="button"
                   onClick={() => setRoute(tab.key)}
-                  className={`relative flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-xs transition-colors ${
+                  className={`relative flex h-14 shrink-0 items-center gap-2 whitespace-nowrap px-4 text-sm transition-colors ${
                     active
-                      ? 'font-semibold text-[#1F1F1F] dark:text-[#FFFFFF]'
+                      ? 'font-bold text-[#1F1F1F] dark:text-[#FFFFFF]'
                       : 'font-medium text-[#605E5C] hover:bg-black/5 hover:text-[#1F1F1F] dark:text-[#B0B0B0] dark:hover:bg-white/5 dark:hover:text-white'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <Icon className="h-4 w-4 shrink-0" />
                   <span>{tab.label}</span>
                   {active && (
                     <span
-                      className="absolute inset-x-1.5 bottom-0 h-[2px]"
+                      className="absolute inset-x-2 bottom-0 h-[3px]"
                       style={{ backgroundColor: 'var(--office-accent)' }}
                     />
                   )}
@@ -1359,11 +1359,11 @@ export default function App() {
         </div>
 
         {/* Right Window / Profile Actions */}
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={handleToggleLanguage}
-            className="office-btn text-xs"
+            className="office-btn text-sm"
             title={isAr ? 'تبديل اللغة' : 'Switch language'}
           >
             <span className="font-latin">{isAr ? 'EN' : 'AR'}</span>
@@ -1371,24 +1371,24 @@ export default function App() {
           <button
             type="button"
             onClick={handleToggleTheme}
-            className="office-btn w-7 px-0"
+            className="office-btn w-10 px-0"
             title={isAr ? 'تبديل المظهر' : 'Toggle theme'}
           >
-            {activeTheme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+            {activeTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
           <button
             type="button"
             onClick={handleToggleFullscreen}
-            className="office-btn w-7 px-0"
+            className="office-btn w-10 px-0"
             title={isAr ? 'ملء الشاشة (F11)' : 'Fullscreen (F11)'}
           >
-            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
-          <span className="mx-1 h-4 w-px bg-[#D9D9D9] dark:bg-[#444444]" />
+          <span className="mx-1.5 h-5 w-px bg-[#D9D9D9] dark:bg-[#444444]" />
           <button
             type="button"
             onClick={() => setEditProfileOpen(true)}
-            className="office-btn gap-1.5 px-1.5"
+            className="office-btn gap-2 px-2"
             title={isAr ? 'تعديل الملف الشخصي' : 'Edit profile'}
           >
             <AvatarBadge
@@ -1397,17 +1397,17 @@ export default function App() {
               lastName={activeEntry.profile.lastName}
               size="sm"
             />
-            <span className="hidden max-w-[110px] truncate text-xs font-medium md:inline">
+            <span className="hidden max-w-[140px] truncate text-sm font-semibold md:inline">
               {activeEntry.profile.firstName}
             </span>
           </button>
           <button
             type="button"
             onClick={handleLockSession}
-            className="office-btn w-7 px-0 text-[#605E5C] hover:text-[#C50F1F] dark:text-[#B0B0B0]"
+            className="office-btn w-10 px-0 text-[#605E5C] hover:text-[#C50F1F] dark:text-[#B0B0B0]"
             title={isAr ? 'قفل الجلسة' : 'Lock session'}
           >
-            <Lock className="h-3.5 w-3.5" />
+            <Lock className="h-4 w-4" />
           </button>
         </div>
       </header>
@@ -1417,14 +1417,14 @@ export default function App() {
         {/* ================= ASSETS WORKSHEET (DEFAULT EXCEL VIEW) ================= */}
         {route === 'assets' && (
           <div className="flex min-h-0 flex-1 flex-col">
-            {/* Compact Single-Row Office Command Bar / Ribbon */}
-            <div className="no-print flex shrink-0 flex-wrap items-center gap-1 border-b border-[#D9D9D9] bg-[#F8F9FA] px-2.5 py-1.5 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
+            {/* Single-Row Office Command Bar / Ribbon */}
+            <div className="no-print flex shrink-0 flex-wrap items-center gap-1.5 border-b border-[#D9D9D9] bg-[#F8F9FA] px-3 py-2 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
               <button
                 type="button"
                 onClick={() => setAssetModal({ open: true, editing: null })}
-                className="office-accent-bg inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[3px] px-2.5 text-xs font-semibold whitespace-nowrap"
+                className="office-accent-bg inline-flex h-[2.25rem] shrink-0 items-center gap-2 rounded-[4px] px-3.5 text-sm font-semibold whitespace-nowrap"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-4 w-4" />
                 <span>{isAr ? 'إضافة' : 'Add'}</span>
               </button>
               <button
@@ -1433,7 +1433,7 @@ export default function App() {
                 onClick={() => selectedAsset && setAssetModal({ open: true, editing: selectedAsset })}
                 className="office-btn"
               >
-                <Pencil className="h-3.5 w-3.5" />
+                <Pencil className="h-4 w-4" />
                 <span>{isAr ? 'تعديل' : 'Edit'}</span>
               </button>
               <button
@@ -1442,7 +1442,7 @@ export default function App() {
                 onClick={() => selectedAsset && setDeleteTarget(selectedAsset)}
                 className="office-btn text-[#C50F1F] dark:text-[#F1707B]"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="h-4 w-4" />
                 <span>{isAr ? 'حذف' : 'Delete'}</span>
               </button>
               <button
@@ -1451,49 +1451,49 @@ export default function App() {
                 onClick={() => selectedAsset && handleViewHistory(selectedAsset)}
                 className="office-btn"
               >
-                <History className="h-3.5 w-3.5" />
+                <History className="h-4 w-4" />
                 <span>{isAr ? 'السجل' : 'History'}</span>
               </button>
 
-              <span className="mx-1 h-4 w-px bg-[#D9D9D9] dark:bg-[#444444]" />
+              <span className="mx-1.5 h-6 w-px bg-[#D9D9D9] dark:bg-[#444444]" />
 
               <button type="button" onClick={handleTriggerImportJson} className="office-btn">
-                <FileJson className="h-3.5 w-3.5 text-[#0078D4]" />
+                <FileJson className="h-4 w-4 text-[#0078D4]" />
                 <span>{isAr ? 'استيراد JSON' : 'Import JSON'}</span>
               </button>
               <button type="button" onClick={handleExportExcel} className="office-btn">
-                <FileSpreadsheet className="h-3.5 w-3.5 text-[#107C41]" />
+                <FileSpreadsheet className="h-4 w-4 text-[#107C41]" />
                 <span>{isAr ? 'تصدير Excel' : 'Excel'}</span>
               </button>
               <button type="button" onClick={handleExportCsv} className="office-btn">
-                <FileDown className="h-3.5 w-3.5" />
+                <FileDown className="h-4 w-4" />
                 <span>{isAr ? 'تصدير CSV' : 'CSV'}</span>
               </button>
               <button type="button" onClick={handleExportPdf} className="office-btn">
-                <FileText className="h-3.5 w-3.5 text-[#C50F1F]" />
+                <FileText className="h-4 w-4 text-[#C50F1F]" />
                 <span>PDF</span>
               </button>
               <button type="button" onClick={handlePrintA4} className="office-btn">
-                <Printer className="h-3.5 w-3.5" />
+                <Printer className="h-4 w-4" />
                 <span>{isAr ? 'طباعة A4' : 'Print A4'}</span>
               </button>
 
-              <span className="mx-1 h-4 w-px bg-[#D9D9D9] dark:bg-[#444444]" />
+              <span className="mx-1.5 h-6 w-px bg-[#D9D9D9] dark:bg-[#444444]" />
 
               <button type="button" onClick={handleBackup} className="office-btn">
-                <Save className="h-3.5 w-3.5" />
+                <Save className="h-4 w-4" />
                 <span>{isAr ? 'نسخ احتياطي' : 'Backup'}</span>
               </button>
               <button type="button" onClick={handleRestore} className="office-btn">
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcw className="h-4 w-4" />
                 <span>{isAr ? 'استعادة' : 'Restore'}</span>
               </button>
             </div>
 
-            {/* Compact Filter / Formula Bar */}
-            <div className="no-print flex shrink-0 flex-wrap items-center gap-2 border-b border-[#D9D9D9] bg-[#FFFFFF] px-2.5 py-1.5 dark:border-[#3D3D3D] dark:bg-[#252525]">
-              <div className="relative min-w-[210px] flex-1 max-w-md">
-                <Search className="pointer-events-none absolute top-1/2 start-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#605E5C] dark:text-[#B0B0B0]" />
+            {/* Filter / Formula Bar */}
+            <div className="no-print flex shrink-0 flex-wrap items-center gap-2.5 border-b border-[#D9D9D9] bg-[#FFFFFF] px-3 py-2 dark:border-[#3D3D3D] dark:bg-[#252525]">
+              <div className="relative min-w-[260px] flex-1 max-w-xl">
+                <Search className="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-[#605E5C] dark:text-[#B0B0B0]" />
                 <input
                   ref={searchInputRef}
                   type="text"
@@ -1504,15 +1504,15 @@ export default function App() {
                       ? 'بحث فوري (Ctrl+F) في الرقم التسلسلي، التعيين، المستفيد، C12...'
                       : 'Quick search (Ctrl+F) serial, designation, beneficiary, C12...'
                   }
-                  className="office-input h-7 w-full ps-8 pe-7 text-xs"
+                  className="office-input w-full ps-9 pe-8 text-sm"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="absolute top-1/2 end-1.5 -translate-y-1/2 text-[#605E5C] hover:text-[#1F1F1F]"
+                    className="absolute top-1/2 end-2.5 -translate-y-1/2 text-[#605E5C] hover:text-[#1F1F1F]"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-4 w-4" />
                   </button>
                 )}
               </div>
@@ -1520,7 +1520,7 @@ export default function App() {
               <select
                 value={deviceTypeFilter}
                 onChange={(e) => setDeviceTypeFilter(e.target.value)}
-                className="office-input h-7 text-xs"
+                className="office-input text-sm"
               >
                 <option value="">{isAr ? 'كل الأصناف' : 'All Categories'}</option>
                 {filterOptions.deviceTypes.map((dt) => (
@@ -1533,7 +1533,7 @@ export default function App() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="office-input h-7 text-xs"
+                className="office-input text-sm"
               >
                 <option value="">{isAr ? 'كل الحالات' : 'All Statuses'}</option>
                 {ASSET_STATUSES.map((s) => (
@@ -1546,7 +1546,7 @@ export default function App() {
               <select
                 value={beneficiaryFilter}
                 onChange={(e) => setBeneficiaryFilter(e.target.value)}
-                className="office-input h-7 text-xs"
+                className="office-input text-sm"
               >
                 <option value="">{isAr ? 'كل المستفيدين' : 'All Beneficiaries'}</option>
                 {filterOptions.beneficiaries.map((b) => (
@@ -1559,7 +1559,7 @@ export default function App() {
               <select
                 value={supplierFilter}
                 onChange={(e) => setSupplierFilter(e.target.value)}
-                className="office-input h-7 text-xs"
+                className="office-input text-sm"
               >
                 <option value="">{isAr ? 'كل المزودين' : 'All Suppliers'}</option>
                 {filterOptions.suppliers.map((s) => (
@@ -1579,7 +1579,7 @@ export default function App() {
                     setBeneficiaryFilter('');
                     setSupplierFilter('');
                   }}
-                  className="office-btn office-accent-text h-7 text-xs font-semibold"
+                  className="office-btn office-accent-text text-sm font-semibold"
                 >
                   {isAr ? 'مسح الفلاتر' : 'Clear'}
                 </button>
@@ -1597,21 +1597,21 @@ export default function App() {
                         <th
                           key={col.key}
                           onClick={() => toggleSort(col.key)}
-                          className={`cursor-pointer px-2.5 py-2 hover:bg-[#EAEAEA] dark:hover:bg-[#333333] ${
+                          className={`cursor-pointer px-3.5 py-2.5 hover:bg-[#EAEAEA] dark:hover:bg-[#333333] ${
                             col.align === 'center' ? 'text-center' : 'text-start'
                           }`}
                         >
                           <div
-                            className={`inline-flex items-center gap-1 ${
+                            className={`inline-flex items-center gap-1.5 ${
                               col.align === 'center' ? 'justify-center' : ''
                             }`}
                           >
                             <span>{col.label}</span>
                             {activeSort &&
                               (sortDir === 'asc' ? (
-                                <ArrowUp className="h-3 w-3 opacity-70" />
+                                <ArrowUp className="h-3.5 w-3.5 opacity-75" />
                               ) : (
-                                <ArrowDown className="h-3 w-3 opacity-70" />
+                                <ArrowDown className="h-3.5 w-3.5 opacity-75" />
                               ))}
                           </div>
                         </th>
@@ -1624,9 +1624,9 @@ export default function App() {
                     <tr>
                       <td
                         colSpan={9}
-                        className="py-16 text-center text-xs text-[#605E5C] dark:text-[#B0B0B0]"
+                        className="py-16 text-center text-sm text-[#605E5C] dark:text-[#B0B0B0]"
                       >
-                        <div className="flex flex-col items-center gap-2.5">
+                        <div className="flex flex-col items-center gap-3.5">
                           <span>
                             {assets.length === 0
                               ? isAr
@@ -1637,19 +1637,19 @@ export default function App() {
                                 : 'No records match your current search or filters.'}
                           </span>
                           {assets.length === 0 && (
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2.5">
                               <button
                                 type="button"
                                 onClick={() => setAssetModal({ open: true, editing: null })}
-                                className="office-accent-bg inline-flex h-8 items-center gap-1.5 rounded-[3px] px-4 text-xs font-semibold"
+                                className="office-accent-bg inline-flex h-10 items-center gap-2 rounded-[4px] px-5 text-sm font-semibold"
                               >
-                                <Plus className="h-3.5 w-3.5" />
+                                <Plus className="h-4 w-4" />
                                 <span>{isAr ? 'إضافة أول جهاز' : 'Add First Asset'}</span>
                               </button>
                               <button
                                 type="button"
                                 onClick={handleTriggerImportJson}
-                                className="h-8 rounded-[3px] border border-[#D9D9D9] bg-[#F8F9FA] px-4 text-xs font-medium text-[#1F1F1F] hover:bg-[#EFEFEF] dark:border-[#3D3D3D] dark:bg-[#2B2B2B] dark:text-[#F3F3F3]"
+                                className="h-10 rounded-[4px] border border-[#D9D9D9] bg-[#F8F9FA] px-5 text-sm font-medium text-[#1F1F1F] hover:bg-[#EFEFEF] dark:border-[#3D3D3D] dark:bg-[#2B2B2B] dark:text-[#F3F3F3]"
                               >
                                 {isAr ? 'استيراد JSON' : 'Import JSON'}
                               </button>
@@ -1668,44 +1668,44 @@ export default function App() {
                           onDoubleClick={() => setAssetModal({ open: true, editing: a })}
                           className={`cursor-pointer ${selected ? 'excel-row-selected' : ''}`}
                         >
-                          <td className="font-mono-tabular w-16 px-2 py-1.5 text-center text-[#605E5C] dark:text-[#B0B0B0]">
+                          <td className="font-mono-tabular w-20 px-2.5 py-2.5 text-center text-[#605E5C] dark:text-[#B0B0B0]">
                             {a.id}
                           </td>
                           <td
                             dir="ltr"
-                            className="font-latin px-2.5 py-1.5 text-start font-medium whitespace-nowrap"
+                            className="font-latin px-3.5 py-2.5 text-start font-medium whitespace-nowrap"
                           >
                             {a.serial_number}
                           </td>
                           <td
-                            className={`px-2.5 py-1.5 text-start ${
+                            className={`px-3.5 py-2.5 text-start ${
                               hasArabic(a.designation) ? '' : 'font-latin'
                             }`}
                           >
                             {a.designation}
                           </td>
-                          <td className="px-2.5 py-1.5 text-center whitespace-nowrap">
+                          <td className="px-3.5 py-2.5 text-center whitespace-nowrap">
                             {a.device_type || DEFAULT_DEVICE_TYPE}
                           </td>
-                          <td className="px-2.5 py-1.5 text-start">{a.beneficiary || '—'}</td>
-                          <td className="px-2.5 py-1.5 text-start">{a.supplier || '—'}</td>
-                          <td className="px-2.5 py-1.5 text-center whitespace-nowrap">
-                            <span className="inline-flex items-center gap-1.5 text-xs">
+                          <td className="px-3.5 py-2.5 text-start">{a.beneficiary || '—'}</td>
+                          <td className="px-3.5 py-2.5 text-start">{a.supplier || '—'}</td>
+                          <td className="px-3.5 py-2.5 text-center whitespace-nowrap">
+                            <span className="inline-flex items-center gap-2 text-sm">
                               <span
-                                className={`h-2 w-2 rounded-full ${STATUS_DOT[a.status] ?? 'bg-neutral-400'}`}
+                                className={`h-2.5 w-2.5 rounded-full ${STATUS_DOT[a.status] ?? 'bg-neutral-400'}`}
                               />
                               <span>{formatStatus(a.status, activeLang)}</span>
                             </span>
                           </td>
                           <td
                             dir="ltr"
-                            className="font-mono-tabular px-2.5 py-1.5 text-center whitespace-nowrap"
+                            className="font-mono-tabular px-3.5 py-2.5 text-center whitespace-nowrap"
                           >
                             {a.receipt_date || '—'}
                           </td>
                           <td
                             dir="ltr"
-                            className="font-mono-tabular px-2.5 py-1.5 text-center whitespace-nowrap"
+                            className="font-mono-tabular px-3.5 py-2.5 text-center whitespace-nowrap"
                           >
                             {a.c12_voucher_no || '—'}
                           </td>
@@ -1721,13 +1721,13 @@ export default function App() {
 
         {/* ================= DASHBOARD SUMMARY ================= */}
         {route === 'dashboard' && (
-          <div className="office-fade-in min-h-0 flex-1 overflow-auto p-5">
-            <h2 className="mb-4 text-base font-semibold">
+          <div className="office-fade-in min-h-0 flex-1 overflow-auto p-6">
+            <h2 className="mb-5 text-lg font-bold">
               {isAr ? 'ملخص حالة العتاد المعلوماتي' : 'Inventory Summary'}
             </h2>
 
             {/* Flat Excel-style KPI row */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               {[
                 { label: isAr ? 'إجمالي العتاد' : 'Total Assets', value: kpis.total, color: 'var(--office-accent)' },
                 { label: isAr ? 'قيد الاستغلال' : 'Assigned', value: kpis.assigned, color: '#0078D4' },
@@ -1736,37 +1736,37 @@ export default function App() {
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="border border-[#D9D9D9] bg-[#FFFFFF] px-4 py-3.5 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]"
-                  style={{ borderTop: `2px solid ${stat.color}` }}
+                  className="border border-[#D9D9D9] bg-[#FFFFFF] px-5 py-4 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]"
+                  style={{ borderTop: `3px solid ${stat.color}` }}
                 >
-                  <div className="text-xs text-[#605E5C] dark:text-[#B0B0B0]">{stat.label}</div>
-                  <div className="font-mono-tabular mt-1 text-2xl font-bold">{stat.value}</div>
+                  <div className="text-sm text-[#605E5C] dark:text-[#B0B0B0]">{stat.label}</div>
+                  <div className="font-mono-tabular mt-1.5 text-3xl font-bold">{stat.value}</div>
                 </div>
               ))}
             </div>
 
-            <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <div className="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-2">
               <div>
-                <h3 className="mb-2 text-xs font-semibold text-[#605E5C] dark:text-[#B0B0B0]">
+                <h3 className="mb-2.5 text-sm font-semibold text-[#605E5C] dark:text-[#B0B0B0]">
                   {isAr ? 'التوزيع حسب صنف الجهاز' : 'Breakdown by Device Type'}
                 </h3>
                 <div className="overflow-x-auto border border-[#D9D9D9] dark:border-[#3D3D3D]">
                   <table className="excel-grid">
                     <thead>
                       <tr>
-                        <th className="px-3 py-1.5 text-start">{isAr ? 'صنف الجهاز' : 'Device Type'}</th>
-                        <th className="px-3 py-1.5 text-center">{isAr ? 'العدد' : 'Count'}</th>
-                        <th className="px-3 py-1.5 text-center">{isAr ? 'النسبة' : 'Share'}</th>
+                        <th className="px-3.5 py-2.5 text-start">{isAr ? 'صنف الجهاز' : 'Device Type'}</th>
+                        <th className="px-3.5 py-2.5 text-center">{isAr ? 'العدد' : 'Count'}</th>
+                        <th className="px-3.5 py-2.5 text-center">{isAr ? 'النسبة' : 'Share'}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {categoryCounts.map(([dt, count]) => (
                         <tr key={dt}>
-                          <td className="px-3 py-1.5">{dt}</td>
-                          <td className="font-mono-tabular px-3 py-1.5 text-center font-semibold">
+                          <td className="px-3.5 py-2.5">{dt}</td>
+                          <td className="font-mono-tabular px-3.5 py-2.5 text-center font-semibold">
                             {count}
                           </td>
-                          <td className="font-mono-tabular px-3 py-1.5 text-center text-[#605E5C] dark:text-[#B0B0B0]">
+                          <td className="font-mono-tabular px-3.5 py-2.5 text-center text-[#605E5C] dark:text-[#B0B0B0]">
                             {kpis.total > 0 ? `${Math.round((count / kpis.total) * 100)}%` : '0%'}
                           </td>
                         </tr>
@@ -1777,29 +1777,29 @@ export default function App() {
               </div>
 
               <div>
-                <h3 className="mb-2 text-xs font-semibold text-[#605E5C] dark:text-[#B0B0B0]">
+                <h3 className="mb-2.5 text-sm font-semibold text-[#605E5C] dark:text-[#B0B0B0]">
                   {isAr ? 'ملخص قاعدة البيانات' : 'Database Overview'}
                 </h3>
                 <div className="border border-[#D9D9D9] bg-[#F8F9FA] dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
                   <table className="excel-grid">
                     <tbody>
                       <tr>
-                        <td className="px-3 py-2 font-semibold">{isAr ? 'عدد المستفيدين' : 'Beneficiaries'}</td>
-                        <td className="font-mono-tabular px-3 py-2 text-center">{beneficiaries.length}</td>
+                        <td className="px-3.5 py-2.5 font-semibold">{isAr ? 'عدد المستفيدين' : 'Beneficiaries'}</td>
+                        <td className="font-mono-tabular px-3.5 py-2.5 text-center">{beneficiaries.length}</td>
                       </tr>
                       <tr>
-                        <td className="px-3 py-2 font-semibold">{isAr ? 'تذاكر الصيانة المفتوحة' : 'Open Maintenance'}</td>
-                        <td className="font-mono-tabular px-3 py-2 text-center">
+                        <td className="px-3.5 py-2.5 font-semibold">{isAr ? 'تذاكر الصيانة المفتوحة' : 'Open Maintenance'}</td>
+                        <td className="font-mono-tabular px-3.5 py-2.5 text-center">
                           {maintenanceLogs.filter((m) => m.status === 'مفتوح').length}
                         </td>
                       </tr>
                       <tr>
-                        <td className="px-3 py-2 font-semibold">{isAr ? 'خارج الخدمة' : 'Retired Assets'}</td>
-                        <td className="font-mono-tabular px-3 py-2 text-center">{kpis.retired}</td>
+                        <td className="px-3.5 py-2.5 font-semibold">{isAr ? 'خارج الخدمة' : 'Retired Assets'}</td>
+                        <td className="font-mono-tabular px-3.5 py-2.5 text-center">{kpis.retired}</td>
                       </tr>
                       <tr>
-                        <td className="px-3 py-2 font-semibold">{isAr ? 'وضع التشغيل' : 'Runtime Mode'}</td>
-                        <td className="px-3 py-2 text-center">
+                        <td className="px-3.5 py-2.5 font-semibold">{isAr ? 'وضع التشغيل' : 'Runtime Mode'}</td>
+                        <td className="px-3.5 py-2.5 text-center">
                           {desktopMode
                             ? isAr
                               ? 'SQLite محلي (Desktop)'
@@ -1820,23 +1820,23 @@ export default function App() {
         {/* ================= BENEFICIARIES ================= */}
         {route === 'beneficiaries' && (
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#D9D9D9] bg-[#F8F9FA] px-3 py-1.5 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[#D9D9D9] bg-[#F8F9FA] px-3 py-2 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
               <button
                 type="button"
                 onClick={() => setBeneficiaryModal({ open: true, editing: null })}
-                className="office-accent-bg inline-flex h-7 items-center gap-1.5 rounded-[3px] px-3 text-xs font-semibold"
+                className="office-accent-bg inline-flex h-[2.25rem] items-center gap-2 rounded-[4px] px-3.5 text-sm font-semibold"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-4 w-4" />
                 <span>{isAr ? 'إضافة مستفيد' : 'Add Beneficiary'}</span>
               </button>
-              <div className="relative w-64">
-                <Search className="pointer-events-none absolute top-1/2 start-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#605E5C]" />
+              <div className="relative w-80 max-w-full">
+                <Search className="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-[#605E5C]" />
                 <input
                   type="text"
                   value={benSearch}
                   onChange={(e) => setBenSearch(e.target.value)}
                   placeholder={isAr ? 'بحث في المستفيدين...' : 'Search beneficiaries...'}
-                  className="office-input h-7 w-full ps-8 text-xs"
+                  className="office-input w-full ps-9 text-sm"
                 />
               </div>
             </div>
@@ -1845,19 +1845,19 @@ export default function App() {
               <table className="excel-grid">
                 <thead>
                   <tr>
-                    <th className="w-16 px-2.5 py-2 text-center">{isAr ? 'الرقم' : 'ID'}</th>
-                    <th className="px-2.5 py-2 text-start">{isAr ? 'الاسم الكامل' : 'Name'}</th>
-                    <th className="px-2.5 py-2 text-start">{isAr ? 'القسم / المصلحة' : 'Department'}</th>
-                    <th className="px-2.5 py-2 text-center">{isAr ? 'الهاتف' : 'Phone'}</th>
-                    <th className="px-2.5 py-2 text-center">{isAr ? 'عدد الأجهزة' : 'Assets'}</th>
-                    <th className="px-2.5 py-2 text-start">{isAr ? 'ملاحظات' : 'Notes'}</th>
-                    <th className="w-28 px-2.5 py-2 text-center">{isAr ? 'إجراءات' : 'Actions'}</th>
+                    <th className="w-20 px-3.5 py-2.5 text-center">{isAr ? 'الرقم' : 'ID'}</th>
+                    <th className="px-3.5 py-2.5 text-start">{isAr ? 'الاسم الكامل' : 'Name'}</th>
+                    <th className="px-3.5 py-2.5 text-start">{isAr ? 'القسم / المصلحة' : 'Department'}</th>
+                    <th className="px-3.5 py-2.5 text-center">{isAr ? 'الهاتف' : 'Phone'}</th>
+                    <th className="px-3.5 py-2.5 text-center">{isAr ? 'عدد الأجهزة' : 'Assets'}</th>
+                    <th className="px-3.5 py-2.5 text-start">{isAr ? 'ملاحظات' : 'Notes'}</th>
+                    <th className="w-32 px-3.5 py-2.5 text-center">{isAr ? 'إجراءات' : 'Actions'}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredBeneficiaries.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-xs text-[#605E5C]">
+                      <td colSpan={7} className="py-12 text-center text-sm text-[#605E5C]">
                         {isAr ? 'لا يوجد مستفيدون مسجلون.' : 'No beneficiaries recorded.'}
                       </td>
                     </tr>
@@ -1869,31 +1869,31 @@ export default function App() {
                           : assets.filter((a) => a.beneficiary === b.name).length;
                       return (
                         <tr key={b.id}>
-                          <td className="font-mono-tabular px-2.5 py-1.5 text-center">{b.id}</td>
-                          <td className="px-2.5 py-1.5 font-medium">{b.name}</td>
-                          <td className="px-2.5 py-1.5">{b.department || '—'}</td>
-                          <td dir="ltr" className="font-mono-tabular px-2.5 py-1.5 text-center">
+                          <td className="font-mono-tabular px-3.5 py-2.5 text-center">{b.id}</td>
+                          <td className="px-3.5 py-2.5 font-medium">{b.name}</td>
+                          <td className="px-3.5 py-2.5">{b.department || '—'}</td>
+                          <td dir="ltr" className="font-mono-tabular px-3.5 py-2.5 text-center">
                             {b.phone || '—'}
                           </td>
-                          <td className="font-mono-tabular px-2.5 py-1.5 text-center">{count}</td>
-                          <td className="px-2.5 py-1.5">{b.notes || '—'}</td>
-                          <td className="px-2 py-1 text-center">
-                            <div className="inline-flex items-center gap-1">
+                          <td className="font-mono-tabular px-3.5 py-2.5 text-center">{count}</td>
+                          <td className="px-3.5 py-2.5">{b.notes || '—'}</td>
+                          <td className="px-2.5 py-1.5 text-center">
+                            <div className="inline-flex items-center gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => setBeneficiaryModal({ open: true, editing: b })}
-                                className="office-btn h-6 w-6 px-0"
+                                className="office-btn h-9 w-9 px-0"
                                 title={isAr ? 'تعديل' : 'Edit'}
                               >
-                                <Pencil className="h-3 w-3" />
+                                <Pencil className="h-4 w-4" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setDeleteBenTarget(b)}
-                                className="office-btn h-6 w-6 px-0 text-[#C50F1F]"
+                                className="office-btn h-9 w-9 px-0 text-[#C50F1F]"
                                 title={isAr ? 'حذف' : 'Delete'}
                               >
-                                <Trash2 className="h-3 w-3" />
+                                <Trash2 className="h-4 w-4" />
                               </button>
                             </div>
                           </td>
@@ -1910,20 +1910,20 @@ export default function App() {
         {/* ================= MAINTENANCE ================= */}
         {route === 'maintenance' && (
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#D9D9D9] bg-[#F8F9FA] px-3 py-1.5 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[#D9D9D9] bg-[#F8F9FA] px-3 py-2 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
               <button
                 type="button"
                 disabled={assets.length === 0}
                 onClick={() => setOpenTicketModal(true)}
-                className="office-accent-bg inline-flex h-7 items-center gap-1.5 rounded-[3px] px-3 text-xs font-semibold disabled:opacity-50"
+                className="office-accent-bg inline-flex h-[2.25rem] items-center gap-2 rounded-[4px] px-3.5 text-sm font-semibold disabled:opacity-50"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-4 w-4" />
                 <span>{isAr ? 'فتح تذكرة صيانة' : 'Open Ticket'}</span>
               </button>
               <select
                 value={maintFilter}
                 onChange={(e) => setMaintFilter(e.target.value as '' | 'مفتوح' | 'منجز')}
-                className="office-input h-7 text-xs"
+                className="office-input text-sm"
               >
                 <option value="">{isAr ? 'كل التذاكر' : 'All Tickets'}</option>
                 <option value="مفتوح">{isAr ? 'مفتوحة' : 'Open'}</option>
@@ -1935,20 +1935,20 @@ export default function App() {
               <table className="excel-grid">
                 <thead>
                   <tr>
-                    <th className="w-16 px-2.5 py-2 text-center">#</th>
-                    <th className="px-2.5 py-2 text-start">{isAr ? 'الرقم التسلسلي' : 'Serial'}</th>
-                    <th className="px-2.5 py-2 text-center">{isAr ? 'التاريخ' : 'Date'}</th>
-                    <th className="px-2.5 py-2 text-start">{isAr ? 'وصف العطل' : 'Issue'}</th>
-                    <th className="px-2.5 py-2 text-start">{isAr ? 'الإجراء' : 'Action'}</th>
-                    <th className="px-2.5 py-2 text-center">{isAr ? 'التكلفة' : 'Cost'}</th>
-                    <th className="px-2.5 py-2 text-center">{isAr ? 'الحالة' : 'Status'}</th>
-                    <th className="w-28 px-2.5 py-2 text-center">{isAr ? 'إجراء' : 'Resolve'}</th>
+                    <th className="w-20 px-3.5 py-2.5 text-center">#</th>
+                    <th className="px-3.5 py-2.5 text-start">{isAr ? 'الرقم التسلسلي' : 'Serial'}</th>
+                    <th className="px-3.5 py-2.5 text-center">{isAr ? 'التاريخ' : 'Date'}</th>
+                    <th className="px-3.5 py-2.5 text-start">{isAr ? 'وصف العطل' : 'Issue'}</th>
+                    <th className="px-3.5 py-2.5 text-start">{isAr ? 'الإجراء' : 'Action'}</th>
+                    <th className="px-3.5 py-2.5 text-center">{isAr ? 'التكلفة' : 'Cost'}</th>
+                    <th className="px-3.5 py-2.5 text-center">{isAr ? 'الحالة' : 'Status'}</th>
+                    <th className="w-32 px-3.5 py-2.5 text-center">{isAr ? 'إجراء' : 'Resolve'}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredMaintenance.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center text-xs text-[#605E5C]">
+                      <td colSpan={8} className="py-12 text-center text-sm text-[#605E5C]">
                         {isAr ? 'لا توجد تذاكر صيانة.' : 'No maintenance tickets.'}
                       </td>
                     </tr>
@@ -1958,35 +1958,35 @@ export default function App() {
                       const serial = m.serial_number || assetRef?.serial_number || `#${m.asset_id}`;
                       return (
                         <tr key={m.id}>
-                          <td className="font-mono-tabular px-2.5 py-1.5 text-center">{m.id}</td>
-                          <td dir="ltr" className="font-latin px-2.5 py-1.5 text-start font-medium">
+                          <td className="font-mono-tabular px-3.5 py-2.5 text-center">{m.id}</td>
+                          <td dir="ltr" className="font-latin px-3.5 py-2.5 text-start font-medium">
                             {serial}
                           </td>
-                          <td dir="ltr" className="font-mono-tabular px-2.5 py-1.5 text-center">
+                          <td dir="ltr" className="font-mono-tabular px-3.5 py-2.5 text-center">
                             {m.issue_date}
                           </td>
-                          <td className="px-2.5 py-1.5">{m.description}</td>
-                          <td className="px-2.5 py-1.5">{m.action_taken || '—'}</td>
-                          <td className="font-mono-tabular px-2.5 py-1.5 text-center">
+                          <td className="px-3.5 py-2.5">{m.description}</td>
+                          <td className="px-3.5 py-2.5">{m.action_taken || '—'}</td>
+                          <td className="font-mono-tabular px-3.5 py-2.5 text-center">
                             {Number(m.cost || 0).toFixed(2)}
                           </td>
-                          <td className="px-2.5 py-1.5 text-center">
+                          <td className="px-3.5 py-2.5 text-center">
                             <span
-                              className={`text-xs font-semibold ${
+                              className={`text-sm font-semibold ${
                                 m.status === 'مفتوح' ? 'text-[#D83B01]' : 'text-[#107C41]'
                               }`}
                             >
                               {m.status}
                             </span>
                           </td>
-                          <td className="px-2 py-1 text-center">
+                          <td className="px-2.5 py-1.5 text-center">
                             {m.status === 'مفتوح' ? (
                               <button
                                 type="button"
                                 onClick={() => setResolveTicketTarget(m)}
-                                className="office-accent-text inline-flex h-6 items-center gap-1 text-xs font-semibold hover:underline"
+                                className="office-accent-text inline-flex h-9 items-center gap-1.5 text-sm font-semibold hover:underline"
                               >
-                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                <CheckCircle2 className="h-4 w-4" />
                                 <span>{isAr ? 'إنجاز' : 'Done'}</span>
                               </button>
                             ) : (
@@ -2005,13 +2005,13 @@ export default function App() {
 
         {/* ================= SETTINGS ================= */}
         {route === 'settings' && (
-          <div className="office-fade-in min-h-0 flex-1 overflow-auto p-5">
-            <div className="max-w-2xl space-y-5">
-              <section className="border border-[#D9D9D9] bg-[#FFFFFF] p-4 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
-                <h3 className="mb-3 text-sm font-semibold">{isAr ? 'المظهر واللغة' : 'Appearance & Language'}</h3>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="office-fade-in min-h-0 flex-1 overflow-auto p-6">
+            <div className="max-w-3xl space-y-6">
+              <section className="border border-[#D9D9D9] bg-[#FFFFFF] p-5 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
+                <h3 className="mb-3.5 text-base font-semibold">{isAr ? 'المظهر واللغة' : 'Appearance & Language'}</h3>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <div>
-                    <label className="mb-1 block text-xs text-[#605E5C] dark:text-[#B0B0B0]">
+                    <label className="mb-1.5 block text-sm text-[#605E5C] dark:text-[#B0B0B0]">
                       {isAr ? 'اللغة' : 'Language'}
                     </label>
                     <select
@@ -2027,7 +2027,7 @@ export default function App() {
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs text-[#605E5C] dark:text-[#B0B0B0]">
+                    <label className="mb-1.5 block text-sm text-[#605E5C] dark:text-[#B0B0B0]">
                       {isAr ? 'الوضع' : 'Theme Mode'}
                     </label>
                     <select
@@ -2043,7 +2043,7 @@ export default function App() {
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs text-[#605E5C] dark:text-[#B0B0B0]">
+                    <label className="mb-1.5 block text-sm text-[#605E5C] dark:text-[#B0B0B0]">
                       {isAr ? 'اللون الرئيسي' : 'Accent Color'}
                     </label>
                     <select
@@ -2062,9 +2062,9 @@ export default function App() {
                 </div>
               </section>
 
-              <section className="border border-[#D9D9D9] bg-[#FFFFFF] p-4 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
-                <h3 className="mb-3 text-sm font-semibold">{isAr ? 'تغيير كلمة المرور' : 'Change Password'}</h3>
-                <form onSubmit={handleChangePassword} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <section className="border border-[#D9D9D9] bg-[#FFFFFF] p-5 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
+                <h3 className="mb-3.5 text-base font-semibold">{isAr ? 'تغيير كلمة المرور' : 'Change Password'}</h3>
+                <form onSubmit={handleChangePassword} className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                   <input
                     type="password"
                     dir="ltr"
@@ -2081,13 +2081,13 @@ export default function App() {
                     placeholder={isAr ? 'كلمة المرور الجديدة' : 'New password'}
                     className="office-input"
                   />
-                  <button type="submit" className="office-accent-bg h-[30px] rounded-[3px] px-4 text-xs font-semibold">
+                  <button type="submit" className="office-accent-bg h-[2.35rem] rounded-[4px] px-5 text-sm font-semibold">
                     {isAr ? 'تحديث' : 'Update'}
                   </button>
                 </form>
                 {pwMsg && (
                   <p
-                    className={`mt-2 text-xs ${
+                    className={`mt-2.5 text-sm ${
                       pwMsg.kind === 'ok' ? 'text-[#107C41]' : 'text-[#C50F1F]'
                     }`}
                   >
@@ -2096,26 +2096,26 @@ export default function App() {
                 )}
               </section>
 
-              <section className="border border-[#D9D9D9] bg-[#FFFFFF] p-4 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
-                <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
-                  <Database className="h-4 w-4 office-accent-text" />
+              <section className="border border-[#D9D9D9] bg-[#FFFFFF] p-5 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
+                <div className="mb-2.5 flex items-center gap-2 text-base font-semibold">
+                  <Database className="h-5 w-5 office-accent-text" />
                   <span>{isAr ? 'قاعدة البيانات والنسخ الاحتياطي' : 'Database & Backup'}</span>
                 </div>
-                <p className="font-latin mb-3 text-xs text-[#605E5C] dark:text-[#B0B0B0]" dir="ltr">
+                <p className="font-latin mb-4 text-sm text-[#605E5C] dark:text-[#B0B0B0]" dir="ltr">
                   {dbPath}
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2.5">
                   <button
                     type="button"
                     onClick={handleBackup}
-                    className="h-8 rounded-[3px] border border-[#D9D9D9] bg-[#F8F9FA] px-4 text-xs font-medium hover:bg-[#EFEFEF] dark:border-[#3D3D3D] dark:bg-[#252525]"
+                    className="h-10 rounded-[4px] border border-[#D9D9D9] bg-[#F8F9FA] px-5 text-sm font-medium hover:bg-[#EFEFEF] dark:border-[#3D3D3D] dark:bg-[#252525]"
                   >
                     {isAr ? 'إنشاء نسخة احتياطية' : 'Create Backup'}
                   </button>
                   <button
                     type="button"
                     onClick={handleRestore}
-                    className="h-8 rounded-[3px] border border-[#D9D9D9] bg-[#F8F9FA] px-4 text-xs font-medium hover:bg-[#EFEFEF] dark:border-[#3D3D3D] dark:bg-[#252525]"
+                    className="h-10 rounded-[4px] border border-[#D9D9D9] bg-[#F8F9FA] px-5 text-sm font-medium hover:bg-[#EFEFEF] dark:border-[#3D3D3D] dark:bg-[#252525]"
                   >
                     {isAr ? 'استعادة من نسخة' : 'Restore Backup'}
                   </button>
@@ -2126,11 +2126,11 @@ export default function App() {
         )}
       </main>
 
-      {/* Thin 26px Office Status Bar */}
-      <footer className="no-print flex h-[26px] shrink-0 items-center justify-between border-t border-[#D9D9D9] bg-[#F3F3F3] px-3 text-[11px] text-[#605E5C] dark:border-[#3D3D3D] dark:bg-[#2B2B2B] dark:text-[#B0B0B0]">
-        <div className="flex min-w-0 items-center gap-3 whitespace-nowrap">
-          <span className="inline-flex items-center gap-1.5 font-medium text-[#1F1F1F] dark:text-[#E5E5E5]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#107C41]" />
+      {/* Office Status Bar */}
+      <footer className="no-print flex h-9 shrink-0 items-center justify-between border-t border-[#D9D9D9] bg-[#F3F3F3] px-4 text-xs text-[#605E5C] dark:border-[#3D3D3D] dark:bg-[#2B2B2B] dark:text-[#B0B0B0]">
+        <div className="flex min-w-0 items-center gap-3.5 whitespace-nowrap">
+          <span className="inline-flex items-center gap-2 font-medium text-[#1F1F1F] dark:text-[#E5E5E5]">
+            <span className="h-2 w-2 rounded-full bg-[#107C41]" />
             {isAr ? 'الحالة: متصل محلياً' : 'Status: Local Ready'}
           </span>
           <span className="text-[#C8C8C8] dark:text-[#4A4A4A]">|</span>
@@ -2138,7 +2138,7 @@ export default function App() {
             {isAr ? `المسار: ${dbPath}` : `Path: ${dbPath}`}
           </span>
         </div>
-        <div className="flex shrink-0 items-center gap-3 whitespace-nowrap">
+        <div className="flex shrink-0 items-center gap-3.5 whitespace-nowrap">
           <span className="font-mono-tabular">
             {isAr
               ? `عدد السجلات: ${filteredAssets.length}`
@@ -2154,7 +2154,7 @@ export default function App() {
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`fixed bottom-9 end-4 z-50 border px-3.5 py-2 text-xs font-medium shadow-sm ${
+          className={`fixed bottom-12 end-4 z-50 border px-4 py-2.5 text-sm font-medium shadow-sm ${
             toast.kind === 'err'
               ? 'border-[#E5B4B8] bg-[#FDF3F4] text-[#C50F1F] dark:border-[#6E2A30] dark:bg-[#3A1E21] dark:text-[#F1707B]'
               : 'border-[#B7DFC7] bg-[#F1F8F4] text-[#0B5A2F] dark:border-[#245A3B] dark:bg-[#1E3327] dark:text-[#6CC48E]'
@@ -2262,9 +2262,9 @@ export default function App() {
             setPendingWebImport(null);
             setPendingDesktopImport(null);
           }}
-          maxWidth="max-w-md"
+          maxWidth="max-w-lg"
         >
-          <p className="text-xs leading-relaxed text-[#605E5C] dark:text-[#B0B0B0]">
+          <p className="text-sm leading-relaxed text-[#605E5C] dark:text-[#B0B0B0]">
             {isAr
               ? `تم العثور على ${
                   pendingDesktopImport?.duplicate_serials?.length ??
@@ -2277,18 +2277,18 @@ export default function App() {
                   0
                 } existing serial numbers. Choose how to proceed:`}
           </p>
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="mt-5 flex justify-end gap-2.5">
             <button
               type="button"
               onClick={() => handleApplyPendingImport('skip')}
-              className="h-8 rounded-[3px] border border-[#D9D9D9] px-4 text-xs font-medium dark:border-[#3D3D3D]"
+              className="h-10 rounded-[4px] border border-[#D9D9D9] px-5 text-sm font-medium dark:border-[#3D3D3D]"
             >
               {isAr ? 'تخطي المكرر' : 'Skip duplicates'}
             </button>
             <button
               type="button"
               onClick={() => handleApplyPendingImport('update')}
-              className="office-accent-bg h-8 rounded-[3px] px-4 text-xs font-semibold"
+              className="office-accent-bg h-10 rounded-[4px] px-5 text-sm font-semibold"
             >
               {isAr ? 'تحديث المكرر' : 'Update existing'}
             </button>
@@ -2300,37 +2300,37 @@ export default function App() {
         <ModalShell
           title={isAr ? 'ملخص الاستيراد' : 'Import Summary'}
           onClose={() => setImportSummary(null)}
-          maxWidth="max-w-sm"
+          maxWidth="max-w-md"
         >
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            <div className="border border-[#E5E5E5] p-2.5 dark:border-[#3D3D3D]">
+          <div className="grid grid-cols-2 gap-3 text-sm">
+            <div className="border border-[#E5E5E5] p-3.5 dark:border-[#3D3D3D]">
               <div className="text-[#605E5C]">{isAr ? 'مضاف جديد' : 'Imported'}</div>
-              <div className="font-mono-tabular text-base font-bold text-[#107C41]">
+              <div className="font-mono-tabular text-xl font-bold text-[#107C41]">
                 {importSummary.imported}
               </div>
             </div>
-            <div className="border border-[#E5E5E5] p-2.5 dark:border-[#3D3D3D]">
+            <div className="border border-[#E5E5E5] p-3.5 dark:border-[#3D3D3D]">
               <div className="text-[#605E5C]">{isAr ? 'محدّث' : 'Updated'}</div>
-              <div className="font-mono-tabular text-base font-bold text-[#0078D4]">
+              <div className="font-mono-tabular text-xl font-bold text-[#0078D4]">
                 {importSummary.updated}
               </div>
             </div>
-            <div className="border border-[#E5E5E5] p-2.5 dark:border-[#3D3D3D]">
+            <div className="border border-[#E5E5E5] p-3.5 dark:border-[#3D3D3D]">
               <div className="text-[#605E5C]">{isAr ? 'متخطى' : 'Skipped'}</div>
-              <div className="font-mono-tabular text-base font-bold">{importSummary.skipped}</div>
+              <div className="font-mono-tabular text-xl font-bold">{importSummary.skipped}</div>
             </div>
-            <div className="border border-[#E5E5E5] p-2.5 dark:border-[#3D3D3D]">
+            <div className="border border-[#E5E5E5] p-3.5 dark:border-[#3D3D3D]">
               <div className="text-[#605E5C]">{isAr ? 'غير صالح' : 'Invalid'}</div>
-              <div className="font-mono-tabular text-base font-bold text-[#C50F1F]">
+              <div className="font-mono-tabular text-xl font-bold text-[#C50F1F]">
                 {importSummary.invalid}
               </div>
             </div>
           </div>
-          <div className="mt-4 flex justify-end">
+          <div className="mt-5 flex justify-end">
             <button
               type="button"
               onClick={() => setImportSummary(null)}
-              className="office-accent-bg h-8 rounded-[3px] px-5 text-xs font-semibold"
+              className="office-accent-bg h-10 rounded-[4px] px-6 text-sm font-semibold"
             >
               {isAr ? 'إغلاق' : 'Close'}
             </button>

@@ -124,9 +124,9 @@ export default function OnboardingWizard({
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-[#F3F3F3] text-[#1F1F1F] dark:bg-[#1F1F1F] dark:text-[#F3F3F3]">
-      <header className="flex h-10 items-center justify-between border-b border-[#D9D9D9] bg-[#FFFFFF] px-4 dark:border-[#3D3D3D] dark:bg-[#252525]">
-        <div className="flex items-center gap-2 text-xs font-semibold">
-          <span className="office-accent-bg inline-flex h-5 w-5 items-center justify-center rounded-[2px] text-[10px] font-bold">
+      <header className="flex h-12 items-center justify-between border-b border-[#D9D9D9] bg-[#FFFFFF] px-5 dark:border-[#3D3D3D] dark:bg-[#252525]">
+        <div className="flex items-center gap-2.5 text-sm font-semibold">
+          <span className="office-accent-bg inline-flex h-7 w-7 items-center justify-center rounded-[3px] text-sm font-bold">
             S
           </span>
           <span className="font-latin">SNSI Manager</span>
@@ -137,10 +137,10 @@ export default function OnboardingWizard({
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center p-4">
+      <main className="flex flex-1 items-center justify-center p-5">
         <form
           onSubmit={handleSubmit}
-          className="office-fade-in w-full max-w-[520px] border border-[#D9D9D9] bg-[#FFFFFF] p-6 dark:border-[#3D3D3D] dark:bg-[#252525]"
+          className="office-fade-in w-full max-w-[640px] border border-[#D9D9D9] bg-[#FFFFFF] p-7 dark:border-[#3D3D3D] dark:bg-[#252525]"
         >
           <input
             ref={photoInputRef}
@@ -150,15 +150,15 @@ export default function OnboardingWizard({
             onChange={handlePhotoPicked}
           />
 
-          <div className="mb-5 flex items-center gap-2.5 border-b border-[#E5E5E5] pb-3.5 dark:border-[#3D3D3D]">
-            <div className="office-accent-bg flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px]">
-              <UserPlus className="h-4 w-4" />
+          <div className="mb-5 flex items-center gap-3 border-b border-[#E5E5E5] pb-4 dark:border-[#3D3D3D]">
+            <div className="office-accent-bg flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px]">
+              <UserPlus className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-base font-semibold text-[#1F1F1F] dark:text-[#F3F3F3]">
+              <h1 className="text-lg font-bold text-[#1F1F1F] dark:text-[#F3F3F3]">
                 {isAr ? 'إنشاء حساب جديد' : 'Create New Account'}
               </h1>
-              <p className="text-xs text-[#605E5C] dark:text-[#B0B0B0]">
+              <p className="text-sm text-[#605E5C] dark:text-[#B0B0B0]">
                 {isAr
                   ? 'يمتلك كل حساب قاعدة عتاد وصيانة مستقلة محلياً'
                   : 'Each profile keeps its own isolated asset and maintenance registry'}
@@ -168,7 +168,7 @@ export default function OnboardingWizard({
 
           <div className="space-y-4">
             {/* Avatar picker */}
-            <div className="flex flex-wrap items-center gap-3 border border-[#E5E5E5] bg-[#F8F9FA] p-3 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
+            <div className="flex flex-wrap items-center gap-3.5 border border-[#E5E5E5] bg-[#F8F9FA] p-3.5 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
               <AvatarBadge
                 avatarUrl={avatarUrl}
                 firstName={firstName}
@@ -179,9 +179,9 @@ export default function OnboardingWizard({
                 <button
                   type="button"
                   onClick={() => photoInputRef.current?.click()}
-                  className="inline-flex h-7 items-center gap-1.5 rounded-[3px] border border-[#D9D9D9] bg-[#FFFFFF] px-2.5 text-xs font-medium text-[#1F1F1F] hover:bg-[#F3F3F3] dark:border-[#3D3D3D] dark:bg-[#252525] dark:text-[#F3F3F3]"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-[#D9D9D9] bg-[#FFFFFF] px-3.5 text-sm font-medium text-[#1F1F1F] hover:bg-[#F3F3F3] dark:border-[#3D3D3D] dark:bg-[#252525] dark:text-[#F3F3F3]"
                 >
-                  <Camera className="h-3.5 w-3.5" />
+                  <Camera className="h-4 w-4" />
                   <span>{isAr ? 'رفع صورة' : 'Upload photo'}</span>
                 </button>
                 {AVATAR_PRESET_KEYS.map((key) => (
@@ -190,19 +190,19 @@ export default function OnboardingWizard({
                     type="button"
                     aria-label={key}
                     onClick={() => setAvatarUrl(key)}
-                    className={`flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br ${AVATAR_GRADIENTS[key]} ${
+                    className={`flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br ${AVATAR_GRADIENTS[key]} ${
                       avatarUrl === key ? 'ring-2 ring-[#0078D4] ring-offset-1' : 'opacity-80 hover:opacity-100'
                     }`}
                   >
-                    {avatarUrl === key && <Check className="h-3 w-3 text-white" />}
+                    {avatarUrl === key && <Check className="h-3.5 w-3.5 text-white" />}
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold">
+                <label className="mb-1 block text-sm font-semibold">
                   {isAr ? 'الاسم *' : 'First Name *'}
                 </label>
                 <input
@@ -214,7 +214,7 @@ export default function OnboardingWizard({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold">
+                <label className="mb-1 block text-sm font-semibold">
                   {isAr ? 'اللقب *' : 'Last Name *'}
                 </label>
                 <input
@@ -226,9 +226,9 @@ export default function OnboardingWizard({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold">
+                <label className="mb-1 block text-sm font-semibold">
                   {isAr ? 'اسم المستخدم *' : 'Username *'}
                 </label>
                 <input
@@ -240,7 +240,7 @@ export default function OnboardingWizard({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold">
+                <label className="mb-1 block text-sm font-semibold">
                   {isAr ? 'الصفة الوظيفية' : 'Role (optional)'}
                 </label>
                 <input
@@ -253,32 +253,32 @@ export default function OnboardingWizard({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold">
+              <label className="mb-1 block text-sm font-semibold">
                 {isAr ? 'كلمة المرور *' : 'Password *'}
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute top-1/2 start-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#605E5C]" />
+                <Lock className="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-[#605E5C]" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   dir="ltr"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={isAr ? '4 أحرف على الأقل' : 'At least 4 characters'}
-                  className="office-input w-full ps-8 pe-8"
+                  className="office-input w-full ps-9 pe-10"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute top-1/2 end-1.5 flex h-6 w-6 -translate-y-1/2 items-center justify-center text-[#605E5C] hover:text-[#1F1F1F] dark:text-[#B0B0B0]"
+                  className="absolute top-1/2 end-1.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-[#605E5C] hover:text-[#1F1F1F] dark:text-[#B0B0B0]"
                 >
-                  {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold">
+                <label className="mb-1 block text-sm font-semibold">
                   {isAr ? 'اللغة' : 'Language'}
                 </label>
                 <select
@@ -295,7 +295,7 @@ export default function OnboardingWizard({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold">
+                <label className="mb-1 block text-sm font-semibold">
                   {isAr ? 'المظهر' : 'Theme'}
                 </label>
                 <select
@@ -314,17 +314,17 @@ export default function OnboardingWizard({
             </div>
 
             {error && (
-              <div className="border border-[#E5B4B8] bg-[#FDF3F4] px-3 py-2 text-xs font-medium text-[#C50F1F] dark:border-[#6E2A30] dark:bg-[#3A1E21] dark:text-[#F1707B]">
+              <div className="border border-[#E5B4B8] bg-[#FDF3F4] px-3.5 py-2.5 text-sm font-medium text-[#C50F1F] dark:border-[#6E2A30] dark:bg-[#3A1E21] dark:text-[#F1707B]">
                 {error}
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-2 border-t border-[#E5E5E5] pt-4 dark:border-[#3D3D3D]">
+            <div className="flex items-center justify-end gap-2.5 border-t border-[#E5E5E5] pt-4 dark:border-[#3D3D3D]">
               {canCancel && onCancel && (
                 <button
                   type="button"
                   onClick={onCancel}
-                  className="h-8 rounded-[3px] border border-[#D9D9D9] bg-[#FFFFFF] px-4 text-xs font-medium text-[#1F1F1F] hover:bg-[#F3F3F3] dark:border-[#3D3D3D] dark:bg-[#2B2B2B] dark:text-[#F3F3F3]"
+                  className="h-10 rounded-[4px] border border-[#D9D9D9] bg-[#FFFFFF] px-5 text-sm font-medium text-[#1F1F1F] hover:bg-[#F3F3F3] dark:border-[#3D3D3D] dark:bg-[#2B2B2B] dark:text-[#F3F3F3]"
                 >
                   {isAr ? 'إلغاء' : 'Cancel'}
                 </button>
@@ -332,7 +332,7 @@ export default function OnboardingWizard({
               <button
                 type="submit"
                 disabled={submitting}
-                className="office-accent-bg h-8 rounded-[3px] px-5 text-xs font-semibold disabled:opacity-60"
+                className="office-accent-bg h-10 rounded-[4px] px-6 text-sm font-semibold disabled:opacity-60"
               >
                 {submitting
                   ? isAr

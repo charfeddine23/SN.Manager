@@ -19,7 +19,7 @@ import { AVATAR_GRADIENTS, AVATAR_PRESET_KEYS, AvatarBadge } from './AvatarBadge
 export function ModalShell({
   title,
   onClose,
-  maxWidth = 'max-w-lg',
+  maxWidth = 'max-w-xl',
   children,
 }: {
   title: string;
@@ -32,18 +32,18 @@ export function ModalShell({
       <div
         className={`office-fade-in flex max-h-[92dvh] w-full ${maxWidth} flex-col border border-[#D9D9D9] bg-[#FFFFFF] dark:border-[#3D3D3D] dark:bg-[#252525]`}
       >
-        <div className="flex h-10 shrink-0 items-center justify-between border-b border-[#E5E5E5] bg-[#F8F9FA] px-4 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
-          <h3 className="text-sm font-semibold text-[#1F1F1F] dark:text-[#F3F3F3]">{title}</h3>
+        <div className="flex h-12 shrink-0 items-center justify-between border-b border-[#E5E5E5] bg-[#F8F9FA] px-5 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
+          <h3 className="text-base font-bold text-[#1F1F1F] dark:text-[#F3F3F3]">{title}</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="office-btn w-7 px-0 text-[#605E5C] hover:text-[#1F1F1F] dark:text-[#B0B0B0] dark:hover:text-white"
+            className="office-btn w-9 px-0 text-[#605E5C] hover:text-[#1F1F1F] dark:text-[#B0B0B0] dark:hover:text-white"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="overflow-y-auto p-4">{children}</div>
+        <div className="overflow-y-auto p-5">{children}</div>
       </div>
     </div>
   );
@@ -67,20 +67,20 @@ export function ConfirmDialog({
   onCancel: () => void;
 }) {
   return (
-    <ModalShell title={title} onClose={onCancel} maxWidth="max-w-sm">
-      <p className="text-xs leading-relaxed text-[#605E5C] dark:text-[#B0B0B0]">{message}</p>
-      <div className="mt-5 flex justify-end gap-2 border-t border-[#E5E5E5] pt-3 dark:border-[#3D3D3D]">
+    <ModalShell title={title} onClose={onCancel} maxWidth="max-w-md">
+      <p className="text-sm leading-relaxed text-[#605E5C] dark:text-[#B0B0B0]">{message}</p>
+      <div className="mt-5 flex justify-end gap-2.5 border-t border-[#E5E5E5] pt-4 dark:border-[#3D3D3D]">
         <button
           type="button"
           onClick={onCancel}
-          className="h-8 rounded-[3px] border border-[#D9D9D9] bg-[#FFFFFF] px-4 text-xs font-medium text-[#1F1F1F] hover:bg-[#F3F3F3] dark:border-[#3D3D3D] dark:bg-[#2B2B2B] dark:text-[#F3F3F3]"
+          className="h-10 rounded-[4px] border border-[#D9D9D9] bg-[#FFFFFF] px-5 text-sm font-medium text-[#1F1F1F] hover:bg-[#F3F3F3] dark:border-[#3D3D3D] dark:bg-[#2B2B2B] dark:text-[#F3F3F3]"
         >
           {cancelLabel}
         </button>
         <button
           type="button"
           onClick={onConfirm}
-          className={`h-8 rounded-[3px] px-4 text-xs font-semibold text-white ${
+          className={`h-10 rounded-[4px] px-5 text-sm font-semibold text-white ${
             danger ? 'bg-[#C50F1F] hover:bg-[#A80D1A]' : 'office-accent-bg'
           }`}
         >
@@ -187,7 +187,7 @@ export function AssetModal({
       <form onSubmit={handleSubmit} className="space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-semibold">
+            <label className="mb-1 block text-sm font-semibold">
               {isAr ? 'الرقم التسلسلي *' : 'Serial Number *'}
             </label>
             <input
@@ -200,7 +200,7 @@ export function AssetModal({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold">
+            <label className="mb-1 block text-sm font-semibold">
               {isAr ? 'صنف الجهاز *' : 'Device Type *'}
             </label>
             <select
@@ -218,7 +218,7 @@ export function AssetModal({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-semibold">
+          <label className="mb-1 block text-sm font-semibold">
             {isAr ? 'التعيين *' : 'Designation *'}
           </label>
           <input
@@ -231,12 +231,12 @@ export function AssetModal({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <div className="mb-1 flex items-center justify-between">
-              <label className="text-xs font-semibold">{isAr ? 'المستفيد' : 'Beneficiary'}</label>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="text-sm font-semibold">{isAr ? 'المستفيد' : 'Beneficiary'}</label>
               <button
                 type="button"
                 onClick={() => setShowQuickBen((v) => !v)}
-                className="office-accent-text text-[11px] font-semibold hover:underline"
+                className="office-accent-text text-sm font-semibold hover:underline"
               >
                 {isAr ? '+ مستفيد جديد' : '+ Quick add'}
               </button>
@@ -274,7 +274,7 @@ export function AssetModal({
             )}
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold">{isAr ? 'المزود' : 'Supplier'}</label>
+            <label className="mb-1 block text-sm font-semibold">{isAr ? 'المزود' : 'Supplier'}</label>
             <input
               type="text"
               value={supplier}
@@ -286,7 +286,7 @@ export function AssetModal({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs font-semibold">{isAr ? 'الحالة *' : 'Status *'}</label>
+            <label className="mb-1 block text-sm font-semibold">{isAr ? 'الحالة *' : 'Status *'}</label>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value as AssetStatus)}
@@ -300,7 +300,7 @@ export function AssetModal({
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold">
+            <label className="mb-1 block text-sm font-semibold">
               {isAr ? 'تاريخ الاستلام' : 'Receipt Date'}
             </label>
             <input
@@ -312,7 +312,7 @@ export function AssetModal({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold">
+            <label className="mb-1 block text-sm font-semibold">
               {isAr ? 'رقم سند ال C12' : 'C12 Voucher No'}
             </label>
             <input
@@ -331,18 +331,18 @@ export function AssetModal({
           </div>
         )}
 
-        <div className="flex justify-end gap-2 border-t border-[#E5E5E5] pt-3 dark:border-[#3D3D3D]">
+        <div className="flex justify-end gap-2.5 border-t border-[#E5E5E5] pt-4 dark:border-[#3D3D3D]">
           <button
             type="button"
             onClick={onClose}
-            className="h-8 rounded-[3px] border border-[#D9D9D9] bg-[#FFFFFF] px-4 text-xs font-medium text-[#1F1F1F] hover:bg-[#F3F3F3] dark:border-[#3D3D3D] dark:bg-[#2B2B2B] dark:text-[#F3F3F3]"
+            className="h-10 rounded-[4px] border border-[#D9D9D9] bg-[#FFFFFF] px-5 text-sm font-medium text-[#1F1F1F] hover:bg-[#F3F3F3] dark:border-[#3D3D3D] dark:bg-[#2B2B2B] dark:text-[#F3F3F3]"
           >
             {isAr ? 'إلغاء' : 'Cancel'}
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="office-accent-bg h-8 rounded-[3px] px-5 text-xs font-semibold disabled:opacity-60"
+            className="office-accent-bg h-10 rounded-[4px] px-6 text-sm font-semibold disabled:opacity-60"
           >
             {saving ? (isAr ? 'جاري الحفظ...' : 'Saving...') : isAr ? 'حفظ' : 'Save'}
           </button>
@@ -413,7 +413,7 @@ export function BeneficiaryModal({
     >
       <form onSubmit={handleSubmit} className="space-y-3">
         <div>
-          <label className="mb-1 block text-xs font-semibold">
+          <label className="mb-1 block text-sm font-semibold">
             {isAr ? 'الاسم الكامل *' : 'Full Name *'}
           </label>
           <input
@@ -426,7 +426,7 @@ export function BeneficiaryModal({
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-semibold">
+            <label className="mb-1 block text-sm font-semibold">
               {isAr ? 'القسم / المصلحة' : 'Department'}
             </label>
             <input
@@ -437,7 +437,7 @@ export function BeneficiaryModal({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold">
+            <label className="mb-1 block text-sm font-semibold">
               {isAr ? 'الهاتف' : 'Phone'}
             </label>
             <input
@@ -450,7 +450,7 @@ export function BeneficiaryModal({
           </div>
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold">{isAr ? 'ملاحظات' : 'Notes'}</label>
+          <label className="mb-1 block text-sm font-semibold">{isAr ? 'ملاحظات' : 'Notes'}</label>
           <textarea
             rows={2}
             value={notes}
@@ -459,22 +459,22 @@ export function BeneficiaryModal({
           />
         </div>
         {error && (
-          <div className="border border-[#E5B4B8] bg-[#FDF3F4] px-3 py-2 text-xs text-[#C50F1F]">
+          <div className="border border-[#E5B4B8] bg-[#FDF3F4] px-3.5 py-2.5 text-sm text-[#C50F1F]">
             {error}
           </div>
         )}
-        <div className="flex justify-end gap-2 border-t border-[#E5E5E5] pt-3 dark:border-[#3D3D3D]">
+        <div className="flex justify-end gap-2.5 border-t border-[#E5E5E5] pt-4 dark:border-[#3D3D3D]">
           <button
             type="button"
             onClick={onClose}
-            className="h-8 rounded-[3px] border border-[#D9D9D9] px-4 text-xs font-medium dark:border-[#3D3D3D]"
+            className="h-10 rounded-[4px] border border-[#D9D9D9] px-5 text-sm font-medium dark:border-[#3D3D3D]"
           >
             {isAr ? 'إلغاء' : 'Cancel'}
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="office-accent-bg h-8 rounded-[3px] px-5 text-xs font-semibold"
+            className="office-accent-bg h-10 rounded-[4px] px-6 text-sm font-semibold"
           >
             {isAr ? 'حفظ' : 'Save'}
           </button>
@@ -502,10 +502,10 @@ export function DeviceHistoryModal({
     <ModalShell
       title={isAr ? `سجل الجهاز: ${asset.serial_number}` : `Asset History: ${asset.serial_number}`}
       onClose={onClose}
-      maxWidth="max-w-2xl"
+      maxWidth="max-w-3xl"
     >
-      <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-2 border border-[#E5E5E5] bg-[#F8F9FA] p-3 text-xs sm:grid-cols-4 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
+      <div className="space-y-5">
+        <div className="grid grid-cols-2 gap-3 border border-[#E5E5E5] bg-[#F8F9FA] p-3.5 text-sm sm:grid-cols-4 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
           <div>
             <div className="text-[#605E5C] dark:text-[#B0B0B0]">{isAr ? 'التعيين' : 'Designation'}</div>
             <div className="font-semibold">{asset.designation}</div>
@@ -525,11 +525,11 @@ export function DeviceHistoryModal({
         </div>
 
         <div>
-          <h4 className="mb-1.5 text-xs font-semibold">
+          <h4 className="mb-2 text-sm font-semibold">
             {isAr ? 'سجل انتقال المستفيدين' : 'Beneficiary Assignment History'}
           </h4>
           {beneficiaryHistory.length === 0 ? (
-            <p className="border border-[#E5E5E5] p-3 text-xs text-[#605E5C] dark:border-[#3D3D3D] dark:text-[#B0B0B0]">
+            <p className="border border-[#E5E5E5] p-3.5 text-sm text-[#605E5C] dark:border-[#3D3D3D] dark:text-[#B0B0B0]">
               {isAr ? 'لا توجد حركات مسجلة.' : 'No assignment history.'}
             </p>
           ) : (
@@ -537,17 +537,17 @@ export function DeviceHistoryModal({
               <table className="excel-grid">
                 <thead>
                   <tr>
-                    <th className="px-2.5 py-1.5 text-start">{isAr ? 'المستفيد' : 'Beneficiary'}</th>
-                    <th className="px-2.5 py-1.5 text-center">{isAr ? 'تاريخ التخصيص' : 'Assigned'}</th>
-                    <th className="px-2.5 py-1.5 text-center">{isAr ? 'تاريخ الإرجاع' : 'Unassigned'}</th>
+                    <th className="px-3 py-2 text-start">{isAr ? 'المستفيد' : 'Beneficiary'}</th>
+                    <th className="px-3 py-2 text-center">{isAr ? 'تاريخ التخصيص' : 'Assigned'}</th>
+                    <th className="px-3 py-2 text-center">{isAr ? 'تاريخ الإرجاع' : 'Unassigned'}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {beneficiaryHistory.map((h) => (
                     <tr key={h.id}>
-                      <td className="px-2.5 py-1.5">{h.beneficiary_name}</td>
-                      <td className="font-mono-tabular px-2.5 py-1.5 text-center">{h.assigned_at}</td>
-                      <td className="font-mono-tabular px-2.5 py-1.5 text-center">
+                      <td className="px-3 py-2">{h.beneficiary_name}</td>
+                      <td className="font-mono-tabular px-3 py-2 text-center">{h.assigned_at}</td>
+                      <td className="font-mono-tabular px-3 py-2 text-center">
                         {h.unassigned_at || (isAr ? 'حالي' : 'Current')}
                       </td>
                     </tr>
@@ -559,11 +559,11 @@ export function DeviceHistoryModal({
         </div>
 
         <div>
-          <h4 className="mb-1.5 text-xs font-semibold">
+          <h4 className="mb-2 text-sm font-semibold">
             {isAr ? 'سجل الصيانة' : 'Maintenance History'}
           </h4>
           {maintenanceLogs.length === 0 ? (
-            <p className="border border-[#E5E5E5] p-3 text-xs text-[#605E5C] dark:border-[#3D3D3D] dark:text-[#B0B0B0]">
+            <p className="border border-[#E5E5E5] p-3.5 text-sm text-[#605E5C] dark:border-[#3D3D3D] dark:text-[#B0B0B0]">
               {isAr ? 'لا توجد تذاكر صيانة لهذا الجهاز.' : 'No maintenance tickets recorded.'}
             </p>
           ) : (
@@ -571,21 +571,21 @@ export function DeviceHistoryModal({
               <table className="excel-grid">
                 <thead>
                   <tr>
-                    <th className="px-2.5 py-1.5 text-center">{isAr ? 'التاريخ' : 'Date'}</th>
-                    <th className="px-2.5 py-1.5 text-start">{isAr ? 'الوصف' : 'Issue'}</th>
-                    <th className="px-2.5 py-1.5 text-start">{isAr ? 'الإجراء' : 'Action'}</th>
-                    <th className="px-2.5 py-1.5 text-center">{isAr ? 'الحالة' : 'Status'}</th>
-                    <th className="px-2.5 py-1.5 text-center">{isAr ? 'التكلفة' : 'Cost'}</th>
+                    <th className="px-3 py-2 text-center">{isAr ? 'التاريخ' : 'Date'}</th>
+                    <th className="px-3 py-2 text-start">{isAr ? 'الوصف' : 'Issue'}</th>
+                    <th className="px-3 py-2 text-start">{isAr ? 'الإجراء' : 'Action'}</th>
+                    <th className="px-3 py-2 text-center">{isAr ? 'الحالة' : 'Status'}</th>
+                    <th className="px-3 py-2 text-center">{isAr ? 'التكلفة' : 'Cost'}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {maintenanceLogs.map((m) => (
                     <tr key={m.id}>
-                      <td className="font-mono-tabular px-2.5 py-1.5 text-center">{m.issue_date}</td>
-                      <td className="px-2.5 py-1.5">{m.description}</td>
-                      <td className="px-2.5 py-1.5">{m.action_taken || '—'}</td>
-                      <td className="px-2.5 py-1.5 text-center">{m.status}</td>
-                      <td className="font-mono-tabular px-2.5 py-1.5 text-center">
+                      <td className="font-mono-tabular px-3 py-2 text-center">{m.issue_date}</td>
+                      <td className="px-3 py-2">{m.description}</td>
+                      <td className="px-3 py-2">{m.action_taken || '—'}</td>
+                      <td className="px-3 py-2 text-center">{m.status}</td>
+                      <td className="font-mono-tabular px-3 py-2 text-center">
                         {Number(m.cost || 0).toFixed(2)}
                       </td>
                     </tr>
@@ -645,11 +645,11 @@ export function OpenTicketModal({
     <ModalShell
       title={isAr ? 'فتح تذكرة صيانة جديدة' : 'Open Maintenance Ticket'}
       onClose={onClose}
-      maxWidth="max-w-md"
+      maxWidth="max-w-lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-3">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="mb-1 block text-xs font-semibold">{isAr ? 'الجهاز *' : 'Asset *'}</label>
+          <label className="mb-1.5 block text-sm font-semibold">{isAr ? 'الجهاز *' : 'Asset *'}</label>
           <select
             value={assetId}
             onChange={(e) => setAssetId(Number(e.target.value))}
@@ -662,9 +662,9 @@ export function OpenTicketModal({
             ))}
           </select>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3.5">
           <div>
-            <label className="mb-1 block text-xs font-semibold">{isAr ? 'تاريخ العطل' : 'Issue Date'}</label>
+            <label className="mb-1.5 block text-sm font-semibold">{isAr ? 'تاريخ العطل' : 'Issue Date'}</label>
             <input
               type="date"
               dir="ltr"
@@ -674,7 +674,7 @@ export function OpenTicketModal({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold">{isAr ? 'التكلفة التقديرية' : 'Cost'}</label>
+            <label className="mb-1.5 block text-sm font-semibold">{isAr ? 'التكلفة التقديرية' : 'Cost'}</label>
             <input
               type="number"
               min="0"
@@ -687,16 +687,16 @@ export function OpenTicketModal({
           </div>
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold">{isAr ? 'وصف العطل *' : 'Description *'}</label>
+          <label className="mb-1.5 block text-sm font-semibold">{isAr ? 'وصف العطل *' : 'Description *'}</label>
           <textarea
             rows={2}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="office-input h-auto w-full py-1.5"
+            className="office-input h-auto w-full py-2"
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold">{isAr ? 'الإجراء المبدئي' : 'Initial Action'}</label>
+          <label className="mb-1.5 block text-sm font-semibold">{isAr ? 'الإجراء المبدئي' : 'Initial Action'}</label>
           <input
             type="text"
             value={actionTaken}
@@ -704,16 +704,16 @@ export function OpenTicketModal({
             className="office-input w-full"
           />
         </div>
-        {error && <div className="text-xs text-[#C50F1F]">{error}</div>}
-        <div className="flex justify-end gap-2 border-t border-[#E5E5E5] pt-3 dark:border-[#3D3D3D]">
+        {error && <div className="text-sm text-[#C50F1F]">{error}</div>}
+        <div className="flex justify-end gap-2.5 border-t border-[#E5E5E5] pt-4 dark:border-[#3D3D3D]">
           <button
             type="button"
             onClick={onClose}
-            className="h-8 rounded-[3px] border border-[#D9D9D9] px-4 text-xs dark:border-[#3D3D3D]"
+            className="h-10 rounded-[4px] border border-[#D9D9D9] px-5 text-sm font-medium dark:border-[#3D3D3D]"
           >
             {isAr ? 'إلغاء' : 'Cancel'}
           </button>
-          <button type="submit" className="office-accent-bg h-8 rounded-[3px] px-5 text-xs font-semibold">
+          <button type="submit" className="office-accent-bg h-10 rounded-[4px] px-6 text-sm font-semibold">
             {isAr ? 'فتح التذكرة' : 'Open Ticket'}
           </button>
         </div>
@@ -752,25 +752,25 @@ export function ResolveTicketModal({
     <ModalShell
       title={isAr ? `إغلاق تذكرة الصيانة #${ticket.id}` : `Resolve Ticket #${ticket.id}`}
       onClose={onClose}
-      maxWidth="max-w-md"
+      maxWidth="max-w-lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-3">
-        <div className="border border-[#E5E5E5] bg-[#F8F9FA] p-2.5 text-xs dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="border border-[#E5E5E5] bg-[#F8F9FA] p-3 text-sm dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
           {ticket.description}
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold">
+          <label className="mb-1.5 block text-sm font-semibold">
             {isAr ? 'الإجراء المتخذ' : 'Resolution Action'}
           </label>
           <textarea
             rows={2}
             value={actionTaken}
             onChange={(e) => setActionTaken(e.target.value)}
-            className="office-input h-auto w-full py-1.5"
+            className="office-input h-auto w-full py-2"
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold">{isAr ? 'التكلفة النهائية' : 'Final Cost'}</label>
+          <label className="mb-1.5 block text-sm font-semibold">{isAr ? 'التكلفة النهائية' : 'Final Cost'}</label>
           <input
             type="number"
             min="0"
@@ -781,16 +781,16 @@ export function ResolveTicketModal({
             className="office-input font-mono-tabular w-full"
           />
         </div>
-        {error && <div className="text-xs text-[#C50F1F]">{error}</div>}
-        <div className="flex justify-end gap-2 border-t border-[#E5E5E5] pt-3 dark:border-[#3D3D3D]">
+        {error && <div className="text-sm text-[#C50F1F]">{error}</div>}
+        <div className="flex justify-end gap-2.5 border-t border-[#E5E5E5] pt-4 dark:border-[#3D3D3D]">
           <button
             type="button"
             onClick={onClose}
-            className="h-8 rounded-[3px] border border-[#D9D9D9] px-4 text-xs dark:border-[#3D3D3D]"
+            className="h-10 rounded-[4px] border border-[#D9D9D9] px-5 text-sm font-medium dark:border-[#3D3D3D]"
           >
             {isAr ? 'إلغاء' : 'Cancel'}
           </button>
-          <button type="submit" className="office-accent-bg h-8 rounded-[3px] px-5 text-xs font-semibold">
+          <button type="submit" className="office-accent-bg h-10 rounded-[4px] px-6 text-sm font-semibold">
             {isAr ? 'تأكيد الإنجاز' : 'Mark Resolved'}
           </button>
         </div>
@@ -854,19 +854,19 @@ export function EditProfileModal({
     <ModalShell
       title={isAr ? 'تعديل الملف الشخصي' : 'Edit Profile'}
       onClose={onClose}
-      maxWidth="max-w-md"
+      maxWidth="max-w-lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-3">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <input ref={ref} type="file" accept="image/*" className="hidden" onChange={handlePhoto} />
-        <div className="flex flex-wrap items-center gap-3 border border-[#E5E5E5] bg-[#F8F9FA] p-3 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
+        <div className="flex flex-wrap items-center gap-3.5 border border-[#E5E5E5] bg-[#F8F9FA] p-3.5 dark:border-[#3D3D3D] dark:bg-[#2B2B2B]">
           <AvatarBadge avatarUrl={avatarUrl} firstName={firstName} lastName={lastName} size="lg" />
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => ref.current?.click()}
-              className="inline-flex h-7 items-center gap-1 rounded-[3px] border border-[#D9D9D9] bg-[#FFFFFF] px-2.5 text-xs dark:border-[#3D3D3D] dark:bg-[#252525]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-[#D9D9D9] bg-[#FFFFFF] px-3 text-sm font-medium dark:border-[#3D3D3D] dark:bg-[#252525]"
             >
-              <Camera className="h-3.5 w-3.5" />
+              <Camera className="h-4 w-4" />
               <span>{isAr ? 'تغيير الصورة' : 'Change'}</span>
             </button>
             {AVATAR_PRESET_KEYS.map((key) => (
@@ -874,18 +874,18 @@ export function EditProfileModal({
                 key={key}
                 type="button"
                 onClick={() => setAvatarUrl(key)}
-                className={`flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br ${AVATAR_GRADIENTS[key]} ${
+                className={`flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br ${AVATAR_GRADIENTS[key]} ${
                   avatarUrl === key ? 'ring-2 ring-[#0078D4] ring-offset-1' : 'opacity-80'
                 }`}
               >
-                {avatarUrl === key && <Check className="h-3 w-3 text-white" />}
+                {avatarUrl === key && <Check className="h-3.5 w-3.5 text-white" />}
               </button>
             ))}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3.5">
           <div>
-            <label className="mb-1 block text-xs font-semibold">{isAr ? 'الاسم *' : 'First Name *'}</label>
+            <label className="mb-1.5 block text-sm font-semibold">{isAr ? 'الاسم *' : 'First Name *'}</label>
             <input
               type="text"
               value={firstName}
@@ -894,7 +894,7 @@ export function EditProfileModal({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold">{isAr ? 'اللقب *' : 'Last Name *'}</label>
+            <label className="mb-1.5 block text-sm font-semibold">{isAr ? 'اللقب *' : 'Last Name *'}</label>
             <input
               type="text"
               value={lastName}
@@ -904,7 +904,7 @@ export function EditProfileModal({
           </div>
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold">{isAr ? 'الصفة الوظيفية' : 'Role'}</label>
+          <label className="mb-1.5 block text-sm font-semibold">{isAr ? 'الصفة الوظيفية' : 'Role'}</label>
           <input
             type="text"
             value={role}
@@ -912,16 +912,16 @@ export function EditProfileModal({
             className="office-input w-full"
           />
         </div>
-        {error && <div className="text-xs text-[#C50F1F]">{error}</div>}
-        <div className="flex justify-end gap-2 border-t border-[#E5E5E5] pt-3 dark:border-[#3D3D3D]">
+        {error && <div className="text-sm text-[#C50F1F]">{error}</div>}
+        <div className="flex justify-end gap-2.5 border-t border-[#E5E5E5] pt-4 dark:border-[#3D3D3D]">
           <button
             type="button"
             onClick={onClose}
-            className="h-8 rounded-[3px] border border-[#D9D9D9] px-4 text-xs dark:border-[#3D3D3D]"
+            className="h-10 rounded-[4px] border border-[#D9D9D9] px-5 text-sm font-medium dark:border-[#3D3D3D]"
           >
             {isAr ? 'إلغاء' : 'Cancel'}
           </button>
-          <button type="submit" className="office-accent-bg h-8 rounded-[3px] px-5 text-xs font-semibold">
+          <button type="submit" className="office-accent-bg h-10 rounded-[4px] px-6 text-sm font-semibold">
             {isAr ? 'حفظ' : 'Save'}
           </button>
         </div>
