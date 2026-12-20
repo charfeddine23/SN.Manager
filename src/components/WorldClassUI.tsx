@@ -745,7 +745,54 @@ export function CommandPalette({
 }
 
 /* =========================================================================
-   3. INTERACTIVE SVG DONUT STATUS CHART (100% Offline, Ultra-Crisp)
+   3. ANIMATED COUNTER (Smooth 60fps Tabular Number Ease-Out)
+   ========================================================================= */
+export function AnimatedCounter({
+  value,
+  duration = 520,
+}: {
+  value: number;
+  duration?: number;
+}) {
+  const [display, setDisplay] = useState(value);
+  const prevRef = useRef(value);
+
+  useEffect(() => {
+    const startVal = prevRef.current;
+    prevRef.current = value;
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || startVal === value || duration <= 0) {
+      setDisplay(value);
+      return;
+    }
+
+    let rafId = 0;
+    const startTime = performance.now();
+    const diff = value - startVal;
+
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplay(Math.round(startVal + diff * eased));
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        setDisplay(value);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [value, duration]);
+
+  return <>{display}</>;
+}
+
+/* =========================================================================
+   4. INTERACTIVE SVG DONUT STATUS CHART (100% Offline, Ultra-Crisp)
    ========================================================================= */
 export function DonutStatusChart({
   lang,
@@ -762,9 +809,14 @@ export function DonutStatusChart({
   retired: number;
   onSelectStatus: (status: AssetStatus) => void;
 }) {
-  const isAr = lang === 'ar';
   const [hovered, setHovered] = useState<AssetStatus | null>(null);
+  const [mounted, setMounted] = useState(false);
   const total = assigned + inStock + maint + retired;
+
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => setMounted(true));
+    return () => window.cancelAnimationFrame(id);
+  }, []);
 
   const segments: {
     status: AssetStatus;
@@ -808,7 +860,7 @@ export function DonutStatusChart({
   return (
     <div className="flex flex-col items-center gap-6 sm:flex-row sm:justify-around">
       <div className="relative h-44 w-44 shrink-0">
-        <svg viewBox="0 0 160 160" className="h-full w-full -rotate-90">
+        <svg viewBox="0 0 160 160" className="h-full w-full -rotate-90 overflow-visible">
           <circle
             cx="80"
             cy="80"
@@ -821,7 +873,8 @@ export function DonutStatusChart({
             segments.map((seg) => {
               if (seg.value <= 0) return null;
               const frac = seg.value / total;
-              const dash = Math.max(2, frac * circumference - 2);
+              const fullDash = Math.max(2, frac * circumference - 2);
+              const dash = mounted ? fullDash : 0;
               const offset = -cumulative * circumference;
               cumulative += frac;
               const isHov = hovered === seg.status;
@@ -837,8 +890,13 @@ export function DonutStatusChart({
                   strokeDasharray={`${dash} ${circumference}`}
                   strokeDashoffset={offset}
                   strokeLinecap="butt"
-                  className="cursor-pointer transition-all duration-200"
-                  style={{ opacity: hovered && !isHov ? 0.35 : 1 }}
+                  className="cursor-pointer"
+                  style={{
+                    opacity: hovered && !isHov ? 0.35 : 1,
+                    filter: isHov ? `drop-shadow(0 0 6px ${seg.color})` : 'none',
+                    transition:
+                      'stroke-dasharray 680ms cubic-bezier(0.22, 1, 0.36, 1), stroke-width 200ms ease, opacity 200ms ease, filter 200ms ease',
+                  }}
                   onMouseEnter={() => setHovered(seg.status)}
                   onMouseLeave={() => setHovered(null)}
                   onClick={() => onSelectStatus(seg.status)}
@@ -847,10 +905,10 @@ export function DonutStatusChart({
             })}
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="font-mono-tabular text-3xl font-bold text-[#0F172A] dark:text-white">
-            {activeSeg ? activeSeg.value : total}
+          <span className="font-mono-tabular text-3xl font-bold text-[#0F172A] transition-colors duration-200 dark:text-white">
+            <AnimatedCounter value={activeSeg ? activeSeg.value : total} duration={360} />
           </span>
-          <span className="mt-0.5 text-xs font-bold text-[#64748B] dark:text-[#94A3B8]">
+          <span className="mt-0.5 text-xs font-bold text-[#64748B] transition-opacity duration-200 dark:text-[#94A3B8]">
             {activeSeg
               ? `${Math.round((activeSeg.value / Math.max(1, total)) * 100)}%`
               : tr(lang, 'إجمالي', 'Total', 'Total')}
@@ -869,14 +927,17 @@ export function DonutStatusChart({
               onMouseEnter={() => setHovered(seg.status)}
               onMouseLeave={() => setHovered(null)}
               onClick={() => onSelectStatus(seg.status)}
-              className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors ${
+              className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors duration-180 ${
                 isHov ? 'bg-[var(--office-chrome)]' : 'hover:bg-[var(--office-chrome)]'
               }`}
             >
               <span className="flex items-center gap-2.5 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 <span
-                  className="h-3 w-3 shrink-0 rounded-full"
-                  style={{ backgroundColor: seg.color }}
+                  className="h-3 w-3 shrink-0 rounded-full transition-shadow duration-200"
+                  style={{
+                    backgroundColor: seg.color,
+                    boxShadow: isHov ? `0 0 8px ${seg.color}` : 'none',
+                  }}
                 />
                 <span>{seg.label}</span>
               </span>

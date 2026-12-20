@@ -31,6 +31,7 @@ export interface PersistedPrefs {
   theme: 'light' | 'dark';
   preset: ThemePreset;
   sidebarOpen: boolean;
+  dbPath: string;
   backupDir: string;
   autoBackupEnabled: boolean;
   lastBackupAt: string;
@@ -43,6 +44,7 @@ export function loadPersistedPrefs(): PersistedPrefs {
     theme: 'light',
     preset: 'fluent_blue',
     sidebarOpen: true,
+    dbPath: DEFAULT_DB_DISPLAY_PATH,
     backupDir: DEFAULT_BACKUP_DISPLAY_DIR,
     autoBackupEnabled: true,
     lastBackupAt: '',
@@ -58,6 +60,7 @@ export function loadPersistedPrefs(): PersistedPrefs {
       theme: p.theme === 'dark' ? 'dark' : 'light',
       preset: normalizePreset(p.preset),
       sidebarOpen: typeof p.sidebarOpen === 'boolean' ? p.sidebarOpen : true,
+      dbPath: typeof p.dbPath === 'string' && p.dbPath.trim() ? p.dbPath.trim() : DEFAULT_DB_DISPLAY_PATH,
       backupDir: typeof p.backupDir === 'string' && p.backupDir.trim() ? p.backupDir.trim() : DEFAULT_BACKUP_DISPLAY_DIR,
       autoBackupEnabled: typeof p.autoBackupEnabled === 'boolean' ? p.autoBackupEnabled : true,
       lastBackupAt: typeof p.lastBackupAt === 'string' ? p.lastBackupAt : '',

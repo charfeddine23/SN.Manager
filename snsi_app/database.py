@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .config import (
+    DB_FILENAME,
     DEFAULT_DEVICE_TYPE,
     MAINTENANCE_STATUS_DONE,
     MAINTENANCE_STATUS_OPEN,
@@ -22,8 +23,11 @@ from .config import (
     STATUS_IN_STOCK,
     STATUS_MAINTENANCE,
     STATUS_NORMALIZATION_MAP,
+    _is_dir_writable,
+    get_default_database_path,
     normalize_device_type,
     resolve_database_path,
+    save_custom_db_path,
 )
 
 MAX_ACCOUNTS = 4
@@ -361,6 +365,8 @@ class DatabaseManager:
 
     def get_all_app_settings(self) -> Dict[str, Any]:
         return {
+            "db_path": str(self.db_path),
+            "default_db_path": str(get_default_database_path()),
             "backup_dir": str(self.get_backup_dir()),
             "default_backup_dir": str(self.default_backup_dir()),
             "auto_backup_enabled": self.is_auto_backup_enabled(),
@@ -371,6 +377,69 @@ class DatabaseManager:
             "theme": self.get_setting("ui_theme", "light"),
             "preset": self.get_setting("ui_preset", "fluent_blue"),
         }
+
+    def relocate_database(self, raw_path: str) -> Path:
+        """
+        Safely copy the active SQLite database to a new folder (or file path),
+        switch the live connection to it, and remember the new path across restarts.
+        The previous file is preserved as a safety copy.
+        """
+        cleaned = (raw_path or "").strip()
+        default_path = get_default_database_path()
+        if not cleaned:
+            target_file = default_path
+        else:
+            candidate = Path(cleaned).expanduser()
+            if candidate.suffix.lower() in (".db", ".sqlite", ".sqlite3"):
+                target_file = candidate
+            else:
+                target_file = candidate / (self.db_path.name or DB_FILENAME)
+
+        target_dir = target_file.parent
+        if not _is_dir_writable(target_dir):
+            raise PermissionError(f"Directory is not writable: {target_dir}")
+
+        if target_file.resolve() == self.db_path.resolve():
+            return self.db_path
+
+        # Atomic consistent SQLite snapshot to destination
+        tmp_file = target_dir / f".{target_file.name}.relocate.tmp"
+        dest_conn = sqlite3.connect(str(tmp_file))
+        try:
+            with dest_conn:
+                self._conn.backup(dest_conn)
+        finally:
+            dest_conn.close()
+        tmp_file.replace(target_file)
+
+        old_path = self.db_path
+        try:
+            self._conn.close()
+        except Exception:
+            pass
+
+        self.db_path = target_file
+        self.is_fallback = False
+        self.resolution_note = "Custom storage path active"
+        self._conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
+        self._conn.row_factory = sqlite3.Row
+        self._configure_pragmas()
+        self._create_schema(auto_seed_admin=True)
+
+        # Clean up stale WAL/SHM sidecars beside the old file safely
+        for suffix in ("-wal", "-shm"):
+            try:
+                Path(f"{old_path}{suffix}").unlink(missing_ok=True)
+            except OSError:
+                pass
+
+        # Persist pointer (or clear if returned to platform default)
+        if target_file.resolve() == default_path.resolve():
+            save_custom_db_path(None)
+        else:
+            save_custom_db_path(target_file)
+
+        return self.db_path
 
     # ------------------------------------------------------------------
     # User Accounts & Salted Password Authentication (Up to 4 Accounts)

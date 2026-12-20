@@ -50,6 +50,7 @@ import {
   SupplierModal,
 } from './components/Modals';
 import {
+  AnimatedCounter,
   AssetDetailsDrawer,
   CommandPalette,
   DonutStatusChart,
@@ -155,6 +156,9 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' && window.innerWidth < 1024 ? false : initialPrefs.sidebarOpen
   );
+  const [dbPathOverride, setDbPathOverride] = useState<string>(initialPrefs.dbPath);
+  const [defaultDbPath, setDefaultDbPath] = useState<string>(DEFAULT_DB_DISPLAY_PATH);
+  const [dbPathDraft, setDbPathDraft] = useState<string>(initialPrefs.dbPath);
   const [backupDir, setBackupDir] = useState<string>(initialPrefs.backupDir);
   const [defaultBackupDir, setDefaultBackupDir] = useState<string>(DEFAULT_BACKUP_DISPLAY_DIR);
   const [backupDirDraft, setBackupDirDraft] = useState<string>(initialPrefs.backupDir);
@@ -223,7 +227,7 @@ export default function App() {
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
 
   const desktopMode = desktopApi !== null;
-  const dbPath = bootstrap?.db_path || DEFAULT_DB_DISPLAY_PATH;
+  const dbPath = dbPathOverride || bootstrap?.db_path || DEFAULT_DB_DISPLAY_PATH;
   const versionLabel = bootstrap?.version || APP_VERSION_LABEL;
 
   const activeEntry = useMemo(
@@ -250,6 +254,11 @@ export default function App() {
 
   const applyDesktopSettings = useCallback((s?: DesktopAppSettingsDTO) => {
     if (!s) return;
+    if (s.db_path) {
+      setDbPathOverride(s.db_path);
+      setDbPathDraft(s.db_path);
+    }
+    if (s.default_db_path) setDefaultDbPath(s.default_db_path);
     setBackupDir(s.backup_dir);
     setBackupDirDraft(s.backup_dir);
     if (s.default_backup_dir) setDefaultBackupDir(s.default_backup_dir);
@@ -264,6 +273,7 @@ export default function App() {
       theme: s.theme,
       preset: s.preset,
       sidebarOpen: Boolean(s.sidebar_open),
+      ...(s.db_path ? { dbPath: s.db_path } : {}),
       backupDir: s.backup_dir,
       autoBackupEnabled: Boolean(s.auto_backup_enabled),
       lastBackupAt: s.last_backup_at || '',
@@ -871,6 +881,94 @@ export default function App() {
         )
       );
     } else if (!res.ok) {
+      showToast(res.error || 'Error', 'err');
+    }
+  };
+
+  const handleSaveDbDir = async (explicitPath?: string) => {
+    const raw = (explicitPath ?? dbPathDraft).trim();
+    if (!raw) {
+      showToast(
+        tr(
+          activeLang,
+          'يرجى إدخال مسار تخزين صالح.',
+          'Please enter a valid storage path.',
+          'Veuillez saisir un chemin de stockage valide.'
+        ),
+        'err'
+      );
+      return;
+    }
+    if (desktopApi) {
+      const res = await desktopApi.set_db_dir(raw);
+      if (res.ok && res.data) {
+        if (res.data.settings) {
+          applyDesktopSettings(res.data.settings);
+        } else {
+          setDbPathOverride(res.data.db_path);
+          setDbPathDraft(res.data.db_path);
+          savePersistedPrefs({ dbPath: res.data.db_path });
+        }
+        syncBackupMeta(res.data.backup_meta);
+        showToast(
+          tr(
+            activeLang,
+            'تم نقل قاعدة البيانات وتحديث مسار التخزين بنجاح.',
+            'Database relocated and storage path updated.',
+            'Base de données déplacée et chemin mis à jour.'
+          )
+        );
+      } else {
+        showToast(res.error || 'Error', 'err');
+      }
+      return;
+    }
+    const normalized =
+      /\.(db|sqlite|sqlite3)$/i.test(raw)
+        ? raw
+        : `${raw.replace(/[\\/]+$/, '')}\\it_assets.db`;
+    setDbPathOverride(normalized);
+    setDbPathDraft(normalized);
+    savePersistedPrefs({ dbPath: normalized });
+    showToast(
+      tr(
+        activeLang,
+        'تم حفظ مسار التخزين بنجاح (يعمل النقل الفعلي في نسخة سطح المكتب).',
+        'Storage path saved (live migration runs in desktop mode).',
+        'Chemin enregistré (le déplacement réel fonctionne sur bureau).'
+      )
+    );
+  };
+
+  const handleBrowseDbDir = async () => {
+    if (!desktopApi) return;
+    const res = await desktopApi.choose_db_dir();
+    if (res.ok && res.data && !res.data.cancelled) {
+      if (res.data.settings) {
+        applyDesktopSettings(res.data.settings);
+      } else if (res.data.db_path) {
+        setDbPathOverride(res.data.db_path);
+        setDbPathDraft(res.data.db_path);
+        savePersistedPrefs({ dbPath: res.data.db_path });
+      }
+      syncBackupMeta(res.data.backup_meta);
+      showToast(
+        tr(
+          activeLang,
+          'تم نقل قاعدة البيانات إلى المجلد الجديد بنجاح.',
+          'Database relocated to the selected folder.',
+          'Base de données déplacée vers le nouveau dossier.'
+        )
+      );
+    } else if (!res.ok) {
+      showToast(res.error || 'Error', 'err');
+    }
+  };
+
+  const handleOpenDbDir = async () => {
+    if (!desktopApi) return;
+    const res = await desktopApi.open_db_dir();
+    if (!res.ok) {
       showToast(res.error || 'Error', 'err');
     }
   };
@@ -1981,7 +2079,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleToggleSidebar}
-              className="office-btn-ghost h-11 w-11 rounded-xl px-0 transition-transform active:scale-95"
+              className="office-btn-ghost h-11 w-11 rounded-xl px-0"
               title={tr(
                 activeLang,
                 'توسيع / طي القائمة',
@@ -2037,7 +2135,7 @@ export default function App() {
                 title={tr(activeLang, 'تبديل اللغة (AR / FR / EN)', 'Switch language (AR / FR / EN)', 'Changer de langue (AR / FR / EN)')}
               >
                 <Globe className="office-accent-text h-4 w-4" />
-                <span className="font-latin uppercase">{activeLang}</span>
+                <span className="font-latin inline-block w-7 text-center uppercase">{activeLang}</span>
               </button>
               <span className="h-5 w-px bg-[var(--office-border)]" aria-hidden="true" />
               <button
@@ -2070,7 +2168,7 @@ export default function App() {
                   <span>
                     {tr(activeLang, 'الإجمالي', 'Total', 'Total')}{' '}
                     <strong className="font-mono-tabular text-[#0F172A] dark:text-white">
-                      {kpis.total}
+                      <AnimatedCounter value={kpis.total} />
                     </strong>
                   </span>
                   <span aria-hidden="true">·</span>
@@ -2080,7 +2178,7 @@ export default function App() {
                       className="font-mono-tabular"
                       style={{ color: 'var(--status-assigned)' }}
                     >
-                      {kpis.assigned}
+                      <AnimatedCounter value={kpis.assigned} />
                     </strong>
                   </span>
                   <span aria-hidden="true">·</span>
@@ -2090,7 +2188,7 @@ export default function App() {
                       className="font-mono-tabular"
                       style={{ color: 'var(--status-stock)' }}
                     >
-                      {kpis.inStock}
+                      <AnimatedCounter value={kpis.inStock} />
                     </strong>
                   </span>
                   <span aria-hidden="true">·</span>
@@ -2100,7 +2198,7 @@ export default function App() {
                       className="font-mono-tabular"
                       style={{ color: 'var(--status-maint)' }}
                     >
-                      {kpis.maint}
+                      <AnimatedCounter value={kpis.maint} />
                     </strong>
                   </span>
                 </div>
@@ -2213,7 +2311,7 @@ export default function App() {
                 </div>
 
                 {/* Search & Filters Bar */}
-                <div className="no-print flex shrink-0 flex-wrap items-center gap-2.5 border-b border-[var(--office-gridline)] bg-[var(--office-surface)] px-3.5 py-3">
+                <div className="no-print flex shrink-0 flex-nowrap items-center gap-2.5 overflow-x-auto border-b border-[var(--office-gridline)] bg-[var(--office-surface)] px-3.5 py-3">
                   <div className="relative min-w-[260px] flex-1 max-w-2xl">
                     <Search className="pointer-events-none absolute top-1/2 start-3.5 h-5 w-5 -translate-y-1/2 text-[#64748B] dark:text-[#94A3B8]" />
                     <input
@@ -2223,15 +2321,16 @@ export default function App() {
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder=""
                       aria-label={tr(activeLang, 'بحث', 'Search', 'Rechercher')}
-                      className="office-input w-full ps-11 pe-10"
+                      className="office-input w-full ps-11 pe-32"
                     />
-                    {searchQuery && (
+                    {hasActiveFilters && (
                       <button
                         type="button"
-                        onClick={() => setSearchQuery('')}
-                        className="absolute top-1/2 end-3 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] dark:hover:text-white"
+                        onClick={clearAllFilters}
+                        className="clear-btn-fade office-accent-text absolute top-1/2 end-2 inline-flex h-8 -translate-y-1/2 items-center gap-1 rounded-md px-2.5 text-sm font-bold whitespace-nowrap transition-colors hover:bg-[var(--office-accent-soft)]"
                       >
-                        <X className="h-5 w-5" />
+                        <X className="h-4 w-4 shrink-0" />
+                        <span>{tr(activeLang, 'مسح الفلاتر', 'Clear', 'Effacer')}</span>
                       </button>
                     )}
                   </div>
@@ -2239,7 +2338,7 @@ export default function App() {
                   <select
                     value={deviceTypeFilter}
                     onChange={(e) => setDeviceTypeFilter(e.target.value)}
-                    className="office-input font-semibold"
+                    className="office-input shrink-0 font-semibold"
                   >
                     <option value="">{tr(activeLang, 'كل الأصناف', 'All Categories', 'Toutes catégories')}</option>
                     {filterOptions.deviceTypes.map((dt) => (
@@ -2252,7 +2351,7 @@ export default function App() {
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="office-input font-semibold"
+                    className="office-input shrink-0 font-semibold"
                   >
                     <option value="">{tr(activeLang, 'كل الحالات', 'All Statuses', 'Tous statuts')}</option>
                     {ASSET_STATUSES.map((s) => (
@@ -2265,7 +2364,7 @@ export default function App() {
                   <select
                     value={beneficiaryFilter}
                     onChange={(e) => setBeneficiaryFilter(e.target.value)}
-                    className="office-input font-semibold"
+                    className="office-input shrink-0 font-semibold"
                   >
                     <option value="">{tr(activeLang, 'كل المستفيدين', 'All Beneficiaries', 'Tous bénéficiaires')}</option>
                     {filterOptions.beneficiaries.map((b) => (
@@ -2278,7 +2377,7 @@ export default function App() {
                   <select
                     value={supplierFilter}
                     onChange={(e) => setSupplierFilter(e.target.value)}
-                    className="office-input font-semibold"
+                    className="office-input shrink-0 font-semibold"
                   >
                     <option value="">{tr(activeLang, 'كل المزودين', 'All Suppliers', 'Tous fournisseurs')}</option>
                     {filterOptions.suppliers.map((s) => (
@@ -2287,17 +2386,6 @@ export default function App() {
                       </option>
                     ))}
                   </select>
-
-                  {hasActiveFilters && (
-                    <button
-                      type="button"
-                      onClick={clearAllFilters}
-                      className="office-btn-ghost office-accent-text font-bold"
-                    >
-                      <X className="h-4 w-4" />
-                      <span>{tr(activeLang, 'مسح الفلاتر', 'Clear', 'Effacer')}</span>
-                    </button>
-                  )}
                 </div>
 
                 {/* Excel-Grade Data Grid */}
@@ -2651,7 +2739,7 @@ export default function App() {
                         className="font-mono-tabular mt-2 text-4xl font-bold"
                         style={{ color: stat.color }}
                       >
-                        {stat.value}
+                        <AnimatedCounter value={stat.value} />
                       </div>
                       <div className="mt-2 text-sm text-[#64748B] dark:text-[#94A3B8]">
                         {stat.sub}
@@ -2673,7 +2761,7 @@ export default function App() {
                       </span>
                     </div>
                     <div className="space-y-3.5">
-                      {categoryCounts.map(([dt, count]) => {
+                      {categoryCounts.map(([dt, count], idx) => {
                         const pct = kpis.total > 0 ? Math.round((count / kpis.total) * 100) : 0;
                         const barWidth = count > 0 ? Math.max(4, Math.round((count / maxCategoryCount) * 100)) : 0;
                         return (
@@ -2693,10 +2781,11 @@ export default function App() {
                             </div>
                             <div className="h-2.5 w-full overflow-hidden rounded-full border border-[var(--office-gridline)] bg-[#E8EDF3] dark:bg-[#262C36]">
                               <div
-                                className="bar-grow h-full rounded-full transition-all duration-300"
+                                className="bar-grow bar-sheen h-full rounded-full transition-all duration-300"
                                 style={{
                                   width: `${barWidth}%`,
                                   backgroundColor: 'var(--office-accent)',
+                                  animationDelay: `${idx * 45}ms`,
                                 }}
                               />
                             </div>
@@ -3291,7 +3380,7 @@ export default function App() {
                           key={opt.key || 'all'}
                           type="button"
                           onClick={() => setMaintFilter(opt.key)}
-                          className={`min-h-[2.3rem] rounded-lg px-4 text-sm font-bold transition-all ${
+                          className={`font-mono-tabular min-h-[2.3rem] min-w-[6.75rem] rounded-lg px-4 text-sm font-bold whitespace-nowrap transition-colors ${
                             active
                               ? 'bg-[#FFFFFF] text-[#0F172A] shadow-sm dark:bg-[#252B35] dark:text-white'
                               : 'text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white'
@@ -3524,15 +3613,68 @@ export default function App() {
                       {tr(activeLang, 'قاعدة البيانات والنسخ الاحتياطي', 'Database & Backup', 'Base de données et sauvegarde')}
                     </h3>
                   </div>
-                  <div className="mb-4">
-                    <div className="mb-1.5 text-xs font-bold text-[#64748B] dark:text-[#94A3B8]">
-                      {tr(activeLang, 'مسار قاعدة البيانات النشطة', 'Active Database Path', 'Chemin de la base active')}
+                  {/* Editable Primary Database Storage Location */}
+                  <div className="mb-4 rounded-xl border border-[var(--office-border)] bg-[var(--office-chrome)] p-4">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <label className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                        {tr(activeLang, 'مسار تخزين قاعدة البيانات النشطة', 'Primary Database Storage Path', 'Emplacement de la base de données active')}
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => handleSaveDbDir(defaultDbPath)}
+                        tabIndex={dbPath !== defaultDbPath ? 0 : -1}
+                        aria-hidden={dbPath === defaultDbPath}
+                        className={`office-accent-text text-xs font-bold hover:underline ${
+                          dbPath !== defaultDbPath ? '' : 'invisible pointer-events-none'
+                        }`}
+                      >
+                        {tr(activeLang, 'استعادة المسار الافتراضي', 'Reset default', 'Réinitialiser')}
+                      </button>
                     </div>
-                    <div
-                      dir="ltr"
-                      className="font-latin overflow-x-auto rounded-xl border border-[#E6ECF3] bg-[#F8FAFC] px-4 py-3 text-sm font-semibold text-[#334155] dark:border-[#2C333E] dark:bg-[#1E232B] dark:text-[#CBD5E1]"
-                    >
-                      {dbPath}
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={dbPathDraft}
+                        onChange={(e) => setDbPathDraft(e.target.value)}
+                        placeholder={defaultDbPath}
+                        className="office-input min-w-[240px] flex-1"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleSaveDbDir()}
+                        className="office-accent-bg inline-flex h-[2.65rem] items-center gap-2 rounded-xl px-5 text-sm font-bold"
+                      >
+                        <Check className="h-4 w-4" />
+                        <span>{tr(activeLang, 'حفظ ونقل', 'Save & Move', 'Déplacer')}</span>
+                      </button>
+                      {desktopMode && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={handleBrowseDbDir}
+                            className="office-btn h-[2.65rem] rounded-xl px-4 text-sm"
+                          >
+                            <FolderOpen className="h-4 w-4" />
+                            <span>{tr(activeLang, 'استعراض', 'Browse', 'Parcourir')}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleOpenDbDir}
+                            className="office-btn h-[2.65rem] rounded-xl px-4 text-sm"
+                          >
+                            <span>{tr(activeLang, 'فتح المجلد', 'Open Folder', 'Ouvrir')}</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                    <div className="mt-2 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                      {tr(
+                        activeLang,
+                        'عند تغيير المسار يتم نسخ جميع بياناتك تلقائياً بأمان إلى الموقع الجديد وتذكّره في كل تشغيل.',
+                        'Changing the path safely migrates your database to the new location and remembers it across restarts.',
+                        'Le changement déplace automatiquement votre base de données en toute sécurité et mémorise le chemin.'
+                      )}
                     </div>
                   </div>
 
@@ -3542,15 +3684,17 @@ export default function App() {
                       <label className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                         {tr(activeLang, 'مكان حفظ النسخ الاحتياطي', 'Backup Folder Location', 'Emplacement des sauvegardes')}
                       </label>
-                      {backupDir !== defaultBackupDir && (
-                        <button
-                          type="button"
-                          onClick={() => handleSaveBackupDir(defaultBackupDir)}
-                          className="office-accent-text text-xs font-bold hover:underline"
-                        >
-                          {tr(activeLang, 'استعادة المسار الافتراضي', 'Reset default', 'Réinitialiser')}
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleSaveBackupDir(defaultBackupDir)}
+                        tabIndex={backupDir !== defaultBackupDir ? 0 : -1}
+                        aria-hidden={backupDir === defaultBackupDir}
+                        className={`office-accent-text text-xs font-bold hover:underline ${
+                          backupDir !== defaultBackupDir ? '' : 'invisible pointer-events-none'
+                        }`}
+                      >
+                        {tr(activeLang, 'استعادة المسار الافتراضي', 'Reset default', 'Réinitialiser')}
+                      </button>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5">
                       <input
@@ -3737,7 +3881,7 @@ export default function App() {
         <footer className="no-print executive-footer flex h-10 shrink-0 items-center justify-between gap-4 px-5 text-xs font-medium">
           <div className="flex min-w-0 items-center gap-3 whitespace-nowrap">
             <span className="inline-flex items-center gap-2 font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-              <span className="h-2 w-2 rounded-full bg-[#16A34A]" />
+              <span className="status-dot-pulse h-2 w-2 rounded-full bg-[#16A34A]" />
               {tr(activeLang, 'الحالة: متصل محلياً', 'Status: Local Ready', 'Statut : Local prêt')}
             </span>
             <span className="text-[#CBD5E1] dark:text-[#3E4756]">|</span>
@@ -3770,7 +3914,7 @@ export default function App() {
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`modal-pop fixed bottom-14 end-5 z-50 rounded-xl border px-5 py-3 text-base font-bold shadow-lg ${
+          className={`toast-in fixed bottom-14 end-5 z-50 rounded-xl border px-5 py-3 text-base font-bold shadow-lg ${
             toast.kind === 'err'
               ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/90 dark:text-red-200'
               : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/90 dark:text-emerald-200'

@@ -224,17 +224,85 @@ def _is_dir_writable(directory: Path) -> bool:
         return False
 
 
+def get_default_database_path() -> Path:
+    """Return the platform default SQLite database file path without reading custom overrides."""
+    if os.name == "nt":
+        primary_dir = Path(PRIMARY_DB_DIR)
+        if _is_dir_writable(primary_dir):
+            return primary_dir / DB_FILENAME
+        return Path(
+            os.path.join(os.environ.get("LOCALAPPDATA", r"C:\Temp"), "IT_Asset_Manager", DB_FILENAME)
+        )
+    dev_dir = Path(os.environ.get("SNSI_DB_DIR", Path.home() / ".local" / "share" / "IT_Asset_Manager"))
+    return dev_dir / DB_FILENAME
+
+
+def get_pointer_file_path() -> Path:
+    """Return the persistent config file storing the user-selected primary database path."""
+    if os.environ.get("SNSI_CONFIG_DIR"):
+        cfg_dir = Path(os.environ["SNSI_CONFIG_DIR"])
+    elif os.name == "nt":
+        cfg_dir = Path(os.environ.get("LOCALAPPDATA", r"C:\Temp")) / "S_Manager"
+    else:
+        cfg_dir = Path(os.environ.get("SNSI_DB_DIR", Path.home() / ".local" / "share" / "IT_Asset_Manager"))
+    cfg_dir.mkdir(parents=True, exist_ok=True)
+    return cfg_dir / "db_location.json"
+
+
+def load_custom_db_path() -> Optional[Path]:
+    """Load the user-chosen database file path from db_location.json, if set and valid."""
+    import json
+
+    pointer = get_pointer_file_path()
+    if not pointer.is_file():
+        return None
+    try:
+        data = json.loads(pointer.read_text(encoding="utf-8"))
+        raw = str(data.get("db_path") or "").strip()
+        if not raw:
+            return None
+        candidate = Path(raw).expanduser()
+        if candidate.suffix.lower() not in (".db", ".sqlite", ".sqlite3"):
+            candidate = candidate / DB_FILENAME
+        return candidate
+    except Exception:
+        return None
+
+
+def save_custom_db_path(db_path: Optional[Path]) -> None:
+    """Persist or clear the user-chosen primary database file path across restarts."""
+    import json
+
+    pointer = get_pointer_file_path()
+    if db_path is None:
+        try:
+            pointer.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return
+    pointer.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"db_path": str(Path(db_path).expanduser().resolve())}
+    tmp = pointer.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(pointer)
+
+
 def resolve_database_path() -> Tuple[Path, bool, str]:
     """
     Resolve the SQLite database file path.
 
     Priority:
-    1. C:\\IT_Asset_Manager\\it_assets.db
-    2. os.path.join(os.environ.get("LOCALAPPDATA", "C:\\Temp"), "IT_Asset_Manager", "it_assets.db")
+    1. User-selected custom storage path saved in db_location.json (if writable)
+    2. C:\\IT_Asset_Manager\\it_assets.db
+    3. os.path.join(os.environ.get("LOCALAPPDATA", "C:\\Temp"), "IT_Asset_Manager", "it_assets.db")
 
     Returns:
         (db_path, is_fallback, resolution_note)
     """
+    custom_path = load_custom_db_path()
+    if custom_path is not None and _is_dir_writable(custom_path.parent):
+        return custom_path, False, "Custom storage path active"
+
     if os.name == "nt":
         primary_dir = Path(PRIMARY_DB_DIR)
         if _is_dir_writable(primary_dir):

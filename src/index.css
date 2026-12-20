@@ -233,26 +233,24 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   background-color: rgba(148, 163, 184, 0.48);
 }
 
-/* Silky compositor-only micro-transitions (60-120fps) */
+/* Silky zero-shift luxury transitions (60-120fps, buttons never move) */
 @keyframes office-fade-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0) scale(0.996);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 @keyframes modal-pop {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.975);
+    filter: blur(2px);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
   }
 }
 
@@ -265,50 +263,95 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   }
 }
 
-@keyframes float-bar-in {
+@keyframes toast-in {
   from {
     opacity: 0;
-    transform: translate3d(-50%, 16px, 0) scale(0.97);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
   }
   to {
     opacity: 1;
-    transform: translate3d(-50%, 0, 0) scale(1);
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+  }
+}
+
+@keyframes clear-btn-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bar-sheen {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes status-dot-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(22, 163, 74, 0);
+  }
+}
+
+@keyframes float-bar-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
 @keyframes menu-drop-in {
   from {
     opacity: 0;
-    transform: translate3d(0, -6px, 0) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .office-fade-in,
 .page-transition {
-  animation: office-fade-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: opacity, transform;
+  animation: office-fade-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .modal-pop {
-  animation: modal-pop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: opacity, transform;
+  animation: modal-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.toast-in {
+  animation: toast-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.clear-btn-fade {
+  animation: clear-btn-fade 180ms ease both;
+}
+
+.status-dot-pulse {
+  animation: status-dot-pulse 2.6s ease-in-out infinite;
 }
 
 .backdrop-fade {
-  animation: backdrop-fade 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: backdrop-fade 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .float-bar-in {
-  animation: float-bar-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: float-bar-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .menu-drop-in {
-  animation: menu-drop-in 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  transform-origin: top center;
+  animation: menu-drop-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Smooth slide-over drawer (RTL/LTR aware) */
@@ -401,7 +444,27 @@ html.dark .status-chip-retired {
 
 .bar-grow {
   transform-origin: left center;
-  animation: bar-grow 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bar-grow 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bar-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.bar-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.32) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: bar-sheen 1.4s ease 350ms 1 both;
+  pointer-events: none;
 }
 
 html[dir="rtl"] .bar-grow {
@@ -412,6 +475,9 @@ html[dir="rtl"] .bar-grow {
   .office-fade-in,
   .page-transition,
   .modal-pop,
+  .toast-in,
+  .clear-btn-fade,
+  .status-dot-pulse,
   .backdrop-fade,
   .float-bar-in,
   .menu-drop-in,
@@ -419,7 +485,8 @@ html[dir="rtl"] .bar-grow {
   .drawer-backdrop,
   .sidebar-smooth,
   .sidebar-label-smooth,
-  .bar-grow {
+  .bar-grow,
+  .bar-sheen::after {
     animation: none !important;
     transition: none !important;
   }
@@ -458,7 +525,7 @@ html[dir="rtl"] .bar-grow {
   border: 1px solid var(--office-border);
   border-radius: 0.75rem;
   box-shadow: var(--office-inner-highlight), var(--office-shadow);
-  transition: border-color 180ms ease, box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: border-color 180ms ease, box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .kpi-card {
@@ -478,17 +545,12 @@ html[dir="rtl"] .bar-grow {
 }
 
 .kpi-card:hover {
-  border-color: var(--office-border-strong);
-  box-shadow: var(--office-inner-highlight), var(--office-shadow-hover);
-  transform: translateY(-2px);
+  border-color: var(--office-accent);
+  box-shadow: var(--office-inner-highlight), 0 0 0 1px var(--office-accent-ring), var(--office-shadow-hover);
 }
 
 .kpi-card:hover::before {
   opacity: 1;
-}
-
-.kpi-card:active {
-  transform: translateY(0) scale(0.992);
 }
 
 /* Excel-grade High-Clarity Data Grid with frosted sticky header & tabular numerals */
@@ -565,23 +627,36 @@ html[dir="ltr"] .excel-grid tbody tr.excel-row-selected td:first-child {
   box-shadow: inset 4px 0 0 0 var(--office-accent);
 }
 
-/* Primary & Command Buttons (Generous & Tactile) */
+/* Primary & Command Buttons (Generous, Tactile & 100% Stationary) */
 .office-accent-bg {
+  position: relative;
+  overflow: hidden;
   background-color: var(--office-accent);
   color: #ffffff;
   border: 1px solid transparent;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
-  transition: background-color 140ms ease, transform 110ms ease, box-shadow 140ms ease;
+  transition: background-color 180ms ease, box-shadow 200ms ease, filter 160ms ease;
   cursor: pointer;
+}
+
+.office-accent-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.28) 0%, transparent 72%);
+  opacity: 0;
+  transition: opacity 220ms ease;
+  pointer-events: none;
 }
 
 .office-accent-bg:hover:not(:disabled) {
   background-color: var(--office-accent-hover);
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 0 0 3px var(--office-accent-ring), 0 4px 12px rgba(15, 23, 42, 0.18);
 }
 
-.office-accent-bg:active:not(:disabled) {
-  transform: scale(0.985);
+.office-accent-bg:active:not(:disabled)::after {
+  opacity: 1;
+  transition: opacity 60ms ease;
 }
 
 .office-accent-bg:disabled {
@@ -598,6 +673,8 @@ html[dir="ltr"] .excel-grid tbody tr.excel-row-selected td:first-child {
 }
 
 .office-btn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -612,23 +689,34 @@ html[dir="ltr"] .excel-grid tbody tr.excel-row-selected td:first-child {
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease, transform 100ms ease;
+  transition: background-color 160ms ease, border-color 180ms ease, color 160ms ease, box-shadow 200ms ease;
   cursor: pointer;
+}
+
+.office-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, var(--office-accent-ring) 0%, transparent 74%);
+  opacity: 0;
+  transition: opacity 220ms ease;
+  pointer-events: none;
 }
 
 .office-btn:hover:not(:disabled) {
   background-color: var(--office-chrome);
-  border-color: var(--office-border-strong);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  border-color: var(--office-accent);
+  box-shadow: 0 0 0 2px var(--office-accent-ring), 0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
 html.dark .office-btn:hover:not(:disabled) {
   background-color: #222a36;
-  border-color: var(--office-border-strong);
+  border-color: var(--office-accent);
 }
 
-.office-btn:active:not(:disabled) {
-  transform: scale(0.985);
+.office-btn:active:not(:disabled)::after {
+  opacity: 1;
+  transition: opacity 60ms ease;
 }
 
 .office-btn:disabled {
@@ -638,6 +726,8 @@ html.dark .office-btn:hover:not(:disabled) {
 }
 
 .office-btn-ghost {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -652,18 +742,30 @@ html.dark .office-btn:hover:not(:disabled) {
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease;
+  transition: background-color 160ms ease, border-color 180ms ease, color 160ms ease, box-shadow 180ms ease;
   cursor: pointer;
+}
+
+.office-btn-ghost::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, var(--office-accent-ring) 0%, transparent 74%);
+  opacity: 0;
+  transition: opacity 220ms ease;
+  pointer-events: none;
 }
 
 .office-btn-ghost:hover:not(:disabled) {
   background-color: var(--office-bg);
   color: var(--office-text);
-  border-color: var(--office-border);
+  border-color: var(--office-border-strong);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
 }
 
-.office-btn-ghost:active:not(:disabled) {
-  transform: scale(0.985);
+.office-btn-ghost:active:not(:disabled)::after {
+  opacity: 1;
+  transition: opacity 60ms ease;
 }
 
 .office-btn-ghost:disabled {
@@ -786,12 +888,14 @@ html[dir="rtl"] .sidebar-nav-item[data-active="true"] {
   border-top: 3px solid var(--office-accent);
   border-bottom: 1px solid var(--office-border);
   box-shadow: var(--office-inner-highlight), 0 1px 6px rgba(15, 23, 42, 0.045);
+  transition: background-color 240ms ease, border-color 240ms ease;
 }
 
 .header-control-group {
   background-color: var(--office-chrome);
   border: 1px solid var(--office-border);
   box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: background-color 220ms ease, border-color 220ms ease;
 }
 
 /* Harmonized Bottom Status Bar */
@@ -799,6 +903,7 @@ html[dir="rtl"] .sidebar-nav-item[data-active="true"] {
   background-color: var(--office-chrome);
   border-top: 1px solid var(--office-border);
   color: var(--office-muted);
+  transition: background-color 240ms ease, border-color 240ms ease, color 220ms ease;
 }
 
 @page {

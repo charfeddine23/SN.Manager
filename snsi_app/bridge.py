@@ -729,6 +729,55 @@ class SNSIDesktopBridge:
 
         return self._safe(_run)
 
+    def choose_db_dir(self) -> Dict[str, Any]:
+        def _run() -> Dict[str, Any]:
+            self._require_auth()
+            picked = _open_file_dialog(self._window, "folder")
+            if not picked:
+                return {"cancelled": True}
+            target = self._db.relocate_database(picked)
+            mutated = self._mutate_and_backup()
+            return {
+                "cancelled": False,
+                "db_path": str(target),
+                "settings": self._db.get_all_app_settings(),
+                "backup_meta": mutated.get("backup_meta"),
+            }
+
+        return self._safe(_run)
+
+    def set_db_dir(self, path_str: str = "") -> Dict[str, Any]:
+        def _run() -> Dict[str, Any]:
+            self._require_auth()
+            target = self._db.relocate_database(str(path_str or ""))
+            mutated = self._mutate_and_backup()
+            return {
+                "db_path": str(target),
+                "settings": self._db.get_all_app_settings(),
+                "backup_meta": mutated.get("backup_meta"),
+            }
+
+        return self._safe(_run)
+
+    def open_db_dir(self) -> Dict[str, Any]:
+        def _run() -> Dict[str, Any]:
+            import os
+            import subprocess
+            import sys
+
+            self._require_auth()
+            target = self._db.db_path.parent
+            target.mkdir(parents=True, exist_ok=True)
+            if sys.platform.startswith("win"):
+                os.startfile(str(target))  # type: ignore[attr-defined]
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", str(target)])
+            else:
+                subprocess.Popen(["xdg-open", str(target)])
+            return {"opened": str(target)}
+
+        return self._safe(_run)
+
     def choose_backup_dir(self) -> Dict[str, Any]:
         def _run() -> Dict[str, Any]:
             self._require_auth()

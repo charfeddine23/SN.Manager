@@ -31,6 +31,8 @@ export interface DesktopAccountDTO {
 }
 
 export interface DesktopAppSettingsDTO {
+  db_path?: string;
+  default_db_path?: string;
   backup_dir: string;
   default_backup_dir: string;
   auto_backup_enabled: boolean;
@@ -249,6 +251,24 @@ export interface PyWebViewApi {
     lang?: Language,
     filterSummary?: string
   ) => Promise<BridgeResult<{ path?: string; count?: number }>>;
+  choose_db_dir: () => Promise<
+    BridgeResult<{
+      cancelled: boolean;
+      db_path?: string;
+      settings?: DesktopAppSettingsDTO;
+      backup_meta?: BackupMetaDTO;
+    }>
+  >;
+  set_db_dir: (
+    pathStr: string
+  ) => Promise<
+    BridgeResult<{
+      db_path: string;
+      settings?: DesktopAppSettingsDTO;
+      backup_meta?: BackupMetaDTO;
+    }>
+  >;
+  open_db_dir: () => Promise<BridgeResult<{ opened: string }>>;
   choose_backup_dir: () => Promise<
     BridgeResult<{ cancelled: boolean; backup_dir?: string; settings?: DesktopAppSettingsDTO }>
   >;
