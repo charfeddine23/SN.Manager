@@ -14,12 +14,33 @@
       content="S Manager — منظومة مكتبية لإدارة عتاد الإعلام الآلي والصيانة مع قاعدة بيانات SQLite محلية."
     />
     <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" type="image/png" href="/assets/s_manager_icon.png" />
-    <link rel="shortcut icon" href="/favicon.ico" />
-    <link rel="apple-touch-icon" href="/assets/s_manager_icon.png" />
+    <link rel="icon" type="image/png" href="./assets/s_manager_icon.png" />
+    <link rel="shortcut icon" href="./favicon.ico" />
+    <link rel="apple-touch-icon" href="./assets/s_manager_icon.png" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('s_manager_prefs_v1');
+          if (!raw) return;
+          var p = JSON.parse(raw);
+          var html = document.documentElement;
+          if (p.language === 'en' || p.language === 'fr' || p.language === 'ar') {
+            html.lang = p.language;
+            html.dir = p.language === 'ar' ? 'rtl' : 'ltr';
+          }
+          if (p.preset === 'excel_green' || p.preset === 'emerald') {
+            html.dataset.preset = 'excel_green';
+          } else {
+            html.dataset.preset = 'fluent_blue';
+          }
+          if (p.theme === 'dark') {
+            html.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-[#F3F3F3] text-[#1F1F1F] dark:bg-[#1F1F1F] dark:text-[#F3F3F3]">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

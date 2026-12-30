@@ -278,6 +278,37 @@ export function formatStatus(status: AssetStatus, lang: Language): string {
   return STATUS_EN[status] ?? status;
 }
 
+export const DEVICE_TYPE_EN: Record<string, string> = {
+  'شاشة': 'Monitor',
+  'وحدة مركزية': 'Desktop PC',
+  'طابعة': 'Printer',
+  'لوحة مفاتيح': 'Keyboard',
+  'فأرة': 'Mouse',
+  'ماسح ضوئي': 'Scanner',
+  Switch: 'Switch',
+  'قرص صلب': 'Hard Drive',
+  'Flash disque': 'USB Flash',
+};
+
+export const DEVICE_TYPE_FR: Record<string, string> = {
+  'شاشة': 'Écran',
+  'وحدة مركزية': 'Unité centrale',
+  'طابعة': 'Imprimante',
+  'لوحة مفاتيح': 'Clavier',
+  'فأرة': 'Souris',
+  'ماسح ضوئي': 'Scanner',
+  Switch: 'Switch',
+  'قرص صلب': 'Disque dur',
+  'Flash disque': 'Clé USB',
+};
+
+export function formatDeviceType(raw: string, lang: Language): string {
+  const key = raw || DEFAULT_DEVICE_TYPE;
+  if (lang === 'ar') return key;
+  if (lang === 'fr') return DEVICE_TYPE_FR[key] ?? key;
+  return DEVICE_TYPE_EN[key] ?? key;
+}
+
 export function hasArabic(text: string): boolean {
   return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(text || '');
 }

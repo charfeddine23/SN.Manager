@@ -81,7 +81,7 @@ def _run_webview() -> None:
         fullscreen=False,
         resizable=True,
         text_select=True,
-        background_color="#F3F3F3",
+        background_color="#f3f5f8",
         confirm_close=False,
     )
     bridge.attach_window(window)

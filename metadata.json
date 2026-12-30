@@ -1,6 +1,5 @@
 {
-  "name": "SNSI Manager",
-  "description": "Offline-first IT Asset Management desktop application (Python, CustomTkinter, SQLite3) with breathing UI, bilingual AR/EN support, and automated Windows EXE GitHub Releases.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "name": "S Manager",
+  "description": "Offline-first IT Asset & Maintenance Management desktop application (PyWebView, React, SQLite3) with trilingual AR/FR/EN support and automated Windows EXE GitHub Releases.",
+  "requestFramePermissions": []
 }

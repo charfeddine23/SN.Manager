@@ -31,6 +31,8 @@ export interface PersistedPrefs {
   theme: 'light' | 'dark';
   preset: ThemePreset;
   sidebarOpen: boolean;
+  rowDensity: 'comfortable' | 'compact';
+  pageSize: number;
   dbPath: string;
   backupDir: string;
   autoBackupEnabled: boolean;
@@ -44,6 +46,8 @@ export function loadPersistedPrefs(): PersistedPrefs {
     theme: 'light',
     preset: 'fluent_blue',
     sidebarOpen: true,
+    rowDensity: 'comfortable',
+    pageSize: 25,
     dbPath: DEFAULT_DB_DISPLAY_PATH,
     backupDir: DEFAULT_BACKUP_DISPLAY_DIR,
     autoBackupEnabled: true,
@@ -55,11 +59,17 @@ export function loadPersistedPrefs(): PersistedPrefs {
     if (!raw) return defaults;
     const p = JSON.parse(raw) as Partial<PersistedPrefs>;
     const lang: Language = p.language === 'en' ? 'en' : p.language === 'fr' ? 'fr' : 'ar';
+    const validPageSize =
+      p.pageSize === 0 || p.pageSize === 25 || p.pageSize === 50 || p.pageSize === 100
+        ? p.pageSize
+        : 25;
     return {
       language: lang,
       theme: p.theme === 'dark' ? 'dark' : 'light',
       preset: normalizePreset(p.preset),
       sidebarOpen: typeof p.sidebarOpen === 'boolean' ? p.sidebarOpen : true,
+      rowDensity: p.rowDensity === 'compact' ? 'compact' : 'comfortable',
+      pageSize: validPageSize,
       dbPath: typeof p.dbPath === 'string' && p.dbPath.trim() ? p.dbPath.trim() : DEFAULT_DB_DISPLAY_PATH,
       backupDir: typeof p.backupDir === 'string' && p.backupDir.trim() ? p.backupDir.trim() : DEFAULT_BACKUP_DISPLAY_DIR,
       autoBackupEnabled: typeof p.autoBackupEnabled === 'boolean' ? p.autoBackupEnabled : true,
@@ -83,26 +93,29 @@ export function savePersistedPrefs(partial: Partial<PersistedPrefs>): PersistedP
 
 export function writeWebAutoBackupSnapshot(
   workspace: SnsiStoreState,
-  backupDir: string
-): { lastBackupAt: string; lastBackupPath: string } {
+  _backupDir: string
+): { lastBackupAt: string; lastBackupPath: string; saved: boolean } {
   const now = new Date();
   const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
     now.getDate()
   ).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(
     now.getMinutes()
   ).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-  const cleanDir = (backupDir || DEFAULT_BACKUP_DISPLAY_DIR).replace(/[\\/]+$/, '');
-  const path = `${cleanDir}\\s_manager_auto_latest.json`;
+  const path = 'localStorage://s_manager_auto_backup_latest';
+  let saved = false;
   try {
     localStorage.setItem(
       AUTO_BACKUP_STORAGE_KEY,
       JSON.stringify({ savedAt: stamp, backupPath: path, workspace })
     );
+    saved = true;
   } catch {
-    // ignore quota errors
+    saved = false;
   }
-  savePersistedPrefs({ lastBackupAt: stamp, lastBackupPath: path });
-  return { lastBackupAt: stamp, lastBackupPath: path };
+  if (saved) {
+    savePersistedPrefs({ lastBackupAt: stamp, lastBackupPath: path });
+  }
+  return { lastBackupAt: saved ? stamp : '', lastBackupPath: saved ? path : '', saved };
 }
 
 export const DEFAULT_WORKSPACE: SnsiStoreState = {
@@ -750,13 +763,13 @@ export function downloadAssetsPdf(
     const ctx = canvas.getContext('2d');
     if (!ctx) break;
 
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = '#fcfcfd';
     ctx.fillRect(0, 0, W, H);
     ctx.direction = isAr ? 'rtl' : 'ltr';
     ctx.textBaseline = 'middle';
 
-    ctx.fillStyle = '#1F1F1F';
-    ctx.font = '700 26px "Arial", "Segoe UI", Tahoma, sans-serif';
+    ctx.fillStyle = '#161d29';
+    ctx.font = '700 26px "IBM Plex Sans Arabic", "IBM Plex Sans", "Segoe UI", Tahoma, sans-serif';
     ctx.textAlign = isAr ? 'right' : 'left';
     const title = isAr
       ? 'S Manager — سجل جرد عتاد الإعلام الآلي (A4 عرضي)'
@@ -765,8 +778,8 @@ export function downloadAssetsPdf(
         : 'S Manager — IT Assets Inventory Registry (A4 Landscape)';
     ctx.fillText(title, isAr ? W - marginX : marginX, marginY + 18);
 
-    ctx.fillStyle = '#605E5C';
-    ctx.font = '400 17px "Arial", "Segoe UI", Tahoma, sans-serif';
+    ctx.fillStyle = '#66758a';
+    ctx.font = '500 16px "IBM Plex Sans Arabic", "IBM Plex Sans", "Segoe UI", Tahoma, sans-serif';
     const metaText = isAr
       ? `التاريخ: ${stamp}  |  عدد السجلات: ${assets.length}${filterSummary ? `  |  ${filterSummary}` : ''}`
       : isFr
@@ -774,24 +787,24 @@ export function downloadAssetsPdf(
         : `Generated: ${stamp}  |  Records: ${assets.length}${filterSummary ? `  |  ${filterSummary}` : ''}`;
     ctx.fillText(metaText, isAr ? W - marginX : marginX, marginY + 50);
 
-    ctx.fillStyle = '#0078D4';
-    ctx.fillRect(marginX, marginY + 72, contentW, 2);
+    ctx.fillStyle = '#1d68b8';
+    ctx.fillRect(marginX, marginY + 72, contentW, 2.5);
 
     const tableTop = marginY + 90;
     const headerH = 46;
     const rowH = 47;
 
-    ctx.fillStyle = '#F3F3F3';
+    ctx.fillStyle = '#f3f5f8';
     ctx.fillRect(marginX, tableTop, contentW, headerH);
 
     let curX = marginX;
-    ctx.font = '700 16px "Arial", "Segoe UI", Tahoma, sans-serif';
+    ctx.font = '600 15px "IBM Plex Sans Arabic", "IBM Plex Sans", "Segoe UI", Tahoma, sans-serif';
     ctx.textAlign = 'center';
     for (const colIdx of colOrder) {
       const cw = baseWidths[colIdx];
-      ctx.fillStyle = '#1F1F1F';
+      ctx.fillStyle = '#414e63';
       ctx.fillText(baseHeaders[colIdx], curX + cw / 2, tableTop + headerH / 2);
-      ctx.strokeStyle = '#D9D9D9';
+      ctx.strokeStyle = '#dce3ec';
       ctx.lineWidth = 1;
       ctx.strokeRect(curX, tableTop, cw, headerH);
       curX += cw;
@@ -800,7 +813,7 @@ export function downloadAssetsPdf(
     const slice = assets.slice(pageIdx * rowsPerPage, (pageIdx + 1) * rowsPerPage);
     slice.forEach((a, idx) => {
       const y = tableTop + headerH + idx * rowH;
-      ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#FAFAFA';
+      ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#f7f9fc';
       ctx.fillRect(marginX, y, contentW, rowH);
 
       const vals = [
@@ -816,20 +829,20 @@ export function downloadAssetsPdf(
       ];
 
       let cx = marginX;
-      ctx.font = '400 15px "Arial", "Segoe UI", sans-serif';
+      ctx.font = '400 14.5px "IBM Plex Sans Arabic", "IBM Plex Sans", "Segoe UI", sans-serif';
       for (const colIdx of colOrder) {
         const cw = baseWidths[colIdx];
-        ctx.fillStyle = '#1F1F1F';
+        ctx.fillStyle = '#161d29';
         ctx.fillText(truncateFit(ctx, vals[colIdx], cw - 12), cx + cw / 2, y + rowH / 2);
-        ctx.strokeStyle = '#E1E1E1';
+        ctx.strokeStyle = '#e8edf3';
         ctx.lineWidth = 1;
         ctx.strokeRect(cx, y, cw, rowH);
         cx += cw;
       }
     });
 
-    ctx.fillStyle = '#605E5C';
-    ctx.font = '400 14px "Arial", "Segoe UI", sans-serif';
+    ctx.fillStyle = '#66758a';
+    ctx.font = '500 14px "IBM Plex Sans Arabic", "IBM Plex Sans", "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
       isAr
